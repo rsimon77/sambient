@@ -13,6 +13,18 @@ public partial class MainWindow : Window
     private bool _closeConfirmed;
     private NativeMenuItem? _recentMenuItem;
 
+    static MainWindow()
+    {
+        // A segmented choice (ListBox.seg: STEPS/PIANO ROLL, voice mode, structure, tools ...) re-selects its item whenever a
+        // palette or layer is loaded; the ListBox then asks to bring that item into view, the request bubbles up to the page
+        // ScrollViewer and the whole page jumps (user-reported bug). Segmented lists are always fully visible and never scroll,
+        // so they stop the request here.
+        Avalonia.Controls.Control.RequestBringIntoViewEvent.AddClassHandler<ListBox>((lb, e) =>
+        {
+            if (lb.Classes.Contains("seg")) e.Handled = true;
+        });
+    }
+
     public MainWindow()
     {
         InitializeComponent();
