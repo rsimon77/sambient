@@ -47,7 +47,7 @@ public class PolyphonyBudgetTests
     [InlineData(Structure.Pad1, 3)]
     [InlineData(Structure.Pad2, 3)]
     [InlineData(Structure.Atmos1, 3)]
-    [InlineData(Structure.Atmos2, 2)]
+    [InlineData(Structure.Atmos2, 3)]
     public void CostPerVoiceFollowsTheStructure(Structure s, int cost)
     {
         var e = Make(budget: false, s);

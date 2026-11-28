@@ -349,10 +349,10 @@ public class LineInTests
     }
 
     [Fact]
-    public void RecordedSampleCanBeRenamedPlayedAndRevertedToTheFactoryTexture()
+    public async Task RecordedSampleCanBeRenamedPlayedAndRevertedToTheFactoryTexture()
     {
         var bank = new NoiseBank();
-        bank.EnsureBuiltAsync(1).GetAwaiter().GetResult();
+        await bank.EnsureBuiltAsync(1);
         var factory = bank.Get(1)!;
         var changes = new List<int>();
         bank.SlotChanged += changes.Add;
@@ -363,15 +363,15 @@ public class LineInTests
         Assert.Equal("NEWNAME", bank.Rename(1, "newname"));
         Assert.Equal("NEWNAME", bank.Get(1)!.Name);
         Assert.Same(s.Left, bank.Get(1)!.Left);
-        Assert.Equal("ABCD", bank.Rename(1, "abcdefghijk")[..4]);
-        bank.RevertToFactory(1).GetAwaiter().GetResult();
+        Assert.Equal("ABCD", bank.Rename(1, "abcdefghijk")![..4]);
+        await bank.RevertToFactory(1);
         Assert.False(bank.IsUser(1));
         Assert.Same(factory, bank.Get(1));
         Assert.Equal("RAIN", bank.GetName(1));
         Assert.Equal(new[] { 1, 1, 1, 1 }, changes);
         // a never-built slot is generated on demand
         bank.Set(4, s);
-        bank.RevertToFactory(4).GetAwaiter().GetResult();
+        await bank.RevertToFactory(4);
         Assert.Equal("FRST", bank.Get(4)!.Name);
         Assert.Null(bank.Rename(8, "x"));                           // slot 8 was never built
     }
@@ -521,7 +521,7 @@ public class LineInTests
     }
 
     [Fact]
-    public void SampleSyncMarksTheProjectDirtyAndAppliesProjectsToTheBank()
+    public async Task SampleSyncMarksTheProjectDirtyAndAppliesProjectsToTheBank()
     {
         var bank = new NoiseBank();
         using var sync = new SampleSync(bank);
@@ -537,7 +537,7 @@ public class LineInTests
         Assert.True(proj.IsDirty);
         Assert.Equal("RENAMED", proj.GetUserSample(3)!.Name);
         proj.MarkClean();
-        bank.RevertToFactory(3).GetAwaiter().GetResult();
+        await bank.RevertToFactory(3);
         Assert.True(proj.IsDirty);
         Assert.Null(proj.GetUserSample(3));
 

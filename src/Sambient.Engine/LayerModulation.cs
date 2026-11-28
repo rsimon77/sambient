@@ -19,7 +19,9 @@ public static class StructureInfo
     };
 
     /// <summary>Oscillator cost for the (optional) 34-oscillator "classic budget": ATMOS1 counts as 3.</summary>
-    public static int OscillatorCost(Structure s) => s == Structure.Atmos1 ? 3 : OscillatorCount(s);
+    /// <summary>Oscillators a voice of this structure costs in the classic 34-oscillator budget (device spec: ATMOS1 3 — ring
+    /// modulation; ATMOS2 3 — FM pair; DRONE 2; PAD 3), which can differ from the oscillators actually rendered.</summary>
+    public static int OscillatorCost(Structure s) => s is Structure.Atmos1 or Structure.Atmos2 ? 3 : OscillatorCount(s);
 
     /// <summary>DRONE1/DRONE2: default octave -2 and the 20 s release range.</summary>
     public static bool IsDrone(Structure s) => s is Structure.Drone1 or Structure.Drone2;

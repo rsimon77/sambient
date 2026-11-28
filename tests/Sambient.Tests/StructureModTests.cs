@@ -486,6 +486,7 @@ public class StructureModTests
             Assert.True(Rms(l, 1024, 1024) > 0.05, st.ToString());
         }
         Assert.Equal(3, StructureInfo.OscillatorCost(Structure.Atmos1));
+        Assert.Equal(3, StructureInfo.OscillatorCost(Structure.Atmos2));     // device spec: the FM pair counts as 3
         Assert.True(StructureInfo.IsDrone(Structure.Drone2));
         Assert.False(StructureInfo.IsDrone(Structure.Pad1));
     }

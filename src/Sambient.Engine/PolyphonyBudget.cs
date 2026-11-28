@@ -2,7 +2,7 @@ namespace Sambient.Engine;
 
 /// <summary>
 /// The optional "classic" polyphony budget of the original: 34 oscillators shared by all four layers. A sounding voice costs
-/// <see cref="StructureInfo.OscillatorCost"/> oscillators of its layer's structure (DRONE 2, PAD 3, ATMOS1 3, ATMOS2 2, NOISE 1);
+/// <see cref="StructureInfo.OscillatorCost"/> oscillators of its layer's structure (DRONE 2, PAD 3, ATMOS1 3, ATMOS2 3, NOISE 1);
 /// UNISON needs no extra rule because it already allocates four voices per note (4 x the cost).
 ///
 /// When <see cref="GlobalParamId.ClassicBudget"/> is on and the total exceeds <see cref="Limit"/>, voices are killed (the usual

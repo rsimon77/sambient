@@ -53,7 +53,8 @@ public static class AmbientConverter
 
             Set(ParamId.Pitch, b.Pitch);
             if (!noise) Set(ParamId.Structure, Math.Min(5, b.Structure));
-            Set(ParamId.Wave, Math.Clamp(b.Wave + 1, 1, ParamTable.MaxWave(l)));
+            // NOISE: the device's LN.IN encoding is not decoded yet, so unknown values clamp to sample slot 8 (not to 9 = LN.IN)
+            Set(ParamId.Wave, Math.Clamp(b.Wave + 1, 1, noise ? 8 : ParamTable.MaxWave(l)));
             if (noise && b.Wave > 7) w.Add($"L4: sample slot {b.Wave + 1} unknown, clamped to 8");
             Set(ParamId.Harmonic, noise ? b.Byte8 : b.Harmonic);
             Set(ParamId.Detune, b.Byte6);
