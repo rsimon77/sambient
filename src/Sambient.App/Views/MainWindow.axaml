@@ -4,6 +4,7 @@
         xmlns:audio="using:Sambient.Audio"
         xmlns:c="using:Sambient.App.Controls"
         xmlns:v="using:Sambient.App.Views"
+        xmlns:help="using:Sambient.App.Tips"
         x:Class="Sambient.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{Binding WindowTitle}" Width="1100" Height="800" MinWidth="860" MinHeight="560">
@@ -18,7 +19,8 @@
               Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
               IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
               IsEnabled="{Binding IsEnabled}" Opacity="{Binding Opacity}"
-              LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}" Margin="2,0" />
+              LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}" Margin="2,0"
+              help:Help.Topic="{Binding HelpId}" />
     </DataTemplate>
     <DataTemplate x:DataType="vm:LfoPanelViewModel">
       <Border Classes="sub">
@@ -27,18 +29,21 @@
           <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="6">
             <StackPanel Grid.Column="0" Spacing="2">
               <TextBlock Text="SHAPE" Classes="caption" />
-              <ComboBox ItemsSource="{Binding Shape.Options}" SelectedItem="{Binding Shape.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380" />
+              <ComboBox ItemsSource="{Binding Shape.Options}" SelectedItem="{Binding Shape.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380"
+                        help:Help.Topic="{Binding Shape.Selected.HelpId}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Text="ASSIGN" Classes="caption" />
-              <ComboBox ItemsSource="{Binding Assign.Options}" SelectedItem="{Binding Assign.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380" />
+              <ComboBox ItemsSource="{Binding Assign.Options}" SelectedItem="{Binding Assign.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380"
+                        help:Help.Topic="{Binding Assign.Selected.HelpId}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="2">
               <TextBlock Text="TRIG" Classes="caption" />
-              <ComboBox ItemsSource="{Binding Trig.Options}" SelectedItem="{Binding Trig.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380" />
+              <ComboBox ItemsSource="{Binding Trig.Options}" SelectedItem="{Binding Trig.Selected}" HorizontalAlignment="Stretch" MaxDropDownHeight="380"
+                        help:Help.Topic="{Binding Trig.Selected.HelpId}" />
             </StackPanel>
           </Grid>
-          <c:LfoPreview Grid.Row="2" Height="46" Margin="0,8,0,0" Shape="{Binding Shape.Selected.Value}" Depth="{Binding DepthKnob.Value}" />
+          <c:LfoPreview Grid.Row="2" Height="46" Margin="0,8,0,0" help:Help.Topic="lfo.preview" Shape="{Binding Shape.Selected.Value}" Depth="{Binding DepthKnob.Value}" />
           <StackPanel Grid.Column="1" Grid.RowSpan="3" Grid.Row="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
             <ContentControl Content="{Binding RateKnob}" />
             <ContentControl Content="{Binding DepthKnob}" />
@@ -48,6 +53,10 @@
     </DataTemplate>
   </Window.DataTemplates>
   <Window.Styles>
+    <!-- dropdown entries and segmented buttons carry their own tooltip topic (HelpId of the entry) -->
+    <Style Selector="ComboBoxItem">
+      <Setter Property="help:Help.Topic" Value="{ReflectionBinding HelpId}" />
+    </Style>
     <Style Selector="Border.sub">
       <Setter Property="Background" Value="#1a1d23" />
       <Setter Property="CornerRadius" Value="8" />
@@ -73,6 +82,7 @@
       <Setter Property="Background" Value="#2b2f38" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="IsEnabled" Value="{ReflectionBinding IsEnabled}" />
+      <Setter Property="help:Help.Topic" Value="{ReflectionBinding HelpId}" />
     </Style>
     <Style Selector="ListBox.seg ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#b3261e" />
@@ -118,7 +128,10 @@
         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
           <TextBlock Grid.Column="0" Text="SAMBIENT" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,24,0" />
           <ComboBox Grid.Column="1" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
-                    HorizontalAlignment="Left" MinWidth="260" VerticalAlignment="Center">
+                    HorizontalAlignment="Left" MinWidth="260" VerticalAlignment="Center" help:Help.Topic="header.device">
+            <ComboBox.Styles>
+              <Style Selector="ComboBoxItem"><Setter Property="help:Help.Topic" Value="device.item" /></Style>
+            </ComboBox.Styles>
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="audio:AudioDeviceInfo">
                 <TextBlock Text="{Binding Name}" />
@@ -126,12 +139,17 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <Button Grid.Column="2" Classes="small" Content="Audio &#x25BE;" Margin="8,0,8,0" VerticalAlignment="Center"
-                  ToolTip.Tip="Audio settings: buffer size">
+                  help:Help.Topic="header.audio">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedLeft">
                 <StackPanel Spacing="8" Width="280" x:DataType="vm:MainViewModel">
                   <TextBlock Text="BUFFER SIZE (FRAMES)" Classes="caption" />
-                  <ComboBox ItemsSource="{Binding BufferOptions}" SelectedItem="{Binding SelectedBufferFrames}" HorizontalAlignment="Stretch" />
+                  <ComboBox ItemsSource="{Binding BufferOptions}" SelectedItem="{Binding SelectedBufferFrames}" HorizontalAlignment="Stretch"
+                            help:Help.Topic="{Binding SelectedBufferFrames, Converter={x:Static help:HelpConverters.Buffer}}">
+                    <ComboBox.Styles>
+                      <Style Selector="ComboBoxItem"><Setter Property="help:Help.Topic" Value="{ReflectionBinding ., Converter={x:Static help:HelpConverters.Buffer}}" /></Style>
+                    </ComboBox.Styles>
+                  </ComboBox>
                   <TextBlock Text="{Binding BufferHintText}" Classes="caption" />
                   <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#7be495" FontSize="12" />
                   <TextBlock Classes="caption" TextWrapping="Wrap"
@@ -140,7 +158,7 @@
               </Flyout>
             </Button.Flyout>
           </Button>
-          <ToggleButton Grid.Column="3" Content="Keyboard" IsChecked="{Binding KeyboardVisible}" Margin="0,0,16,0" VerticalAlignment="Center" />
+          <ToggleButton Grid.Column="3" Content="Keyboard" IsChecked="{Binding KeyboardVisible}" Margin="0,0,16,0" VerticalAlignment="Center" help:Help.Topic="header.keyboard" />
         </Grid>
         <!-- project bar -->
         <Border Classes="panel" Padding="10,6">
@@ -148,19 +166,19 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="0,0,14,0">
               <TextBlock Text="PROJECT" Classes="caption" VerticalAlignment="Center" />
               <TextBox x:Name="ProjectNameBox" Text="{Binding ProjectNameEdit, Mode=TwoWay}" Width="190" MaxLength="64" VerticalAlignment="Center"
-                       ToolTip.Tip="Project name (Enter to rename)" />
+                       help:Help.Topic="project.name" />
               <TextBlock Text="&#x25CF; unsaved" Foreground="#ffb454" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding ProjectDirty}"
-                         ToolTip.Tip="The project has changes that are not saved to its file yet" />
+                         help:Help.Topic="project.dirty" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-              <Button Classes="small" Content="New" Command="{Binding NewProjectCommand}" ToolTip.Tip="New project (Cmd+N)" />
-              <Button Classes="small" Content="Open&#x2026;" Command="{Binding OpenProjectCommand}" ToolTip.Tip="Open a project (Cmd+O)" />
-              <Button x:Name="RecentButton" Classes="small" Content="Recent &#x25BE;" ToolTip.Tip="Open one of the 10 most recent projects" />
-              <Button Classes="small" Content="Save" Command="{Binding SaveProjectCommand}" ToolTip.Tip="Save the project (Cmd+S)" />
-              <Button Classes="small" Content="Save As&#x2026;" Command="{Binding SaveProjectAsCommand}" ToolTip.Tip="Save under a new name (Cmd+Shift+S)" />
-              <Button Classes="small" Content="Revert" Command="{Binding RevertProjectCommand}" ToolTip.Tip="Discard all changes and reload the saved file" />
+              <Button Classes="small" Content="New" Command="{Binding NewProjectCommand}" help:Help.Topic="project.new" />
+              <Button Classes="small" Content="Open&#x2026;" Command="{Binding OpenProjectCommand}" help:Help.Topic="project.open" />
+              <Button x:Name="RecentButton" Classes="small" Content="Recent &#x25BE;" help:Help.Topic="project.recent" />
+              <Button Classes="small" Content="Save" Command="{Binding SaveProjectCommand}" help:Help.Topic="project.save" />
+              <Button Classes="small" Content="Save As&#x2026;" Command="{Binding SaveProjectAsCommand}" help:Help.Topic="project.saveas" />
+              <Button Classes="small" Content="Revert" Command="{Binding RevertProjectCommand}" help:Help.Topic="project.revert" />
             </StackPanel>
-            <TextBlock Grid.Column="3" Text="{Binding ProjectPathText}" Classes="caption" VerticalAlignment="Center" HorizontalAlignment="Right"
+            <TextBlock Grid.Column="3" Text="{Binding ProjectPathText}" Classes="caption" VerticalAlignment="Center" HorizontalAlignment="Right" help:Help.Topic="project.path"
                        TextTrimming="PrefixCharacterEllipsis" Margin="14,0,0,0" />
           </Grid>
         </Border>
@@ -170,7 +188,7 @@
               DefaultValue="{Binding MasterKnob.DefaultValue}" DisplayText="{Binding MasterKnob.DisplayText}"
               IsLearning="{Binding MasterKnob.IsLearning}" MidiTarget="{Binding MasterKnob.MidiTarget}"
               LearnCommand="{Binding MasterKnob.LearnCommand}" ClearMappingCommand="{Binding MasterKnob.ClearMappingCommand}"
-              VerticalAlignment="Center" Margin="16,0,0,0" />
+              VerticalAlignment="Center" Margin="16,0,0,0" help:Help.Topic="{Binding MasterKnob.HelpId}" />
     </Grid>
 
     <!-- Transport bar -->
@@ -192,9 +210,9 @@
                 <StackPanel Spacing="6">
                   <Grid ColumnDefinitions="*,Auto">
                     <Button Grid.Column="0" Classes="select" Classes.selected="{Binding IsSelected}" Content="{Binding Title}"
-                            Command="{Binding SelectCommand}" />
+                            Command="{Binding SelectCommand}" help:Help.Topic="strip.select" />
                     <ToggleButton Grid.Column="1" Classes="mute" Content="M" IsChecked="{Binding IsMuted}" Margin="6,0,0,0"
-                                  MinWidth="34" HorizontalContentAlignment="Center" />
+                                  MinWidth="34" HorizontalContentAlignment="Center" help:Help.Topic="strip.mute" />
                   </Grid>
                   <TextBlock Text="{Binding WaveText}" Classes="caption" HorizontalAlignment="Center" />
                   <ItemsControl ItemsSource="{Binding Knobs}" HorizontalAlignment="Center">
@@ -209,7 +227,7 @@
                                 Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
                                 IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
                                 LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}"
-                                Margin="1,0" />
+                                Margin="1,0" help:Help.Topic="{Binding HelpId}" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -220,15 +238,15 @@
         </ItemsControl>
 
         <!-- Step sequencer (selected layer) -->
-        <Expander Header="STEP SEQUENCER" IsExpanded="{Binding ExpandSeq, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Expander Header="STEP SEQUENCER" help:Help.HeaderTopic="expander.seq" IsExpanded="{Binding ExpandSeq, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Border Classes="panel"><v:SequencerPanel /></Border>
         </Expander>
 
         <!-- Pattern palettes -->
-        <Expander Header="PATTERN PALETTES" IsExpanded="{Binding ExpandPatterns, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Expander Header="PATTERN PALETTES" help:Help.HeaderTopic="expander.patterns" IsExpanded="{Binding ExpandPatterns, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Border Classes="panel"><v:PatternBrowser /></Border>
         </Expander>
-        <Expander Header="CHAIN / RELAXATION" IsExpanded="{Binding ExpandChain, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Expander Header="CHAIN / RELAXATION" help:Help.HeaderTopic="expander.chain" IsExpanded="{Binding ExpandChain, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Border Classes="panel"><v:ChainPanel /></Border>
         </Expander>
 
@@ -243,7 +261,8 @@
             <Grid ColumnDefinitions="Auto,16,*">
               <StackPanel Grid.Column="0" Spacing="8" Width="260">
                 <TextBlock Text="WAVE" Classes="caption" />
-                <ComboBox ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}" HorizontalAlignment="Stretch" MaxDropDownHeight="420">
+                <ComboBox ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
+                          help:Help.Topic="{Binding SelectedWave.HelpId}">
                   <ComboBox.Styles>
                     <Style Selector="ComboBoxItem">
                       <Setter Property="IsEnabled" Value="{ReflectionBinding IsAvailable}" />
@@ -255,12 +274,13 @@
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
-                <c:WavePreview Height="96" Table="{Binding PreviewTable}" Harmonic="{Binding PreviewHarmonic}"
+                <c:WavePreview Height="96" help:Help.Topic="{Binding WavePreviewHelpId}" Table="{Binding PreviewTable}" Harmonic="{Binding PreviewHarmonic}"
                                Sample="{Binding PreviewSample}" IsSampleMode="{Binding IsNoiseLayer}"
                                IsBuilding="{Binding PreviewBuilding}" />
                 <StackPanel IsVisible="{Binding IsNoiseLayer}" Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="PLAY" Classes="caption" VerticalAlignment="Center" />
-                  <ComboBox ItemsSource="{Binding PlayModes}" SelectedItem="{Binding SelectedPlayMode}" MinWidth="100">
+                  <ComboBox ItemsSource="{Binding PlayModes}" SelectedItem="{Binding SelectedPlayMode}" MinWidth="100"
+                            help:Help.Topic="{Binding SelectedPlayMode.HelpId}">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:PlayModeOption">
                         <TextBlock Text="{Binding Text}" />
@@ -269,7 +289,8 @@
                   </ComboBox>
                 </StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,6,0,0">
-                  <ComboBox Grid.Column="0" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" MinWidth="90">
+                  <ComboBox Grid.Column="0" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" MinWidth="90"
+                            help:Help.Topic="{Binding SelectedFilter.HelpId}">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:FilterOption">
                         <TextBlock Text="{Binding Text}" />
@@ -277,11 +298,11 @@
                     </ComboBox.ItemTemplate>
                   </ComboBox>
                   <Button Grid.Column="1" Classes="small" Content="−" Command="{Binding OctaveDownCommand}" Margin="12,0,0,0"
-                          IsEnabled="{Binding OctaveEnabled}" ToolTip.Tip="{Binding OctaveTip}" ToolTip.ShowOnDisabled="True" />
+                          IsEnabled="{Binding OctaveEnabled}" help:Help.Topic="{Binding OctaveDownHelpId}" />
                   <TextBlock Grid.Column="2" Text="{Binding OctaveText}" VerticalAlignment="Center" Margin="8,0" MinWidth="64" TextAlignment="Center"
-                             Opacity="{Binding OctaveEnabled, Converter={x:Static vm:BlinkConverter.Instance}}" ToolTip.Tip="{Binding OctaveTip}" />
+                             Opacity="{Binding OctaveEnabled, Converter={x:Static vm:BlinkConverter.Instance}}" help:Help.Topic="{Binding OctaveHelpId}" />
                   <Button Grid.Column="3" Classes="small" Content="+" Command="{Binding OctaveUpCommand}"
-                          IsEnabled="{Binding OctaveEnabled}" ToolTip.Tip="{Binding OctaveTip}" ToolTip.ShowOnDisabled="True" />
+                          IsEnabled="{Binding OctaveEnabled}" help:Help.Topic="{Binding OctaveUpHelpId}" />
                 </Grid>
               </StackPanel>
 
@@ -298,7 +319,7 @@
                             Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
                             IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
                             LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}"
-                            Margin="2,0" />
+                            Margin="2,0" help:Help.Topic="{Binding HelpId}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -310,8 +331,8 @@
                     <TextBlock Grid.Column="0" Text="OSC / STRUCTURE" Classes="caption" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ListBox Grid.Column="1" Classes="seg" IsVisible="{Binding IsSynthLayer}"
                              ItemsSource="{Binding StructureChoice.Options}" SelectedItem="{Binding StructureChoice.Selected}" />
-                    <TextBlock Grid.Column="1" Text="NOISE layer: no structure" Classes="caption" IsVisible="{Binding IsNoiseLayer}" VerticalAlignment="Center" />
-                    <c:StructureDiagram Grid.Column="2" Structure="{Binding StructureIndex}" HorizontalAlignment="Left" Margin="14,0,0,0" />
+                    <TextBlock Grid.Column="1" Text="NOISE layer: no structure" Classes="caption" IsVisible="{Binding IsNoiseLayer}" VerticalAlignment="Center" help:Help.Topic="structure.none" />
+                    <c:StructureDiagram Grid.Column="2" help:Help.Topic="structure.diagram" Structure="{Binding StructureIndex}" HorizontalAlignment="Left" Margin="14,0,0,0" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,Auto,Auto,12,Auto,Auto,12,*">
                     <ContentControl Grid.Column="0" Content="{Binding PitchKnob}" />
@@ -322,9 +343,9 @@
                     <StackPanel Grid.Column="7" Spacing="4" VerticalAlignment="Top" Margin="0,6,0,0">
                       <TextBlock Text="MOD SHAPE" Classes="caption" />
                       <ComboBox ItemsSource="{Binding ModShapeChoice.Options}" SelectedItem="{Binding ModShapeChoice.Selected}"
-                                MinWidth="110" MaxDropDownHeight="380" />
-                      <c:LfoPreview Height="34" Shape="{Binding ModShapeChoice.Selected.Value}" Depth="{Binding ModDepthKnob.Value}" />
-                      <TextBlock Text="{Binding ModCaption}" Classes="caption" Foreground="#5fb3ff" />
+                                MinWidth="110" MaxDropDownHeight="380" help:Help.Topic="{Binding ModShapeChoice.Selected.HelpId}" />
+                      <c:LfoPreview Height="34" help:Help.Topic="lfo.preview.mod" Shape="{Binding ModShapeChoice.Selected.Value}" Depth="{Binding ModDepthKnob.Value}" />
+                      <TextBlock Text="{Binding ModCaption}" Classes="caption" Foreground="#5fb3ff" help:Help.Topic="mod.caption" />
                     </StackPanel>
                   </Grid>
                 </StackPanel>
@@ -350,14 +371,16 @@
                   <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsArpVisible}" VerticalAlignment="Center">
                     <StackPanel Spacing="2">
                       <TextBlock Text="ARP TYPE" Classes="caption" />
-                      <ComboBox ItemsSource="{Binding ArpTypeChoice.Options}" SelectedItem="{Binding ArpTypeChoice.Selected}" MinWidth="100" MaxDropDownHeight="380" />
+                      <ComboBox ItemsSource="{Binding ArpTypeChoice.Options}" SelectedItem="{Binding ArpTypeChoice.Selected}" MinWidth="100" MaxDropDownHeight="380"
+                                help:Help.Topic="{Binding ArpTypeChoice.Selected.HelpId}" />
                     </StackPanel>
                     <StackPanel Spacing="2">
                       <TextBlock Text="NOTE" Classes="caption" />
-                      <ComboBox ItemsSource="{Binding StepNoteChoice.Options}" SelectedItem="{Binding StepNoteChoice.Selected}" MinWidth="100" MaxDropDownHeight="380" />
+                      <ComboBox ItemsSource="{Binding StepNoteChoice.Options}" SelectedItem="{Binding StepNoteChoice.Selected}" MinWidth="100" MaxDropDownHeight="380"
+                                help:Help.Topic="voice.arpnote" />
                     </StackPanel>
                   </StackPanel>
-                  <TextBlock Text="POLY: no voice adjustment" Classes="caption" IsVisible="{Binding IsVoiceAdjEmpty}" VerticalAlignment="Center" />
+                  <TextBlock Text="POLY: no voice adjustment" Classes="caption" IsVisible="{Binding IsVoiceAdjEmpty}" VerticalAlignment="Center" help:Help.Topic="voice.adj.none" />
                 </Grid>
               </Grid>
             </Border>
@@ -371,7 +394,8 @@
               <TextBlock Text="REVERB" FontWeight="Bold" FontSize="14" />
               <Grid ColumnDefinitions="*,Auto">
                 <ComboBox Grid.Column="0" ItemsSource="{Binding ReverbTypes}" SelectedItem="{Binding SelectedReverb}"
-                          HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="0,0,12,0" MaxDropDownHeight="360">
+                          HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="0,0,12,0" MaxDropDownHeight="360"
+                          help:Help.Topic="{Binding SelectedReverb.HelpId}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReverbOption">
                       <TextBlock Text="{Binding Text}" />
@@ -382,7 +406,8 @@
                         Minimum="{Binding ReverbMixKnob.Minimum}" Maximum="{Binding ReverbMixKnob.Maximum}"
                         DefaultValue="{Binding ReverbMixKnob.DefaultValue}" DisplayText="{Binding ReverbMixKnob.DisplayText}"
                         IsLearning="{Binding ReverbMixKnob.IsLearning}" MidiTarget="{Binding ReverbMixKnob.MidiTarget}"
-                        LearnCommand="{Binding ReverbMixKnob.LearnCommand}" ClearMappingCommand="{Binding ReverbMixKnob.ClearMappingCommand}" />
+                        LearnCommand="{Binding ReverbMixKnob.LearnCommand}" ClearMappingCommand="{Binding ReverbMixKnob.ClearMappingCommand}"
+                        help:Help.Topic="{Binding ReverbMixKnob.HelpId}" />
               </Grid>
             </StackPanel>
           </Border>
@@ -391,7 +416,8 @@
               <TextBlock Text="MASTER FX" FontWeight="Bold" FontSize="14" />
               <Grid ColumnDefinitions="*,Auto,Auto">
                 <ComboBox Grid.Column="0" ItemsSource="{Binding FxTypes}" SelectedItem="{Binding SelectedFx}"
-                          HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="0,0,12,0" MaxDropDownHeight="360">
+                          HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="0,0,12,0" MaxDropDownHeight="360"
+                          help:Help.Topic="{Binding SelectedFx.HelpId}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:FxOption">
                       <TextBlock Text="{Binding Text}" />
@@ -402,12 +428,14 @@
                         Minimum="{Binding FxSpeedKnob.Minimum}" Maximum="{Binding FxSpeedKnob.Maximum}"
                         DefaultValue="{Binding FxSpeedKnob.DefaultValue}" DisplayText="{Binding FxSpeedKnob.DisplayText}"
                         IsLearning="{Binding FxSpeedKnob.IsLearning}" MidiTarget="{Binding FxSpeedKnob.MidiTarget}"
-                        LearnCommand="{Binding FxSpeedKnob.LearnCommand}" ClearMappingCommand="{Binding FxSpeedKnob.ClearMappingCommand}" />
+                        LearnCommand="{Binding FxSpeedKnob.LearnCommand}" ClearMappingCommand="{Binding FxSpeedKnob.ClearMappingCommand}"
+                        help:Help.Topic="{Binding FxSpeedKnob.HelpId}" />
                 <c:Knob Grid.Column="2" Label="{Binding FxAmountKnob.Label}" Value="{Binding FxAmountKnob.Value, Mode=TwoWay}"
                         Minimum="{Binding FxAmountKnob.Minimum}" Maximum="{Binding FxAmountKnob.Maximum}"
                         DefaultValue="{Binding FxAmountKnob.DefaultValue}" DisplayText="{Binding FxAmountKnob.DisplayText}"
                         IsLearning="{Binding FxAmountKnob.IsLearning}" MidiTarget="{Binding FxAmountKnob.MidiTarget}"
-                        LearnCommand="{Binding FxAmountKnob.LearnCommand}" ClearMappingCommand="{Binding FxAmountKnob.ClearMappingCommand}" />
+                        LearnCommand="{Binding FxAmountKnob.LearnCommand}" ClearMappingCommand="{Binding FxAmountKnob.ClearMappingCommand}"
+                        help:Help.Topic="{Binding FxAmountKnob.HelpId}" />
               </Grid>
             </StackPanel>
           </Border>
@@ -419,22 +447,22 @@
                 <StackPanel Grid.Column="1" Margin="8,0,0,0" Spacing="2" VerticalAlignment="Top">
                   <TextBlock Text="FX ROUTING" Classes="caption" />
                   <ToggleButton Classes="small blue" Content="{Binding FxRoutingText}" IsChecked="{Binding FxPre}"
-                                ToolTip.Tip="POST: master FX after the pattern level (tails survive level 0). PRE: master FX before it" />
+                                help:Help.Topic="{Binding FxRoutingHelpId}" />
                 </StackPanel>
               </Grid>
             </StackPanel>
           </Border>
         </Grid>
 
-        <Expander Header="TUNING" IsExpanded="{Binding ExpandTuning, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Expander Header="TUNING" help:Help.HeaderTopic="expander.tuning" IsExpanded="{Binding ExpandTuning, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Border Classes="panel"><v:TuningPanel /></Border>
         </Expander>
 
-        <Expander Header="MIDI / Launchkey" IsExpanded="{Binding ExpandMidi, Mode=TwoWay}">
+        <Expander Header="MIDI / Launchkey" help:Help.HeaderTopic="expander.midi" IsExpanded="{Binding ExpandMidi, Mode=TwoWay}">
           <StackPanel Spacing="6">
-            <TextBlock Text="{Binding LaunchkeyStatus}" />
-            <CheckBox IsChecked="{Binding MidiChannelToLayer}" Content="Launchkey MIDI channel 1–4 plays layer 1–4 (off: notes go to the selected layer)" />
-            <ItemsControl ItemsSource="{Binding MidiPorts}" Opacity="0.7" />
+            <TextBlock Text="{Binding LaunchkeyStatus}" help:Help.Topic="midi.status" />
+            <CheckBox help:Help.Topic="midi.channel" IsChecked="{Binding MidiChannelToLayer}" Content="Launchkey MIDI channel 1–4 plays layer 1–4 (off: notes go to the selected layer)" />
+            <ItemsControl ItemsSource="{Binding MidiPorts}" Opacity="0.7" help:Help.Topic="midi.ports" />
           </StackPanel>
         </Expander>
       </StackPanel>
@@ -444,17 +472,17 @@
     <Border Grid.Row="3" Classes="panel" Margin="0,12,0,0" IsVisible="{Binding KeyboardVisible}">
       <StackPanel Spacing="8">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="small" Content="◀" Command="{Binding KeyboardOctaveDownCommand}" />
-          <TextBlock Text="{Binding KeyboardRangeText}" VerticalAlignment="Center" MinWidth="80" TextAlignment="Center" />
-          <Button Classes="small" Content="▶" Command="{Binding KeyboardOctaveUpCommand}" />
-          <TextBlock Classes="caption" VerticalAlignment="Center" Margin="12,0,0,0"
+          <Button Classes="small" Content="◀" Command="{Binding KeyboardOctaveDownCommand}" help:Help.Topic="kbd.octave.down" />
+          <TextBlock Text="{Binding KeyboardRangeText}" VerticalAlignment="Center" MinWidth="80" TextAlignment="Center" help:Help.Topic="kbd.range" />
+          <Button Classes="small" Content="▶" Command="{Binding KeyboardOctaveUpCommand}" help:Help.Topic="kbd.octave.up" />
+          <TextBlock Classes="caption" VerticalAlignment="Center" Margin="12,0,0,0" help:Help.Topic="kbd.computer"
                      Text="Computer keys: A W S E D F T G Y/Z H U J K O L P  ·  octave: , and ." />
           <ToggleButton Classes="small hold" Content="HOLD" IsChecked="{Binding HoldMode}" Margin="12,0,0,0" VerticalAlignment="Center"
-                        ToolTip.Tip="While on, a key click (or computer key) latches / unlatches the note on the selected layer" />
+                        help:Help.Topic="kbd.hold" />
           <Button x:Name="ReleaseHoldsButton" Classes="small" Content="Release holds" VerticalAlignment="Center"
-                  ToolTip.Tip="Release the latched notes of the selected layer (Shift+click: all layers)" />
+                  help:Help.Topic="kbd.release" />
         </StackPanel>
-        <c:PianoKeyboard x:Name="Piano" Height="130" BaseOctave="{Binding KeyboardOctave}" State="{Binding Notes}"
+        <c:PianoKeyboard x:Name="Piano" Height="130" help:Help.Topic="kbd.piano" BaseOctave="{Binding KeyboardOctave}" State="{Binding Notes}"
                          Latched="{Binding Latched}" HoldMode="{Binding HoldMode}" />
       </StackPanel>
     </Border>
@@ -466,8 +494,8 @@
         <TextBlock Text="{Binding LaunchkeyStatus}" Classes="caption" />
         <TextBlock Text="{Binding LastMidiEvent}" Classes="caption" />
       </StackPanel>
-      <TextBlock Grid.Column="1" Text="{Binding VoicesText}" Classes="caption" Margin="0,0,16,0" VerticalAlignment="Center" />
-      <StackPanel Grid.Column="2" Spacing="2" Width="120" VerticalAlignment="Center">
+      <TextBlock Grid.Column="1" Text="{Binding VoicesText}" Classes="caption" Margin="0,0,16,0" VerticalAlignment="Center" help:Help.Topic="status.voices" />
+      <StackPanel Grid.Column="2" Spacing="2" Width="120" VerticalAlignment="Center" help:Help.Topic="status.meter">
         <!-- MinWidth=0: the Fluent ProgressBar's default MinWidth would overflow the 120 px column onto the voice count -->
         <ProgressBar Minimum="0" Maximum="1" Value="{Binding MeterL}" Height="4" MinHeight="4" MinWidth="0" />
         <ProgressBar Minimum="0" Maximum="1" Value="{Binding MeterR}" Height="4" MinHeight="4" MinWidth="0" />

@@ -11,7 +11,10 @@ public sealed partial class ChoiceOption : ObservableObject
     /// <summary>False greys the entry out and makes it unselectable (e.g. UNI on the NOISE layer).</summary>
     [ObservableProperty] private bool _isEnabled = true;
 
-    public ChoiceOption(int value, string text) { Value = value; Text = text; }
+    /// <summary>Tooltip topic id of this entry (also the combo box's own tooltip while it is selected).</summary>
+    public string? HelpId { get; set; }
+
+    public ChoiceOption(int value, string text, string? helpId = null) { Value = value; Text = text; HelpId = helpId; }
     public override string ToString() => Text;
 }
 
@@ -22,6 +25,7 @@ public sealed partial class ChoiceOption : ObservableObject
 public sealed partial class ParamChoiceViewModel : ObservableObject
 {
     private readonly Action<int> _apply;
+    private Func<int, string?>? _helpId;
     private bool _loading;
 
     public ObservableCollection<ChoiceOption> Options { get; } = new();
@@ -31,12 +35,22 @@ public sealed partial class ParamChoiceViewModel : ObservableObject
     /// <summary>Raised after a USER selection has been written (not for <see cref="Load"/>).</summary>
     public event Action<ChoiceOption>? UserChanged;
 
-    public ParamChoiceViewModel(string label, IEnumerable<ChoiceOption> options, Action<int> apply)
+    public ParamChoiceViewModel(string label, IEnumerable<ChoiceOption> options, Action<int> apply, Func<int, string?>? helpId = null)
     {
-        _label = label; _apply = apply;
-        foreach (var o in options) Options.Add(o);
+        _label = label; _apply = apply; _helpId = helpId;
+        foreach (var o in options) Options.Add(WithHelp(o));
         _selected = Options.FirstOrDefault();
     }
+
+    /// <summary>Fills the tooltip topic of an entry from the id function (entries that already carry one keep it).</summary>
+    private ChoiceOption WithHelp(ChoiceOption o)
+    {
+        o.HelpId ??= _helpId?.Invoke(o.Value);
+        return o;
+    }
+
+    /// <summary>Replaces the tooltip id function (entries added from now on use it).</summary>
+    public void SetHelpIds(Func<int, string?> helpId) => _helpId = helpId;
 
     partial void OnSelectedChanged(ChoiceOption? value)
     {
@@ -52,7 +66,7 @@ public sealed partial class ParamChoiceViewModel : ObservableObject
         try
         {
             Options.Clear();
-            foreach (var o in options) Options.Add(o);
+            foreach (var o in options) Options.Add(WithHelp(o));
         }
         finally { _loading = false; }
     }

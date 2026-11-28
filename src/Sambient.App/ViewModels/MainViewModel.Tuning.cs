@@ -13,10 +13,24 @@ public partial class MainViewModel
     [ObservableProperty] private bool _fxPre;
 
     public string FxRoutingText => FxPre ? "PRE" : "POST";
-    public string MasterTuneTip => TuningSpecial
-        ? "MASTER TUNE is ignored by SLFG / CHKR / PLNT (the selected concert pitch is used as is)"
-        : "Master tune ±75 cents. Right-click the knob for MIDI learn, double-click resets";
-    public string OctaveTip => TuningSpecial ? "OCTAVE is ignored by SLFG / CHKR / PLNT" : "Layer octave";
+    /// <summary>Tooltip topics that follow the tuning state.</summary>
+    public string OctaveHelpId => TuningSpecial ? "octave.special" : "octave.normal";
+    public string OctaveDownHelpId => TuningSpecial ? "octave.special" : "octave.down";
+    public string OctaveUpHelpId => TuningSpecial ? "octave.special" : "octave.up";
+    /// <summary>The WAVE preview shows a wavetable on synth layers and the sample on the NOISE layer.</summary>
+    public string WavePreviewHelpId => IsNoiseLayer ? "wave.preview.noise" : "wave.preview.synth";
+    public string FxRoutingHelpId => FxPre ? "fx.routing.pre" : "fx.routing.post";
+    /// <summary>KEY tooltip: depends on the temperament (tonic C..B / Solfeggio Hz / chakra / planetary / none).</summary>
+    [ObservableProperty] private string _tuningKeyHelpId = "key.equa";
+
+    private static string KeyHelpFor(Temperament t) => t switch
+    {
+        Temperament.Equal => "key.equa",
+        Temperament.Solfeggio => "key.solfeggio",
+        Temperament.Chakra => "key.chakra",
+        Temperament.Planetary => "key.planetary",
+        _ => "key.tonic",
+    };
 
     partial void OnShowMasterHzChanged(bool value)
     {
@@ -27,6 +41,7 @@ public partial class MainViewModel
     partial void OnFxPreChanged(bool value)
     {
         OnPropertyChanged(nameof(FxRoutingText));
+        OnPropertyChanged(nameof(FxRoutingHelpId));
         if (!_loading) Engine.SetGlobal(GlobalParamId.FxRouting, value ? 1f : 0f);
     }
 
@@ -36,13 +51,18 @@ public partial class MainViewModel
         var t = (Temperament)Math.Clamp((int)_params.Get(GlobalParamId.Temperament), 0, TuningLabels.TemperamentNames.Length - 1);
         TuningSpecial = Tuning.IsSpecialTemperament(t);
         var labels = TuningLabels.KeyLabels(t);
-        TuningKeyChoice.SetOptions(labels.Select((l, i) => new ChoiceOption(i, l)));
+        string keyHelp = KeyHelpFor(t);
+        TuningKeyHelpId = keyHelp;
+        TuningKeyChoice.SetHelpIds(_ => keyHelp);
+        TuningKeyChoice.SetOptions(labels.Select((l, i) => new ChoiceOption(i, l, keyHelp)));
         TuningKeyChoice.Load(Math.Clamp((int)_params.GetBase(SelIdx, ParamId.TuningKey), 0, labels.Count - 1));
         KeyEnabled = TuningLabels.KeyEnabled(t);
         OctaveEnabled = !TuningSpecial;
         MasterTuneKnob.IsEnabled = !TuningSpecial;
         MasterTuneKnob.RefreshDisplay();
-        OnPropertyChanged(nameof(MasterTuneTip));
-        OnPropertyChanged(nameof(OctaveTip));
+        MasterTuneKnob.HelpId = TuningSpecial ? "knob.mastertune.special" : "knob.mastertune";
+        OnPropertyChanged(nameof(OctaveHelpId));
+        OnPropertyChanged(nameof(OctaveDownHelpId));
+        OnPropertyChanged(nameof(OctaveUpHelpId));
     }
 }

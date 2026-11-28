@@ -18,6 +18,8 @@ public sealed partial class ParamKnobViewModel : ObservableObject
 
     /// <summary>Display label (may change at run time, e.g. FX SPEED -> TIME).</summary>
     [ObservableProperty] private string _label;
+    /// <summary>Tooltip topic id (see <c>HelpTexts</c>); defaults to "knob.&lt;target&gt;" and follows the context for the structure / FX dependent knobs.</summary>
+    [ObservableProperty] private string _helpId;
     /// <summary>Parameter id used by the MIDI map (enum name, e.g. "Cutoff").</summary>
     public string MidiTarget { get; }
     public double Minimum { get; }
@@ -37,6 +39,7 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     public ParamKnobViewModel(string label, string midiTarget, double min, double max, double def, bool bipolar,
         Func<double, string> format, Action<double> apply, double? initial = null)
     {
+        _helpId = "knob." + midiTarget.ToLowerInvariant();
         _label = label; MidiTarget = midiTarget; Minimum = min; Maximum = max; DefaultValue = def; IsBipolar = bipolar;
         _format = format; _apply = apply;
         _value = initial ?? def;
@@ -79,16 +82,36 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     }
 }
 
-public sealed record WaveOption(int Index, string Name, bool IsAvailable)
+public sealed record WaveOption(int Index, string Name, bool IsAvailable, bool IsNoise = false)
 {
+    /// <summary>Tooltip topic: the WAVE recipe / noise texture description.</summary>
+    public string HelpId => !IsAvailable ? "wave.na" : IsNoise ? $"noise.{Index}" : $"wave.{Index}";
     public string Text => IsAvailable ? $"{Index} {Name}" : $"{Index} (n/a)";
     public double Opacity => IsAvailable ? 1.0 : 0.4;
 }
 
-public sealed record FilterOption(Sambient.Engine.FilterType Type, string Text);
+public sealed record FilterOption(Sambient.Engine.FilterType Type, string Text)
+{
+    public string HelpId => Type switch
+    {
+        Sambient.Engine.FilterType.LowPass => "filter.lpf",
+        Sambient.Engine.FilterType.HighPass => "filter.hpf",
+        Sambient.Engine.FilterType.BandPass => "filter.bpf",
+        _ => "filter.off",
+    };
+}
 
-public sealed record PlayModeOption(Sambient.Dsp.Noise.SamplePlayMode Mode, string Text);
+public sealed record PlayModeOption(Sambient.Dsp.Noise.SamplePlayMode Mode, string Text)
+{
+    public string HelpId => Mode == Sambient.Dsp.Noise.SamplePlayMode.Loop ? "playmode.loop" : "playmode.shot";
+}
 
-public sealed record ReverbOption(Sambient.Dsp.Effects.ReverbType Type, string Text);
+public sealed record ReverbOption(Sambient.Dsp.Effects.ReverbType Type, string Text)
+{
+    public string HelpId => $"reverb.type.{(int)Type}";
+}
 
-public sealed record FxOption(Sambient.Dsp.Effects.MasterFxType Type, string Text, string SpeedLabel, string AmountLabel);
+public sealed record FxOption(Sambient.Dsp.Effects.MasterFxType Type, string Text, string SpeedLabel, string AmountLabel)
+{
+    public string HelpId => $"fx.type.{(int)Type}";
+}

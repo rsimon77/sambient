@@ -148,12 +148,3 @@ public static class ParamLabels
 
     public static string FormatValue(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }
-
-/// <summary>Keyboard shortcut help text (also used as tooltip).</summary>
-public static class ShortcutHelp
-{
-    public const string Text =
-        "Space  play / stop\nShift+Space  stop with natural release\nR  record on / off\nM  metronome\nN  PRM REC\n" +
-        "← →  move the step cursor\nDelete / Backspace  clear the selected step\n1 – 4  select layer\n" +
-        "(piano keys A W S E D F T G Y Z H U J K O L P and , . are never used as shortcuts)";
-}

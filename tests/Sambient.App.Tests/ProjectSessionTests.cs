@@ -212,8 +212,10 @@ public class ProjectSessionTests
         Assert.True(File.Exists(sb.Session.Autosave.ProjectFilePath));
         Assert.Equal("LIVE", sb.Session.Autosave.Load().Project!.GetName(5, 5).TrimEnd());
         Assert.Null(sb.Session.TryAutosave(1700));                                  // not due again yet
-        Assert.NotNull(sb.Session.TryAutosave(2700));
-        Assert.Null(sb.Session.Save());                                             // saving clears the autosave
+        var late = sb.Session.TryAutosave(2700);                                    // scheduled, still in flight...
+        Assert.NotNull(late);
+        Assert.Null(sb.Session.Save());                                             // ...when saving clears the autosave
+        await late!;                                                                // the late write must not re-create it
         Assert.False(File.Exists(sb.Session.Autosave.ProjectFilePath));
     }
 
