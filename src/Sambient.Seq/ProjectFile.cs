@@ -78,6 +78,12 @@ public static class ProjectFile
             }
             w.WriteEndArray();
 
+            w.WriteStartObject("waveNames");       // user WAVE names (WT.RN): { "3": "MYWAVE" }
+            var wn = p.GetWaveNames();
+            for (int i = 0; i < wn.Length; i++)
+                if (wn[i] != null) w.WriteString((i + 1).ToString(CultureInfo.InvariantCulture), wn[i]);
+            w.WriteEndObject();
+
             w.WriteStartArray("palettes");
             for (int i = 0; i < Project.SlotCount; i++)
             {
@@ -204,6 +210,13 @@ public static class ProjectFile
         if (root.TryGetProperty("chains", out var cs) && cs.ValueKind == JsonValueKind.Array)
             foreach (var ce2 in cs.EnumerateArray()) if (ce2.ValueKind == JsonValueKind.Object) chains.Add(ReadChain(ce2));
         proj.LoadChains(chains);
+
+        var waveNames = new List<KeyValuePair<int, string>>();
+        if (root.TryGetProperty("waveNames", out var wne) && wne.ValueKind == JsonValueKind.Object)
+            foreach (var pr in wne.EnumerateObject())
+                if (int.TryParse(pr.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out int wi) && pr.Value.ValueKind == JsonValueKind.String)
+                    waveNames.Add(new(wi, pr.Value.GetString() ?? ""));
+        proj.LoadWaveNames(waveNames);
 
         int bad = 0, seen = 0;
         if (root.TryGetProperty("palettes", out var ps) && ps.ValueKind == JsonValueKind.Array)

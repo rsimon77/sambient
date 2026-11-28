@@ -61,6 +61,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     private const int DuckChunk = 128;
 
     private IEngineSequencer? _seq;
+    private readonly PolyphonyBudget _budget;
 
     private float _peakL, _peakR;                 // audio thread running peaks (with decay)
     private float _pubPeakL, _pubPeakR;           // published (Volatile)
@@ -90,6 +91,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         _noiseLayer = new NoiseLayer(NoiseLayerIndex, sampleRate, Parameters, Noise);
         _layers[NoiseLayerIndex] = _noiseLayer;
 
+        _budget = new PolyphonyBudget(_synthLayers, _noiseLayer, Parameters);
         _reverb = new ShimmerReverb(sampleRate);
         _fx = new MasterFx(sampleRate);
         _fxPre = _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
@@ -169,6 +171,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         if ((uint)layer >= (uint)_layers.Length) return;
         if (Parameters.Get(GlobalParamId.MuteMode) >= 0.5f && Parameters.Get(layer, ParamId.Mute) >= 0.5f) return;   // SEQ mute
         _layers[layer].NoteOn(note, velocity);
+        _budget.Enforce();
     }
 
     void ISequencerHost.SeqNoteOff(int layer, int note)
@@ -186,6 +189,11 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     // ------------------------------------------------------------- UI snapshot (lock-free)
 
     public int ActiveVoices => Volatile.Read(ref _pubVoices);
+    internal PolyphonyBudget Budget => _budget;
+    /// <summary>Oscillators in use (classic budget accounting; counted whether or not the budget is enforced).</summary>
+    public int OscillatorsUsed => _budget.Used;
+    /// <summary>The classic budget limit (34 oscillators).</summary>
+    public int OscillatorLimit => PolyphonyBudget.Limit;
     public float PeakLeft => Volatile.Read(ref _pubPeakL);
     public float PeakRight => Volatile.Read(ref _pubPeakR);
     public long DroppedEvents => Events.Dropped;
@@ -285,6 +293,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         var wetL = _wetL.AsSpan(0, n); var wetR = _wetR.AsSpan(0, n);
         dryL.Clear(); dryR.Clear(); revL.Clear(); revR.Clear(); shL.Clear(); shR.Clear();
 
+        _budget.Enforce();                      // also catches arpeggiator / HOLD / voice-mode driven starts
         var scratch = _layerBuf.AsSpan(0, n * 2);
         for (int li = 0; li < LayerCount; li++)
         {
@@ -336,7 +345,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         switch (ev.Type)
         {
             case EngineEventType.NoteOn:
-                if (ev.Layer < _layers.Length) _layers[ev.Layer].NoteOn(ev.Note, ev.Velocity);
+                if (ev.Layer < _layers.Length) { _layers[ev.Layer].NoteOn(ev.Note, ev.Velocity); _budget.Enforce(); }
                 break;
             case EngineEventType.NoteOff:
                 if (ev.Layer < _layers.Length) _layers[ev.Layer].NoteOff(ev.Note);

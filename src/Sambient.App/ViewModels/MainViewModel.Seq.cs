@@ -224,6 +224,7 @@ public partial class MainViewModel
         finally { _loading = wasLoading; }
         RefreshPalettePanel();
         RefreshSteps();
+        RefreshExtras();
         _baselineValid = false;                  // the edit baseline of the live-edit dirty tracking is re-taken once the palette is applied
         if (Seq.CurrentBank >= 0 && (_settings.LastBank != Seq.CurrentBank || _settings.LastSlot != Seq.CurrentSlot))
         {

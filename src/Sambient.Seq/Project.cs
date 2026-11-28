@@ -232,6 +232,59 @@ public sealed class Project
         lock (_gate) { _chains.Clear(); _chains.AddRange(list); }
     }
 
+    // ------------------------------------------------------------ WAVE names (device WT.RN)
+
+    public const int WaveCount = 32;
+    public const int WaveNameMinLength = 4, WaveNameMaxLength = 8;
+    private readonly string?[] _waveNames = new string?[WaveCount];
+
+    /// <summary>
+    /// Normalizes a user WAVE name: upper case, 4..8 characters of A-Z 0-9 . - ; returns null when it is not valid
+    /// (a blank name is "reset", see <see cref="SetWaveName"/>).
+    /// </summary>
+    public static string? NormalizeWaveName(string? name)
+    {
+        name = (name ?? "").Trim().ToUpperInvariant();
+        if (name.Length < WaveNameMinLength || name.Length > WaveNameMaxLength) return null;
+        foreach (char c in name) if (!(c is >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-')) return null;
+        return name;
+    }
+
+    /// <summary>The user name of WAVE 1..32, or null when it has none (the default short name applies).</summary>
+    public string? GetWaveName(int wave)
+    {
+        if (wave < 1 || wave > WaveCount) return null;
+        lock (_gate) return _waveNames[wave - 1];
+    }
+
+    /// <summary>A copy of all 32 names (index = wave - 1; null = default).</summary>
+    public string?[] GetWaveNames() { lock (_gate) return (string?[])_waveNames.Clone(); }
+
+    /// <summary>
+    /// Renames WAVE 1..32 (<see cref="NormalizeWaveName"/> rules); a null / blank name resets it to the default. False when the
+    /// name is invalid or unchanged; true (and dirty) when it changed.
+    /// </summary>
+    public bool SetWaveName(int wave, string? name)
+    {
+        if (wave < 1 || wave > WaveCount) return false;
+        string? n = string.IsNullOrWhiteSpace(name) ? null : NormalizeWaveName(name);
+        if (n == null && !string.IsNullOrWhiteSpace(name)) return false;
+        lock (_gate) { if (_waveNames[wave - 1] == n) return false; _waveNames[wave - 1] = n; }
+        MarkDirty();
+        return true;
+    }
+
+    /// <summary>Loader path: replaces the names (invalid ones are dropped) without touching the dirty flag.</summary>
+    internal void LoadWaveNames(IEnumerable<KeyValuePair<int, string>> names)
+    {
+        lock (_gate)
+        {
+            Array.Clear(_waveNames);
+            foreach (var kv in names)
+                if (kv.Key is >= 1 and <= WaveCount && NormalizeWaveName(kv.Value) is { } n) _waveNames[kv.Key - 1] = n;
+        }
+    }
+
     internal void LoadMeta(string name, ProjectSettings settings)
     {
         lock (_gate) { _name = NormalizeName(name); _settings = settings.Normalized(); }

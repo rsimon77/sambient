@@ -18,6 +18,12 @@ public sealed class AppSettings
     public int KeyboardOctave { get; set; } = 3;
     /// <summary>Launchkey MIDI channel 1..4 plays layer 1..4 (default off: notes go to the selected layer).</summary>
     public bool MidiChannelToLayer { get; set; }
+    /// <summary>MIDI CC knob mode: false = Jump (the parameter follows the knob at once), true = Latch / pickup.</summary>
+    public bool MidiLatch { get; set; }
+    /// <summary>Pitch bend range in semitones (0..24; default 2).</summary>
+    public int PitchBendRange { get; set; } = 2;
+    /// <summary>Classic polyphony budget (34 shared oscillators, L1 &gt; L4 priority stealing).</summary>
+    public bool ClassicBudget { get; set; }
 
     /// <summary>Last used pattern palette (0-based bank 0..7 / slot 0..15); loaded at startup.</summary>
     public int LastBank { get; set; }
@@ -63,6 +69,7 @@ public sealed class AppSettings
             s.MasterTuneCents = Math.Clamp(s.MasterTuneCents, -75f, 75f);
             s.MetronomeVolume = Math.Clamp(s.MetronomeVolume, 0, 15);
             s.PreCount = Math.Clamp(s.PreCount, 0, 8);
+            s.PitchBendRange = Math.Clamp(s.PitchBendRange, 0, 24);
             s.Expanders ??= new();
             s.RecentProjects ??= new();
             if (s.AudioBufferFrames is not (128 or 256 or 512 or 1024)) s.AudioBufferFrames = 512;
