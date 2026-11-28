@@ -50,7 +50,12 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     {
         if (!_loading) _apply(value);
         DisplayText = _format(value);
+        if (!_loading && !_fromMidi) UserChanged?.Invoke(this);
     }
+
+    private bool _fromMidi;
+    /// <summary>Raised when the USER changed the value (not MIDI input, not a reload): drives TX.CC.</summary>
+    public Action<ParamKnobViewModel>? UserChanged { get; set; }
 
     /// <summary>Shows <paramref name="value"/> without writing it to the engine (the engine already holds it, e.g. after a layer switch).</summary>
     public void Load(double value)
@@ -78,7 +83,10 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     /// <summary>UI thread (timer).</summary>
     public void ApplyPendingMidi()
     {
-        if (Interlocked.Exchange(ref _dirty, 0) == 1) Value = Volatile.Read(ref _pending);
+        if (Interlocked.Exchange(ref _dirty, 0) != 1) return;
+        _fromMidi = true;
+        try { Value = Volatile.Read(ref _pending); }
+        finally { _fromMidi = false; }
     }
 }
 

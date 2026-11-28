@@ -17,7 +17,24 @@ public sealed class AppSettings
     /// <summary>Octave number of the first visible C on the on-screen keyboard (1..4; C3 = MIDI 48).</summary>
     public int KeyboardOctave { get; set; } = 3;
     /// <summary>Launchkey MIDI channel 1..4 plays layer 1..4 (default off: notes go to the selected layer).</summary>
+    /// <summary>Legacy flag, superseded by <see cref="Midi"/> (migrated by <see cref="Load"/>, then cleared).</summary>
     public bool MidiChannelToLayer { get; set; }
+
+    /// <summary>All MIDI settings (ports, channels, clock, PC, sensing). null in a pre-MIDI-settings file: <see cref="EnsureMidi"/> creates and migrates.</summary>
+    public MidiSettings? Midi { get; set; }
+
+    /// <summary>Returns <see cref="Midi"/>, creating it from the defaults (and the legacy channel flag) when absent.</summary>
+    public MidiSettings EnsureMidi()
+    {
+        if (Midi == null)
+        {
+            Midi = MidiSettings.CreateDefault();
+            if (MidiChannelToLayer) Midi.ApplyLegacyChannelToLayer(true);
+            MidiChannelToLayer = false;
+        }
+        Midi.Normalize();
+        return Midi;
+    }
 
     /// <summary>Last used pattern palette (0-based bank 0..7 / slot 0..15); loaded at startup.</summary>
     public int LastBank { get; set; }
@@ -54,7 +71,7 @@ public sealed class AppSettings
         try
         {
             path ??= DefaultPath;
-            if (!File.Exists(path)) return new AppSettings { FilePath = path };
+            if (!File.Exists(path)) { var fresh = new AppSettings { FilePath = path }; fresh.EnsureMidi(); return fresh; }
             var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json) ?? new AppSettings();
             s.FilePath = path;
             s.KeyboardOctave = Math.Clamp(s.KeyboardOctave, 1, 4);
@@ -63,6 +80,7 @@ public sealed class AppSettings
             s.MasterTuneCents = Math.Clamp(s.MasterTuneCents, -75f, 75f);
             s.MetronomeVolume = Math.Clamp(s.MetronomeVolume, 0, 15);
             s.PreCount = Math.Clamp(s.PreCount, 0, 8);
+            s.EnsureMidi();
             s.Expanders ??= new();
             s.RecentProjects ??= new();
             if (s.AudioBufferFrames is not (128 or 256 or 512 or 1024)) s.AudioBufferFrames = 512;
@@ -70,7 +88,9 @@ public sealed class AppSettings
         }
         catch
         {
-            return new AppSettings { FilePath = path };
+            var fresh = new AppSettings { FilePath = path };
+            fresh.EnsureMidi();
+            return fresh;
         }
     }
 

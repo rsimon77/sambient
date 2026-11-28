@@ -168,6 +168,7 @@ public partial class MainViewModel
         if (model != null) { seq.LoadModel(model, slot); _pendingRefresh = true; _pendingSince = Environment.TickCount64; }
         Volatile.Write(ref _seq, seq);
         _router.Listener = _noteTap;
+        _midi?.HookSequencer();
     }
 
     private void LoadStartupPalette()

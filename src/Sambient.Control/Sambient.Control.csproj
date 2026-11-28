@@ -8,6 +8,9 @@
     <RootNamespace>Sambient.Control</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Sambient.Seq\Sambient.Seq.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
   </ItemGroup>
 </Project>
