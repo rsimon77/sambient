@@ -86,6 +86,7 @@ public static class AmbientConverter
             Set(ParamId.Velocity, Math.Clamp(tb.Velocity, 1, 127));
             if (tb.Length is < 1 or > 64) w.Add($"track {l + 1}: length {tb.Length} outside 1-64, clamped");
 
+            int len = Math.Clamp(tb.Length, 1, 64);
             var track = pal.Tracks[l];
             for (int s = 0; s < 64; s++)
             {
@@ -96,9 +97,11 @@ public static class AmbientConverter
                     var n = step.GetNote(slot);
                     if (n.Note == 0xFF || n.Note > 127) continue;
                     if (n.Velocity is < 1 or > 127) tooLoud++;
-                    if (n.Field != 16 && !(n.Field is >= 19 and <= 21)) oddNoteFields++;
+                    if (n.Field is not (TieNone or TieStart or TieHold or TieEnd)) oddNoteFields++;
+                    if (n.Field is TieHold or TieEnd && IsTieContinuation(src, l, s, n.Note, len)) continue;   // covered by the note's tie
                     if (dst.Notes.Any(x => x.Note == n.Note)) continue;
-                    dst.Notes.Add(StepNoteData.Make(n.Note, Math.Clamp(n.Velocity, 1, 127), 1));
+                    int tie = n.Field is TieStart or TieHold or TieEnd ? TieLength(src, l, s, n.Note, len) : 1;
+                    dst.Notes.Add(StepNoteData.Make(n.Note, Math.Clamp(n.Velocity, 1, 127), tie));
                 }
                 for (int slot = 0; slot < AmbientStep.LockSlots; slot++)
                 {
@@ -111,7 +114,7 @@ public static class AmbientConverter
                 }
             }
         }
-        w.Add("note tie lengths and step probability (DICE) are not decoded: every note is 1 step long, probability 100%");
+        w.Add("step probability (DICE) is not decoded: every step plays with 100% probability");
         if (droppedLocks > 0) w.Add($"{droppedLocks} parameter lock(s) of not-yet-identified parameters dropped");
         if (tooLoud > 0) w.Add($"{tooLoud} note velocity value(s) outside 1-127 clamped");
         if (oddNoteFields > 0) w.Add($"{oddNoteFields} note(s) carry unexplained length data");
@@ -136,6 +139,37 @@ public static class AmbientConverter
     // ------------------------------------------------------------------ reverse (experimental)
 
     /// <summary>Experimental: a Sambient palette as a device pattern. Only the fields identified in the format notes are written.</summary>
+    // Per-note length marker in the step record (byte 2 of each 4-byte note entry), decoded from the exports:
+    // a tied note is repeated in every step it spans: START, then HOLD in the middle steps, END on its last step;
+    // a plain one-step note is NONE. A HOLD/END at the start of the track without a START is a tie wrapping round
+    // from the end of the pattern (Sambient ties cannot wrap, so it starts a new note there).
+    public const int TieNone = 0x10, TieStart = 0x13, TieHold = 0x14, TieEnd = 0x15;
+
+    private static int FieldOf(AmbientPattern src, int layer, int step, int note)
+    {
+        var st = src.StepData[layer][step];
+        for (int k = 0; k < AmbientStep.NoteSlots; k++) { var n = st.GetNote(k); if (n.Note == note) return n.Field; }
+        return -1;
+    }
+
+    /// <summary>True when the HOLD/END entry at <paramref name="step"/> continues a tie that started on an earlier step.</summary>
+    private static bool IsTieContinuation(AmbientPattern src, int layer, int step, int note, int len)
+        => step > 0 && FieldOf(src, layer, step - 1, note) is TieStart or TieHold;
+
+    /// <summary>Length in steps of the tie beginning at <paramref name="step"/> (up to its END marker or the track end).</summary>
+    private static int TieLength(AmbientPattern src, int layer, int step, int note, int len)
+    {
+        if (FieldOf(src, layer, step, note) == TieEnd) return 1;
+        int s = step + 1;
+        for (; s < len; s++)
+        {
+            int f = FieldOf(src, layer, s, note);
+            if (f == TieEnd) return s - step + 1;
+            if (f != TieHold) return s - step;          // malformed run: stop where the marks stop
+        }
+        return len - step;                               // runs to the track end (the device wraps it; Sambient cannot)
+    }
+
     public static AmbientPattern FromPalette(PatternPalette pal)
     {
         var p = new AmbientPattern { Name = pal.Name.TrimEnd() };
