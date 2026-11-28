@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\Sambient.Engine\Sambient.Engine.csproj" />
     <ProjectReference Include="..\..\src\Sambient.Audio\Sambient.Audio.csproj" />
     <ProjectReference Include="..\..\src\Sambient.Seq\Sambient.Seq.csproj" />
+    <ProjectReference Include="..\..\src\Sambient.Control\Sambient.Control.csproj" />
   </ItemGroup>
 
 </Project>

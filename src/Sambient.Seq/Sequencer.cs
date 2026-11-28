@@ -116,8 +116,42 @@ public sealed class Sequencer : INoteListener
     public long SamplePosition => _core.SamplePosition;
     public long DroppedCommands => _core.DroppedCommands;
 
+    // ---- MIDI sync
+
+    /// <summary>MIDI OUT hook for notes and the master clock (see <see cref="ISeqMidiSink"/>); set by the MIDI hub.</summary>
+    public ISeqMidiSink? MidiSink { get => _core.MidiSink; set => _core.MidiSink = value; }
+    /// <summary>TX.CK: send 24 ppqn clock and Start/Stop through <see cref="MidiSink"/> while playing.</summary>
+    public bool TransmitClock { get => _core.TxClock; set => _core.TxClock = value; }
+    /// <summary>True while an external clock owns tempo and transport (local PLAY only arms).</summary>
+    public bool FollowsExternalClock => _core.External;
+    private ITransportSource? _extSource;
+    private readonly List<Action> _extDetach = new();
+
+    /// <summary>
+    /// Makes the sequencer follow <paramref name="source"/>: BPM follows its tempo estimate, Start/Continue/Stop drive the transport
+    /// (a start lands on the next clock tick), and local <see cref="Play"/> only arms "wait for the next beat". Passing null returns
+    /// to the internal clock. All forwarding goes through the lock-free command queue / parameter store.
+    /// </summary>
+    public void AttachExternalClock(ITransportSource? source)
+    {
+        foreach (var d in _extDetach) d();
+        _extDetach.Clear();
+        _extSource = source;
+        _core.External = source != null;
+        if (source == null) { _core.Post(new SeqCommand { Type = CmdType.ExtStop }); return; }
+        Action<double> tempo = bpm => { if (bpm > 0) _engine.SetGlobal(GlobalParamId.Bpm, (float)bpm); };
+        Action<int> tick = i => _core.Post(new SeqCommand { Type = CmdType.ExtTick, A = i });
+        Action started = () => _core.Post(new SeqCommand { Type = CmdType.ExtStart });
+        Action<int> cont = spp => _core.Post(new SeqCommand { Type = CmdType.ExtContinue, A = spp });
+        Action stopped = () => { FinishRecording(); _core.Post(new SeqCommand { Type = CmdType.ExtStop }); };
+        source.TempoChanged += tempo; source.Tick += tick; source.Started += started; source.Continued += cont;
+        source.Stopped += stopped; source.Lost += stopped;
+        _extDetach.Add(() => { source.TempoChanged -= tempo; source.Tick -= tick; source.Started -= started; source.Continued -= cont; source.Stopped -= stopped; source.Lost -= stopped; });
+        if (source.Bpm > 0) tempo(source.Bpm);
+    }
+
     /// <summary>Play from step 1. With <see cref="RecordArmed"/> and a pre-count, the tracks start after the counted beats.</summary>
-    public void Play() => _core.Post(new SeqCommand { Type = CmdType.Play, A = RecordArmed ? _preCount : 0 });
+    public void Play() => _core.Post(new SeqCommand { Type = _core.External ? CmdType.ExtArm : CmdType.Play, A = RecordArmed ? _preCount : 0 });
 
     /// <summary>Normal STOP: stops the sequence and releases every voice at once (short click-free release).</summary>
     public void Stop() { FinishRecording(); _core.Post(new SeqCommand { Type = CmdType.Stop }); }

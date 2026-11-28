@@ -40,7 +40,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _timer;
     private readonly Dictionary<string, ParamKnobViewModel> _knobsByTarget = new();
     private bool _opening;
-    private string _lastMidi = "";
 
     public ObservableCollection<AudioDeviceInfo> Devices { get; } = new();
     public ObservableCollection<string> MidiPorts { get; } = new();
@@ -163,7 +162,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // --- MIDI / Launchkey ---
     private PortWatcher? _portWatcher;
-    private ControllerInput? _controller;
+    private MidiHub? _midi;
+
+    /// <summary>MIDI hub: ports, channels, clock, program change, sensing (settings: <see cref="MidiSettings"/>).</summary>
+    public MidiHub Midi => _midi!;
+    /// <summary>The persisted MIDI settings (edit, then call <c>Midi.ApplySettings()</c> for port / clock changes).</summary>
+    public MidiSettings MidiSettings => _settings.EnsureMidi();
 
     public MainViewModel()
     {
@@ -174,14 +178,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _startup = _session.Start();
         _keyboardVisible = _settings.KeyboardVisible;
         _keyboardOctave = _settings.KeyboardOctave;
-        _midiChannelToLayer = _settings.MidiChannelToLayer;
+        _midiChannelToLayer = _settings.EnsureMidi().ChannelToLayer;
         _map = MidiMap.LoadOrCreate();
         _learn = new MidiLearn(_map);
 
         _params.Set(GlobalParamId.MasterTuneCents, _session.Project.Settings.MasterTuneCents);   // project setting, not part of a palette
         _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise);
         _callback.Engine = _engine;
-        _router = new NoteRouter(() => Engine, _params) { MidiChannelToLayer = _midiChannelToLayer };
+        _router = new NoteRouter(() => Engine, _params);
+        _midi = new MidiHub(new DryWetMidiPortFactory(), _settings.EnsureMidi(), _router, () => Engine, () => Volatile.Read(ref _seq), _map);
+        _midi.NoteActivity += (n, on) => Dispatcher.UIThread.Post(() => { if (on) Notes.NoteOn(n); else Notes.NoteOff(n); });
+        _midi.ControlChange += OnMidiCc;
+        _midi.ProgramSelected += (bank, _) => Dispatcher.UIThread.Post(() => { BrowsedBank = bank; AfterUiPaletteChange(); });
         _noteTap = new NoteTap(this);
         _router.Listener = _noteTap;
         InitSettingsState();
@@ -460,6 +468,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void WireMidiCommands(ParamKnobViewModel k)
     {
+        k.UserChanged = kn => _midi?.NotifyKnobChanged(kn.MidiTarget, (kn.Value - kn.Minimum) / (kn.Maximum - kn.Minimum));   // TX.CC
         k.LearnCommand = new RelayCommand<string>(StartLearn);
         k.ClearMappingCommand = new RelayCommand<string>(ClearMapping);
     }
@@ -619,8 +628,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnMidiChannelToLayerChanged(bool value)
     {
-        _router.MidiChannelToLayer = value;
-        _settings.MidiChannelToLayer = value;
+        _settings.EnsureMidi().ApplyLegacyChannelToLayer(value);   // layer channels 1..4 / back to AUTO = ANY
         _settings.Save();
     }
 
@@ -772,7 +780,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         VoicesText = $"Voices {e.ActiveVoices}" + (ClassicBudget ? $"  {OscText}" : "") + (e.DroppedEvents > 0 ? $"  (dropped events {e.DroppedEvents})" : "");
         MeterL = ToMeter(e.PeakLeft);
         MeterR = ToMeter(e.PeakRight);
-        LastMidiEvent = _lastMidi;
+        LastMidiEvent = _midi?.LastEvent ?? "";
 
         int idx = SelectedWave?.Index ?? 1;
         if (IsNoiseLayer)
@@ -807,6 +815,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _portWatcher.LaunchkeyConnected += ports => Dispatcher.UIThread.Post(() => OnLaunchkeyConnected(ports));
             _portWatcher.LaunchkeyDisconnected += _ => Dispatcher.UIThread.Post(OnLaunchkeyDisconnected);
             _portWatcher.Start();
+            _midi!.Start();
         }
         catch (Exception ex)
         {
@@ -825,31 +834,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void OnLaunchkeyConnected(LaunchkeyPorts ports)
     {
         RefreshMidiPorts();
-        _controller?.Dispose();
-        _controller = null;
-        try
-        {
-            var c = new ControllerInput(ports);
-            // These handlers run on the MIDI driver thread. The engine queue and parameter store are lock-free, so the
-            // engine is fed directly; only the UI-side state is marshalled.
-            c.NoteOn += OnMidiNoteOn;
-            c.NoteOff += OnMidiNoteOff;
-            c.PitchBend += OnMidiPitchBend;
-            c.ControlChange += OnMidiCc;
-            _controller = c;
-            string model = ports.Model is { } m ? $" {m}" : "";
-            LaunchkeyStatus = $"Launchkey MK3{model}: connected" + (ports.IsComplete ? "" : " (partial: some ports missing)");
-        }
-        catch (Exception ex)
-        {
-            LaunchkeyStatus = "Launchkey found, but opening failed: " + ex.Message;
-        }
+        _midi?.Rescan();           // opens the Launchkey inputs (default selection) and any other selected port
+        string model = ports.Model is { } m ? $" {m}" : "";
+        LaunchkeyStatus = $"Launchkey MK3{model}: connected" + (ports.IsComplete ? "" : " (partial: some ports missing)");
     }
 
     private void OnLaunchkeyDisconnected()
     {
-        _controller?.Dispose();
-        _controller = null;
+        _midi?.Rescan();
         RefreshMidiPorts();
         LaunchkeyStatus = "Launchkey: not connected";
         AllNotesOff();
@@ -858,32 +850,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Notes.SetSustain(false);
     }
 
-    private void OnMidiNoteOn(ControllerNote n)
-    {
-        if (n.Source != ControllerSource.Keys) return;
-        int layer = _router.NoteOn(NoteSource.Midi, n.Note, n.Velocity, n.Channel);
-        _lastMidi = $"Note on {n.Note} vel {n.Velocity}  (ch {n.Channel + 1} -> L{layer + 1})";
-        Dispatcher.UIThread.Post(() => Notes.NoteOn(n.Note));
-    }
-
-    private void OnMidiNoteOff(ControllerNote n)
-    {
-        if (n.Source != ControllerSource.Keys) return;
-        int layer = _router.NoteOff(NoteSource.Midi, n.Note);
-        _lastMidi = $"Note off {n.Note}  (ch {n.Channel + 1}" + (layer >= 0 ? $" -> L{layer + 1})" : ")");
-        Dispatcher.UIThread.Post(() => Notes.NoteOff(n.Note));
-    }
-
-    private void OnMidiPitchBend(ControllerPitchBend pb)
-    {
-        if (pb.Source != ControllerSource.Keys) return;
-        Engine.PitchBend((pb.Value - 8192) / 8192f);
-    }
-
     private void OnMidiCc(ControllerCc cc)
     {
-        _lastMidi = $"CC {cc.Controller} = {cc.Value}  ({cc.Source}, ch {cc.Channel + 1})";
-
         var learned = _learn.TryCapture(cc);
         if (learned != null)
         {
@@ -946,7 +914,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SaveSettingsNow();
         _session.ClearAutosave();           // reached on a confirmed close only: unsaved changes were saved or deliberately dropped
         _portWatcher?.Dispose();
-        _controller?.Dispose();
+        _midi?.Dispose();
         _audio.Dispose();
     }
 
