@@ -177,6 +177,7 @@
               <Button Classes="small" Content="Save" Command="{Binding SaveProjectCommand}" help:Help.Topic="project.save" />
               <Button Classes="small" Content="Save As&#x2026;" Command="{Binding SaveProjectAsCommand}" help:Help.Topic="project.saveas" />
               <Button Classes="small" Content="Revert" Command="{Binding RevertProjectCommand}" help:Help.Topic="project.revert" />
+              <Button Classes="small" Content="Import&#x2026;" Command="{Binding ImportAmbientCommand}" help:Help.Topic="project.import" />
             </StackPanel>
             <TextBlock Grid.Column="3" Text="{Binding ProjectPathText}" Classes="caption" VerticalAlignment="Center" HorizontalAlignment="Right" help:Help.Topic="project.path"
                        TextTrimming="PrefixCharacterEllipsis" Margin="14,0,0,0" />

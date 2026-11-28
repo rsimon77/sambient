@@ -99,6 +99,8 @@ public partial class MainWindow : Window
             Item("Save", vm.SaveProjectCommand, Key.S),
             Item("Save As\u2026", vm.SaveProjectAsCommand, Key.S, KeyModifiers.Shift),
             new NativeMenuItem("Revert to Saved") { Command = vm.RevertProjectCommand },
+            new NativeMenuItemSeparator(),
+            new NativeMenuItem("Import Sonicware Ambient preset\u2026") { Command = vm.ImportAmbientCommand },
         };
         var root = new NativeMenu { new NativeMenuItem("File") { Menu = file } };
         NativeMenu.SetMenu(this, root);

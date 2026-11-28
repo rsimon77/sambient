@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Sambient.App.Projects;
 using Sambient.Engine;
 using Sambient.Seq;
+using Sambient.Seq.Import;
 
 namespace Sambient.App.ViewModels;
 
@@ -252,6 +253,39 @@ public partial class MainViewModel
         RefreshProjectState();
     }
 
+    /// <summary>File / Import Sonicware Ambient preset: pick files, choose target slots, write the converted palettes into the project.</summary>
+    [RelayCommand]
+    private async Task ImportAmbient()
+    {
+        var paths = await Dialogs.PickImportPathsAsync(DialogDirectory());
+        if (paths == null) return;
+        await ImportAmbientPathsAsync(paths);
+    }
+
+    /// <summary>The import flow after the file choice (also used by tests with a fake dialog).</summary>
+    public async Task ImportAmbientPathsAsync(IReadOnlyList<string> paths)
+    {
+        var files = new List<AmbientFileResult>();
+        foreach (var p in paths) files.AddRange(AmbientSyx.ReadFile(p));
+        var plan = await Dialogs.ChooseAmbientImportAsync(_session.Project, files);
+        if (plan == null || plan.Assignments.Count == 0) return;
+        if (plan.OverwriteCount > 0
+            && !await Dialogs.ConfirmAsync("Overwrite palettes?", $"{plan.OverwriteCount} existing palette(s) will be replaced by the imported ones. This cannot be undone.", "Overwrite")) return;
+        int cb = Seq.CurrentBank, cs = Seq.CurrentSlot;
+        int n = AmbientImportPlanner.Apply(_session.Project, plan);
+        if (cb >= 0 && plan.Assignments.Any(a => a.Bank == cb && a.Slot == cs)) { Seq.LoadPaletteNow(cb, cs); AfterUiPaletteChange(); }
+        RefreshSlotNames();
+        _baselineValid = false;
+        RefreshProjectState();
+        int warnings = plan.Assignments.Sum(a => a.Warnings.Count);
+        int bad = files.Count(f => f.Parsed == null);
+        PatternStatus = $"Imported {n} Ambient pattern(s)";
+        await Dialogs.ShowMessageAsync("Import finished",
+            $"Imported {n} pattern(s): " + string.Join(", ", plan.Assignments.Take(6).Select(a => $"{PatternBank.SlotId(a.Bank, a.Slot)} {a.Name}")) + (n > 6 ? ", \u2026" : "")
+            + $".\n{warnings} warning(s) in total (parameters the device format does not map yet use defaults)."
+            + (plan.NotPlaced > 0 ? $"\n{plan.NotPlaced} pattern(s) did not fit." : "") + (bad > 0 ? $"\n{bad} file(s) could not be read." : ""));
+    }
+
     /// <summary>Enter / focus loss in the project name box.</summary>
     public void CommitProjectName()
     {
@@ -283,6 +317,8 @@ public partial class MainViewModel
         public Task<UnsavedChoice> AskUnsavedAsync(string projectName, string action) => Task.FromResult(UnsavedChoice.Cancel);
         public Task<string?> PickOpenPathAsync(string initialDirectory) => Task.FromResult<string?>(null);
         public Task<string?> PickSavePathAsync(string initialDirectory, string suggestedFileName) => Task.FromResult<string?>(null);
+        public Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory) => Task.FromResult<IReadOnlyList<string>?>(null);
+        public Task<ImportPlan?> ChooseAmbientImportAsync(Project project, IReadOnlyList<AmbientFileResult> files) => Task.FromResult<ImportPlan?>(null);
         public Task<bool> AskRestoreAsync(AutosaveInfo info) => Task.FromResult(false);
         public Task<bool> ConfirmAsync(string title, string message, string okText) => Task.FromResult(false);
         public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
