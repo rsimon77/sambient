@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Sambient.Control;
 
 namespace Sambient.App.ViewModels;
 
@@ -15,6 +16,10 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     private double _pending;
     private int _dirty;
     private bool _loading;
+    private PickupLatch _latch;                 // MIDI thread only
+    private double _curNorm;                    // stored value, normalized 0..1 (any thread; the latch compares against it)
+    private int _latchOn;
+    private double _pickupDir, _pickupPos;      // published by the MIDI thread for the 30 Hz UI refresh
 
     /// <summary>Display label (may change at run time, e.g. FX SPEED -> TIME).</summary>
     [ObservableProperty] private string _label;
@@ -32,6 +37,10 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     [ObservableProperty] private double _value;
     [ObservableProperty] private string _displayText = "";
     [ObservableProperty] private bool _isLearning;
+    /// <summary>LATCH mode: 0 when the MIDI knob has taken over (or Jump mode), +1 / -1 while it waits and has to be turned up / down.</summary>
+    [ObservableProperty] private int _pickupDirection;
+    /// <summary>Physical position (0..1) of the MIDI knob while it waits for pickup.</summary>
+    [ObservableProperty] private double _pickupPosition;
     /// <summary>False greys the knob out and ignores the mouse (e.g. BALANCE on ATMOS1).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Opacity))] private bool _isEnabled = true;
     public double Opacity => IsEnabled ? 1.0 : 0.35;
@@ -44,10 +53,32 @@ public sealed partial class ParamKnobViewModel : ObservableObject
         _format = format; _apply = apply;
         _value = initial ?? def;
         _displayText = format(_value);
+        _curNorm = ToNorm(_value);
     }
+
+    private double ToNorm(double v) => Maximum > Minimum ? Math.Clamp((v - Minimum) / (Maximum - Minimum), 0, 1) : 0;
+
+    /// <summary>Jump (false, default) or Latch / pickup (true) for the MIDI CC of this knob. Any thread.</summary>
+    public bool LatchEnabled
+    {
+        get => Volatile.Read(ref _latchOn) != 0;
+        set { Volatile.Write(ref _latchOn, value ? 1 : 0); if (!value) ResetPickup(); }
+    }
+
+    /// <summary>Forgets the pickup state (layer change, palette load): the knob has to find the stored value again. Any thread.</summary>
+    public void ResetPickup()
+    {
+        lock (_pickupLock) _latch.Reset();
+        Volatile.Write(ref _pickupDir, 0);
+        Volatile.Write(ref _dirty2, 1);
+    }
+
+    private readonly object _pickupLock = new();     // MIDI thread vs UI-thread reset; uncontended, no allocation
+    private int _dirty2;
 
     partial void OnValueChanged(double value)
     {
+        _curNorm = ToNorm(value);
         if (!_loading) _apply(value);
         DisplayText = _format(value);
     }
@@ -59,6 +90,7 @@ public sealed partial class ParamKnobViewModel : ObservableObject
         try { Value = Math.Clamp(value, Minimum, Maximum); }
         finally { _loading = false; }
         DisplayText = _format(Value);
+        _curNorm = ToNorm(Value);
     }
 
     public void RefreshDisplay() => DisplayText = _format(Value);
@@ -69,7 +101,21 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     /// <summary>MIDI thread: normalized 0..1.</summary>
     public void SetFromMidi(double normalized)
     {
-        double v = Minimum + Math.Clamp(normalized, 0, 1) * (Maximum - Minimum);
+        normalized = Math.Clamp(normalized, 0, 1);
+        if (LatchEnabled)
+        {
+            bool pass;
+            lock (_pickupLock)
+            {
+                pass = _latch.Process(normalized * 127.0, Volatile.Read(ref _curNorm) * 127.0);
+                Volatile.Write(ref _pickupDir, _latch.WaitingDirection);
+                Volatile.Write(ref _pickupPos, normalized);
+            }
+            Volatile.Write(ref _dirty2, 1);
+            if (!pass) return;
+        }
+        double v = Minimum + normalized * (Maximum - Minimum);
+        Volatile.Write(ref _curNorm, normalized);
         _apply(v);
         Volatile.Write(ref _pending, v);
         Volatile.Write(ref _dirty, 1);
@@ -79,6 +125,11 @@ public sealed partial class ParamKnobViewModel : ObservableObject
     public void ApplyPendingMidi()
     {
         if (Interlocked.Exchange(ref _dirty, 0) == 1) Value = Volatile.Read(ref _pending);
+        if (Interlocked.Exchange(ref _dirty2, 0) == 1)
+        {
+            PickupDirection = (int)Volatile.Read(ref _pickupDir);
+            PickupPosition = Volatile.Read(ref _pickupPos);
+        }
     }
 }
 

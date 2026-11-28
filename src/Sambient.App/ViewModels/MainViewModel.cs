@@ -278,6 +278,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         { IsBackground = true, Name = "Sambient warm-up", Priority = ThreadPriority.BelowNormal };
         warm.Start();
 
+        InitExtras();
         SelectLayer((int)_params.Get(GlobalParamId.SelectedLayer) - 1);
         LoadStartupPalette();
         LoadChainFromProject();
@@ -481,6 +482,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             Engine.SetGlobal(GlobalParamId.SelectedLayer, index + 1);
+            ResetPickupAll();                       // LATCH: the MIDI knobs have to find the new layer's values again
             SelectedLayerIndex = index;
             foreach (var st in Strips) st.IsSelected = st.Index == index;
             OnPropertyChanged(nameof(IsNoiseLayer));
@@ -742,6 +744,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void OnTick()
     {
         TickSequencer();
+        TickExtras();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();
         foreach (var st in Strips)
         {
@@ -750,7 +753,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 st.WaveText = NoiseBank.DefaultNames[Math.Clamp(w, 1, NoiseBank.SlotCount) - 1];
             else
             {
-                string wave = WaveRecipes.TryGet(w, out var r) ? r.ShortName : $"W{w}";
+                string wave = WaveDisplayName(w);
                 int s = Math.Clamp((int)_params.GetBase(st.Index, ParamId.Structure), 0, StructureShortNames.Length - 1);
                 st.WaveText = $"{StructureShortNames[s]} \u00b7 {wave}";
             }
@@ -766,7 +769,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var e = Engine;
-        VoicesText = $"Voices {e.ActiveVoices}" + (e.DroppedEvents > 0 ? $"  (dropped events {e.DroppedEvents})" : "");
+        VoicesText = $"Voices {e.ActiveVoices}" + (ClassicBudget ? $"  {OscText}" : "") + (e.DroppedEvents > 0 ? $"  (dropped events {e.DroppedEvents})" : "");
         MeterL = ToMeter(e.PeakLeft);
         MeterR = ToMeter(e.PeakRight);
         LastMidiEvent = _lastMidi;

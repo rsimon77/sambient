@@ -155,6 +155,7 @@ public partial class MainViewModel
             LoadChainFromProject();
         }
         finally { _applyingProject = false; }
+        RefreshWaveNames(updateUi: true);       // the new project's user WAVE names
         try { Seq.LoadPaletteNow(_settings.LastBank, _settings.LastSlot); }
         catch { Seq.LoadPaletteNow(0, 0); }
         AfterUiPaletteChange();

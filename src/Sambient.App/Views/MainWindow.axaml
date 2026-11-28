@@ -18,6 +18,7 @@
       <c:Knob Label="{Binding Label}" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}"
               Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
               IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
+              PickupDirection="{Binding PickupDirection}" PickupPosition="{Binding PickupPosition}"
               IsEnabled="{Binding IsEnabled}" Opacity="{Binding Opacity}"
               LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}" Margin="2,0"
               help:Help.Topic="{Binding HelpId}" />
@@ -226,6 +227,7 @@
                         <c:Knob Scale="0.72" Label="{Binding Label}" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}"
                                 Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
                                 IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
+              PickupDirection="{Binding PickupDirection}" PickupPosition="{Binding PickupPosition}"
                                 LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}"
                                 Margin="1,0" help:Help.Topic="{Binding HelpId}" />
                       </DataTemplate>
@@ -263,6 +265,12 @@
                 <TextBlock Text="WAVE" Classes="caption" />
                 <ComboBox ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
                           help:Help.Topic="{Binding SelectedWave.HelpId}">
+                  <ComboBox.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Rename WAVE…" IsEnabled="{Binding CanRenameWave}" Click="OnRenameWaveClick" help:Help.Topic="wave.rename" />
+                      <MenuItem Header="Reset name" IsEnabled="{Binding CanRenameWave}" Click="OnResetWaveNameClick" help:Help.Topic="wave.rename.reset" />
+                    </ContextMenu>
+                  </ComboBox.ContextMenu>
                   <ComboBox.Styles>
                     <Style Selector="ComboBoxItem">
                       <Setter Property="IsEnabled" Value="{ReflectionBinding IsAvailable}" />
@@ -318,6 +326,7 @@
                     <c:Knob Label="{Binding Label}" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}"
                             Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
                             IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
+              PickupDirection="{Binding PickupDirection}" PickupPosition="{Binding PickupPosition}"
                             LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}"
                             Margin="2,0" help:Help.Topic="{Binding HelpId}" />
                   </DataTemplate>
@@ -369,6 +378,7 @@
                   <ContentControl Content="{Binding GlideKnob}" IsVisible="{Binding IsGlideVisible}" HorizontalAlignment="Left" />
                   <ContentControl Content="{Binding UnisonDetuneKnob}" IsVisible="{Binding IsUnisonVisible}" HorizontalAlignment="Left" />
                   <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsArpVisible}" VerticalAlignment="Center">
+                    <ContentControl Content="{Binding ArpProbabilityKnob}" />
                     <StackPanel Spacing="2">
                       <TextBlock Text="ARP TYPE" Classes="caption" />
                       <ComboBox ItemsSource="{Binding ArpTypeChoice.Options}" SelectedItem="{Binding ArpTypeChoice.Selected}" MinWidth="100" MaxDropDownHeight="380"
@@ -462,6 +472,12 @@
           <StackPanel Spacing="6">
             <TextBlock Text="{Binding LaunchkeyStatus}" help:Help.Topic="midi.status" />
             <CheckBox help:Help.Topic="midi.channel" IsChecked="{Binding MidiChannelToLayer}" Content="Launchkey MIDI channel 1–4 plays layer 1–4 (off: notes go to the selected layer)" />
+            <CheckBox help:Help.Topic="midi.latch" IsChecked="{Binding MidiLatch}" Content="Knob latch (pickup): a MIDI knob takes over only when it reaches the stored value (off: jump)" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="PITCH BEND RANGE" Classes="caption" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding PitchBendRangeValue}" Minimum="0" Maximum="24" Increment="1" FormatString="0" Width="110" help:Help.Topic="midi.pitchbend" />
+            </StackPanel>
+            <CheckBox help:Help.Topic="budget.classic" IsChecked="{Binding ClassicBudget}" Content="Classic polyphony budget: 34 shared oscillators, L1 &gt; L4 priority stealing (off: unlimited)" />
             <ItemsControl ItemsSource="{Binding MidiPorts}" Opacity="0.7" help:Help.Topic="midi.ports" />
           </StackPanel>
         </Expander>
