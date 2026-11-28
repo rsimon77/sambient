@@ -8,6 +8,11 @@
       <Setter Property="Background" Value="#16181d" />
       <Setter Property="FontFamily" Value="Inter, Helvetica Neue, sans-serif" />
     </Style>
+    <!-- tooltips wrap at a readable width (the rich help tooltip sets its own 360 px maximum) -->
+    <Style Selector="ToolTip">
+      <Setter Property="MaxWidth" Value="420" />
+      <Setter Property="Padding" Value="10,8" />
+    </Style>
     <Style Selector="Border.panel">
       <Setter Property="Background" Value="#1e2128" />
       <Setter Property="CornerRadius" Value="10" />

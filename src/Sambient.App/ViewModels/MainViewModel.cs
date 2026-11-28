@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Sambient.App.Controls;
 using Sambient.App.Projects;
 using Sambient.App.Settings;
+using Sambient.App.Tips;
 using Sambient.Audio;
 using Sambient.Control;
 using Sambient.Dsp.Effects;
@@ -190,7 +191,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .Select(i => WaveRecipes.TryGet(i, out var r) ? new WaveOption(i, r.ShortName, true) : new WaveOption(i, "", false))
             .ToArray();
         _noiseWaves = Enumerable.Range(1, NoiseBank.SlotCount)
-            .Select(i => new WaveOption(i, NoiseBank.DefaultNames[i - 1], true))
+            .Select(i => new WaveOption(i, NoiseBank.DefaultNames[i - 1], true, IsNoise: true))
             .ToArray();
         _waves = _synthWaves;
         _selectedFilter = Filters[0];
@@ -214,21 +215,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
         BalanceKnob = AddSelKnob("BALANCE", ParamId.Balance, BalanceText, bipolar: true);
         ModRateKnob = AddSelKnob("MOD RATE", ParamId.ModRate, v => $"{v:0}");
         ModDepthKnob = AddSelKnob("MOD DEPTH", ParamId.ModDepth, v => $"{v:0}");
-        StructureChoice = Choice("STRUCTURE", ParamId.Structure, StructureShortNames);
+        StructureChoice = Choice("STRUCTURE", ParamId.Structure, StructureShortNames, v => "structure." + HelpTexts.StructureKeys[v]);
         StructureChoice.UserChanged += OnStructureChosen;
-        ModShapeChoice = Choice("MOD SHAPE", ParamId.ModShape, LfoShapes.Names);
+        ModShapeChoice = Choice("MOD SHAPE", ParamId.ModShape, LfoShapes.Names, v => "lfoshape." + v);
 
         // LFO1 / LFO2
         Lfo1 = CreateLfo(1, ParamId.Lfo1Shape, ParamId.Lfo1Assign, ParamId.Lfo1Trig, ParamId.Lfo1Rate, ParamId.Lfo1Depth);
         Lfo2 = CreateLfo(2, ParamId.Lfo2Shape, ParamId.Lfo2Assign, ParamId.Lfo2Trig, ParamId.Lfo2Rate, ParamId.Lfo2Depth);
 
         // VOICE
-        VoiceModeChoice = Choice("MODE", ParamId.VoiceMode, VoiceModeNames);
+        VoiceModeChoice = Choice("MODE", ParamId.VoiceMode, VoiceModeNames, v => "voice." + VoiceModeKeys[v]);
         VoiceModeChoice.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ParamChoiceViewModel.Selected)) RefreshVoiceUi(); };
         GlideKnob = AddSelKnob("GLIDE", ParamId.Glide, v => FormatMs(ParamCurves.GlideMs((float)v)));
         UnisonDetuneKnob = AddSelKnob("DETUNE", ParamId.UnisonDetune, v => $"{ParamCurves.UnisonDetuneCents((float)v):0.0} ct");
-        ArpTypeChoice = Choice("ARP TYPE", ParamId.ArpType, ArpTypeNames);
-        StepNoteChoice = Choice("NOTE", ParamId.StepNote, StepNoteNames);
+        ArpTypeChoice = Choice("ARP TYPE", ParamId.ArpType, ArpTypeNames, v => "arp." + v);
+        StepNoteChoice = Choice("NOTE", ParamId.StepNote, StepNoteNames, _ => "note.item");
 
         // mixer strips: LEVEL / PAN / ->REVERB / ->SHIMMER per layer
         for (int l = 0; l < ParameterStore.MaxLayers; l++)
@@ -248,11 +249,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         MasterTuneKnob = AddGlobalKnob("MASTER TUNE", GlobalParamId.MasterTuneCents, v => TuningLabels.FormatMaster(v, ShowMasterHz), bipolar: true,
             onChange: _ => PersistProjectSettings());
         TuneAllKnob = AddGlobalKnob("TUNE ALL", GlobalParamId.TuneAllCents, v => TuningLabels.FormatCents(v), bipolar: true);
+        TuneAllKnob.HelpId = "knob.tuneall";
         TemperamentChoice = new ParamChoiceViewModel("TEMPERAMENT",
-            TuningLabels.TemperamentNames.Select((n, i) => new ChoiceOption(i, n)), v => Engine.SetGlobal(GlobalParamId.Temperament, v));
+            TuningLabels.TemperamentNames.Select((n, i) => new ChoiceOption(i, n)), v => Engine.SetGlobal(GlobalParamId.Temperament, v),
+            v => "temperament." + v);
         TemperamentChoice.UserChanged += _ => RefreshTuningUi();
         TuningKeyChoice = Choice("KEY", ParamId.TuningKey, TuningLabels.KeyLabels(Temperament.Equal));
-        RndStepChoice = Choice("RND STEP", ParamId.RndStep, RndStepNames);
+        RndStepChoice = Choice("RND STEP", ParamId.RndStep, RndStepNames, _ => "rndstep.item");
         ReverbMixKnob = AddGlobalKnob("MIX", GlobalParamId.ReverbMix, v => $"{v:0}");
         FxSpeedKnob = AddGlobalKnob("SPEED", GlobalParamId.FxSpeed, v => $"{v:0}");
         FxAmountKnob = AddGlobalKnob("AMOUNT", GlobalParamId.FxAmount, v => $"{v:0}");
@@ -335,15 +338,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return k;
     }
 
-    private ParamChoiceViewModel Choice(string label, ParamId id, IReadOnlyList<string> names)
-        => new(label, names.Select((n, i) => new ChoiceOption(i, n)), v => ApplyLayerParam(SelIdx, id, v));
+    private static readonly string[] VoiceModeKeys = ["poly", "mono", "legato", "unison", "arp"];
+
+    private ParamChoiceViewModel Choice(string label, ParamId id, IReadOnlyList<string> names, Func<int, string?>? helpId = null)
+        => new(label, names.Select((n, i) => new ChoiceOption(i, n)), v => ApplyLayerParam(SelIdx, id, v), helpId);
 
     private LfoPanelViewModel CreateLfo(int n, ParamId shape, ParamId assign, ParamId trig, ParamId rate, ParamId depth)
     {
-        var assignChoice = new ParamChoiceViewModel("ASSIGN", AssignOptions(n, false), v => ApplyLayerParam(SelIdx, assign, v));
-        return new LfoPanelViewModel($"LFO {n}", Choice("SHAPE", shape, LfoShapes.Names), assignChoice,
-            Choice("TRIG", trig, TrigNames),
-            AddSelKnob("RATE", rate, v => $"{v:0}"), AddSelKnob("DEPTH", depth, v => $"{v:0}"));
+        var assignChoice = new ParamChoiceViewModel("ASSIGN", AssignOptions(n, false), v => ApplyLayerParam(SelIdx, assign, v), v => "assign." + v);
+        var rateKnob = AddSelKnob("RATE", rate, v => $"{v:0}");
+        var depthKnob = AddSelKnob("DEPTH", depth, v => $"{v:0}");
+        rateKnob.HelpId = "knob.lforate";
+        depthKnob.HelpId = "knob.lfodepth";
+        return new LfoPanelViewModel($"LFO {n}", Choice("SHAPE", shape, LfoShapes.Names, v => "lfoshape." + v), assignChoice,
+            Choice("TRIG", trig, TrigNames, v => v == 0 ? "trig.off" : v == 9 ? "trig.inf" : "trig.cycles"),
+            rateKnob, depthKnob);
     }
 
     /// <summary>LFO destinations: L1.RT / L1.DP only exist for LFO2, O.LVL only for LFO1, BAL is hidden on the NOISE layer.</summary>
@@ -352,7 +361,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .Where(v => !(lfo == 1 && v is (int)LfoAssign.Lfo1Rate or (int)LfoAssign.Lfo1Depth)
                         && !(lfo == 2 && v == (int)LfoAssign.OscLevel)
                         && !(noise && v == (int)LfoAssign.Balance))
-            .Select(v => new ChoiceOption(v, AssignNames[v]));
+            .Select(v => new ChoiceOption(v, AssignNames[v], "assign." + v));
 
     // PITCH: 1/20 semitone units. ATMOS2 shows a modulator RATIO instead; ASSUMPTION (display only): the -240..240 range is
     // mapped linearly onto 0.50..15.99 as the hardware's displayed range, the engine uses its own mapping.
@@ -404,6 +413,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         };
         OnPropertyChanged(nameof(IsSynthLayer));
         PitchKnob.RefreshDisplay(); DetuneKnob.RefreshDisplay(); BalanceKnob.RefreshDisplay();
+
+        // context-dependent tooltips: the OSC / MOD knobs mean different things per structure and on the NOISE layer
+        string key = noise ? "noise" : HelpTexts.StructureKeys[Math.Clamp(_structure, 0, 5)];
+        string mod = noise ? "pitch" : (Structure)_structure switch
+        {
+            Structure.Drone1 => "detune", Structure.Atmos1 => "ring", Structure.Atmos2 => "ratio", _ => "harmonic",
+        };
+        PitchKnob.HelpId = "knob.pitch." + key;
+        DetuneKnob.HelpId = "knob.detune." + key;
+        BalanceKnob.HelpId = "knob.balance." + key;
+        ModRateKnob.HelpId = "knob.modrate." + mod;
+        ModDepthKnob.HelpId = "knob.moddepth." + mod;
     }
 
     private void RefreshVoiceUi()
@@ -464,8 +485,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             foreach (var st in Strips) st.IsSelected = st.Index == index;
             OnPropertyChanged(nameof(IsNoiseLayer));
             OnPropertyChanged(nameof(LayerTitle));
+            OnPropertyChanged(nameof(WavePreviewHelpId));
 
             Knob("Harmonic").Label = IsNoiseLayer ? "NOISE↔SAMPLE" : "HARMONIC";
+            Knob("Harmonic").HelpId = IsNoiseLayer ? "knob.harmonic.noise" : "knob.harmonic";
             Waves = IsNoiseLayer ? _noiseWaves : _synthWaves;
             int wave = (int)_params.GetBase(index, ParamId.Wave);
             SelectedWave = Waves[Math.Clamp(wave, 1, Waves.Count) - 1];
@@ -515,6 +538,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         FxSpeedKnob.Label = SelectedFx.SpeedLabel;
         FxAmountKnob.Label = SelectedFx.AmountLabel;
+        FxSpeedKnob.HelpId = $"knob.fxspeed.{(int)SelectedFx.Type}";
+        FxAmountKnob.HelpId = $"knob.fxamount.{(int)SelectedFx.Type}";
     }
 
     // ------------------------------------------------------------ formatting
@@ -916,7 +941,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _disposed = true;
         _timer.Stop();
         SaveSettingsNow();
-        _session.Autosave.Clear();           // reached on a confirmed close only: unsaved changes were saved or deliberately dropped
+        _session.ClearAutosave();           // reached on a confirmed close only: unsaved changes were saved or deliberately dropped
         _portWatcher?.Dispose();
         _controller?.Dispose();
         _audio.Dispose();

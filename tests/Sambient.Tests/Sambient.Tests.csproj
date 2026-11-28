@@ -1,6 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- No tiered JIT in the engine tests: tier-up / OSR recompilation can allocate on the test thread under parallel
+         load, which made the zero-allocation assertions intermittently fail. Fully optimized code from the start. -->
+    <TieredCompilation>false</TieredCompilation>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

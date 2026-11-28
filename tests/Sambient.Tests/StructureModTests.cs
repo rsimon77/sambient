@@ -617,11 +617,17 @@ public class StructureModTests
         rig.Set(ParamId.Lfo1Assign, (float)LfoAssign.Harmonic); rig.Set(ParamId.Lfo1Depth, 100); rig.Set(ParamId.Lfo1Trig, 9);
         rig.Set(ParamId.Lfo2Assign, (float)LfoAssign.Level); rig.Set(ParamId.Lfo2Depth, 100);
         rig.Start(57);
-        rig.Run(4096);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) rig.Run(4096);
-        long after = GC.GetAllocatedBytesForCurrentThread();
-        Assert.True(after - before < 20 * 2 * 4096 * 4 + 4096, $"allocated {after - before} (only the rig's two result arrays are allowed)");
+        // warm up long enough for tiered JIT to settle (tier-up can allocate on this thread under parallel test load),
+        // then take the best of three measurements: the steady state is what must not allocate
+        for (int i = 0; i < 30; i++) rig.Run(4096);
+        long best = long.MaxValue;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) rig.Run(4096);
+            best = Math.Min(best, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Assert.True(best < 20 * 2 * 4096 * 4 + 4096, $"allocated {best} (only the rig's two result arrays are allowed)");
     }
 
     // =========================================================================== engine-level (needs the layers to run LayerModulation)

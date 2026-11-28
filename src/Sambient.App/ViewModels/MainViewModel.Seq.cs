@@ -62,8 +62,7 @@ public partial class MainViewModel
     public ObservableCollection<SelectorItemViewModel> Pages { get; } = new();
     public ObservableCollection<StepNoteRowViewModel> StepNotes { get; } = new();
     public ObservableCollection<StepLockRowViewModel> StepLocks { get; } = new();
-    public string ShortcutsHelp => ShortcutHelp.Text;
-
+    
     partial void OnBpmGlobalChanged(bool value)
     {
         Seq.BpmMode = value ? BpmMode.Global : BpmMode.Pattern;
@@ -124,9 +123,9 @@ public partial class MainViewModel
         _expandTuning = _settings.IsExpanded("tuning", false);
         _expandMidi = _settings.IsExpanded("midi", false);
         for (int p = 0; p < StepGrid.PageCount; p++)
-            Pages.Add(new SelectorItemViewModel(p, StepGrid.PageLabel(p), SelectPage));
+            Pages.Add(new SelectorItemViewModel(p, StepGrid.PageLabel(p), SelectPage, "seq.page"));
         for (int b = 0; b < PatternBank.Banks; b++)
-            BankTabs.Add(new SelectorItemViewModel(b, "B" + (b + 1), BrowseBank));
+            BankTabs.Add(new SelectorItemViewModel(b, "B" + (b + 1), BrowseBank, "pattern.bank"));
         for (int i = 0; i < PatternBank.SlotsPerBank; i++)
             Slots.Add(new PatternSlotViewModel(i, OnSlotClicked));
     }

@@ -42,9 +42,12 @@ public sealed partial class SelectorItemViewModel : ObservableObject
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private bool _isEnabled = true;
 
-    public SelectorItemViewModel(int value, string text, Action<int> select)
+    /// <summary>Tooltip topic id.</summary>
+    public string HelpId { get; }
+
+    public SelectorItemViewModel(int value, string text, Action<int> select, string helpId = "")
     {
-        Value = value; Text = text;
+        Value = value; Text = text; HelpId = helpId;
         SelectCommand = new RelayCommand(() => select(value));
     }
 }

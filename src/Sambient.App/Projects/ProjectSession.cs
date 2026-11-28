@@ -133,7 +133,7 @@ public sealed class ProjectSession
     /// <summary>A new, empty project (factory presets + INIT banks). The caller has already dealt with unsaved changes.</summary>
     public void New()
     {
-        Autosave.Clear();
+        ClearAutosave();
         Bank.SetProject(Project.CreateNew("Untitled", LegacySettings() with { MasterTuneCents = 0 }));
     }
 
@@ -148,7 +148,7 @@ public sealed class ProjectSession
             StateChanged?.Invoke();
             return r.Error;
         }
-        Autosave.Clear();
+        ClearAutosave();
         Bank.SetProject(r.Project!);
         Remember(Path.GetFullPath(path));
         return null;
@@ -161,7 +161,7 @@ public sealed class ProjectSession
         if (p.FilePath == null) return NoPath;
         BeforeSave?.Invoke();
         var err = ProjectFile.Save(p, p.FilePath);
-        if (err == null) { Autosave.Clear(); Remember(p.FilePath); }
+        if (err == null) { ClearAutosave(); Remember(p.FilePath); }
         return err;
     }
 
@@ -176,7 +176,7 @@ public sealed class ProjectSession
         if (p.Name == "Untitled" || (p.FilePath != null && p.Name == Path.GetFileNameWithoutExtension(p.FilePath))) p.Rename(stem);
         BeforeSave?.Invoke();
         var err = ProjectFile.Save(p, path);
-        if (err == null) { Autosave.Clear(); Remember(Path.GetFullPath(path)); }
+        if (err == null) { ClearAutosave(); Remember(Path.GetFullPath(path)); }
         return err;
     }
 
@@ -189,7 +189,7 @@ public sealed class ProjectSession
         if (path == null || !File.Exists(path)) return "The project has no saved version.";
         var r = ProjectFile.Load(path);
         if (!r.Ok) return r.Error;
-        Autosave.Clear();
+        ClearAutosave();
         Bank.SetProject(r.Project!);
         return null;
     }
@@ -208,7 +208,27 @@ public sealed class ProjectSession
         _lastAutosaveMs = nowMs;
         var ov = overlay?.Invoke();
         var p = Project;
-        return Task.Run(() => Autosave.Write(p, ov));
+        long gen = Volatile.Read(ref _autosaveGen);
+        return Task.Run(() =>
+        {
+            // A Save / Open / New / close that cleared the autosave after this write was scheduled wins: never let a
+            // late background write re-create a stale autosave (it would be offered as "unsaved changes" at next launch).
+            lock (_autosaveLock)
+            {
+                if (Volatile.Read(ref _autosaveGen) != gen) return;
+                Autosave.Write(p, ov);
+            }
+        });
+    }
+
+    private readonly object _autosaveLock = new();
+    private long _autosaveGen;
+
+    /// <summary>Deletes the autosave and cancels any autosave write that is scheduled but not finished (waits for one in progress).</summary>
+    public void ClearAutosave()
+    {
+        Interlocked.Increment(ref _autosaveGen);
+        lock (_autosaveLock) Autosave.Clear();
     }
 
     /// <summary>An autosave that is newer than its project (or belongs to a never-saved project): offer to restore it.</summary>
@@ -219,7 +239,7 @@ public sealed class ProjectSession
     {
         var info = Autosave.ReadInfo();
         var r = Autosave.Load();
-        if (!r.Ok) { Autosave.Clear(); return r.Error; }
+        if (!r.Ok) { ClearAutosave(); return r.Error; }
         var p = r.Project!;
         p.FilePath = info?.ProjectPath;
         p.MarkDirty();
@@ -227,5 +247,5 @@ public sealed class ProjectSession
         return null;
     }
 
-    public void DiscardRecovery() => Autosave.Clear();
+    public void DiscardRecovery() => ClearAutosave();
 }

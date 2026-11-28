@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Ctl = Avalonia.Controls.Control;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Sambient.App.Tips;
 using Sambient.App.ViewModels;
 using Sambient.Control;
 
@@ -14,7 +16,29 @@ public partial class TransportBar : UserControl
     public TransportBar()
     {
         InitializeComponent();
+        this.FindControl<Button>("HelpButton")!.Flyout = BuildHelpFlyout();
         DataContextChanged += (_, _) => Attach();
+    }
+
+    /// <summary>The "?" popover: the keyboard shortcuts plus the hint about tooltips and MIDI learn.</summary>
+    private static Flyout BuildHelpFlyout()
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 14, RowSpacing = 3 };
+        int row = 0;
+        foreach (var (keys, text) in HelpTexts.ShortcutLines)
+        {
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var k = new TextBlock { Text = keys, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#ffb454")), FontSize = 12, MaxWidth = 150, TextWrapping = TextWrapping.Wrap };
+            var t = new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            Grid.SetRow(k, row); Grid.SetRow(t, row); Grid.SetColumn(t, 1);
+            grid.Children.Add(k); grid.Children.Add(t);
+            row++;
+        }
+        var panel = new StackPanel { Spacing = 8, Width = 420 };
+        panel.Children.Add(new TextBlock { Text = HelpTexts.ShortcutsTitle, FontWeight = FontWeight.Bold, FontSize = 14 });
+        panel.Children.Add(grid);
+        panel.Children.Add(new TextBlock { Text = HelpTexts.ShortcutsHint, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#8b91a0")), TextWrapping = TextWrapping.Wrap });
+        return new Flyout { Content = panel, Placement = PlacementMode.BottomEdgeAlignedRight };
     }
 
     private MainViewModel? Vm => DataContext as MainViewModel;
