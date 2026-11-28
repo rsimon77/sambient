@@ -148,3 +148,19 @@ Locks are imported only for steps inside the track length.
 
 `AmbientSyx.Encode` / `AmbientConverter.FromPalette` write the same format back (experimental, only for the fields above, unknown bytes
 get neutral values; never verified on hardware). It exists for round-trip tests.
+
+
+## Note length / ties (decoded 2026-11-28)
+
+Each step record holds up to 6 note entries of 4 bytes: `[note, velocity, F, 0x00]` (empty entry `FF 00 10 00`). `F` is a tie marker:
+
+| F | Meaning |
+|---|---|
+| `0x10` | plain note, one step |
+| `0x13` | tie START |
+| `0x14` | tie HOLD (the note continues) |
+| `0x15` | tie END |
+
+A tied note is repeated at each of its re-trigger points (e.g. every 4 steps), marked START … HOLD … END. The importer turns the run into one Sambient note from the START step to the END occurrence plus one more spacing (the END occurrence's own duration), clamped to the track length; the repeats are dropped. A HOLD/END at the start of a track without a preceding START is a tie wrapping round from the pattern end and starts a new note there (Sambient ties cannot wrap). Evidence: in all 10 sample exports the START and END counts are identical, and patterns without ties contain only `0x10`.
+
+Still unknown: step probability (DICE), the remaining lock slots, temperament / tuning key, and why some layers have no notes at all (e.g. a texture layer that must be sounding on the device — possibly latched HOLD notes stored elsewhere).

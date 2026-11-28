@@ -152,22 +152,38 @@ public static class AmbientConverter
         return -1;
     }
 
-    /// <summary>True when the HOLD/END entry at <paramref name="step"/> continues a tie that started on an earlier step.</summary>
+    /// <summary>True when the HOLD/END entry at <paramref name="step"/> continues a tie: the previous occurrence of the same
+    /// note on this track (searching back) is a START or HOLD.</summary>
     private static bool IsTieContinuation(AmbientPattern src, int layer, int step, int note, int len)
-        => step > 0 && FieldOf(src, layer, step - 1, note) is TieStart or TieHold;
+    {
+        for (int s = step - 1; s >= 0; s--)
+        {
+            int f = FieldOf(src, layer, s, note);
+            if (f >= 0) return f is TieStart or TieHold;
+        }
+        return false;
+    }
 
-    /// <summary>Length in steps of the tie beginning at <paramref name="step"/> (up to its END marker or the track end).</summary>
+    /// <summary>
+    /// Length in steps of the tie beginning at <paramref name="step"/>. The device repeats a tied note at each of its
+    /// re-trigger points (every n steps) marked HOLD and finally END; the note sounds from the START to the END
+    /// occurrence plus one more spacing (the END occurrence's own duration). Clamped to the track length.
+    /// </summary>
     private static int TieLength(AmbientPattern src, int layer, int step, int note, int len)
     {
         if (FieldOf(src, layer, step, note) == TieEnd) return 1;
-        int s = step + 1;
-        for (; s < len; s++)
+        int prev = step, last = step;
+        for (int s = step + 1; s < len; s++)
         {
             int f = FieldOf(src, layer, s, note);
-            if (f == TieEnd) return s - step + 1;
-            if (f != TieHold) return s - step;          // malformed run: stop where the marks stop
+            if (f < 0) continue;
+            if (f is not (TieHold or TieEnd)) break;     // a new plain/start note: the run ended without an END mark
+            prev = last; last = s;
+            if (f == TieEnd) break;
         }
-        return len - step;                               // runs to the track end (the device wraps it; Sambient cannot)
+        int spacing = last > prev ? last - prev : (last > step ? last - step : 1);
+        if (last == step) return Math.Max(1, len - step);   // START with no continuation found: hold to the track end
+        return Math.Clamp(last - step + spacing, 1, len - step);
     }
 
     public static AmbientPattern FromPalette(PatternPalette pal)

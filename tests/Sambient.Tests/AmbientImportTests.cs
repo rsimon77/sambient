@@ -215,11 +215,35 @@ public class AmbientImportTests
     }
 
     [Fact]
+    public void Tied_notes_become_one_long_note_and_their_repeats_are_dropped()
+    {
+        // the device repeats a tied note at each re-trigger point: START @1, HOLD @5, END @9 (every 4 steps)
+        var p = new AmbientPattern { Name = "TIES" };
+        p.TrackBlocks[1].Length = 16;
+        p.StepData[1][1].SetNote(0, 57, 90, AmbientConverter.TieStart);
+        p.StepData[1][5].SetNote(0, 57, 90, AmbientConverter.TieHold);
+        p.StepData[1][9].SetNote(0, 57, 90, AmbientConverter.TieEnd);
+        p.StepData[1][3].SetNote(0, 60, 70, AmbientConverter.TieNone);          // plain note: one step
+        // a tie wrapping round from the pattern end: HOLD @0 without a START, END @4
+        p.StepData[1][0].SetNote(1, 50, 80, AmbientConverter.TieHold);
+        p.StepData[1][4].SetNote(1, 50, 80, AmbientConverter.TieEnd);
+
+        var t = AmbientConverter.ToPalette(p).Palette.Tracks[1];
+        Assert.Equal(new StepNoteData(57, 90, 12), t.Steps[1].Notes.Single());  // 1..9 plus the END's own 4 steps
+        Assert.Empty(t.Steps[5].Notes);
+        Assert.DoesNotContain(t.Steps[9].Notes, n => n.Note == 57);
+        Assert.Equal(new StepNoteData(60, 70, 1), t.Steps[3].Notes.Single());
+        Assert.Equal(new StepNoteData(50, 80, 8), t.Steps[0].Notes.Single(n => n.Note == 50));   // wrapped tie restarts at step 0
+        Assert.DoesNotContain(t.Steps[4].Notes, n => n.Note == 50);
+    }
+
+    [Fact]
     public void Conversion_maps_notes_and_only_the_identified_locks()
     {
         var c = AmbientConverter.ToPalette(Sample());
         var t = c.Palette.Tracks[0];
-        Assert.Equal([new StepNoteData(60, 100, 1), new StepNoteData(64, 80, 1)], t.Steps[0].Notes);
+        // 64 carries a tie START with no continuation: it is held to the end of the 8-step track
+        Assert.Equal([new StepNoteData(60, 100, 1), new StepNoteData(64, 80, 8)], t.Steps[0].Notes);
         Assert.Equal(72, t.Steps[2].Notes.Single().Note);
         Assert.Equal(100, t.Steps[0].Probability);
         Assert.Equal(50f, t.Steps[1].Locks[ParamId.Cutoff]);
@@ -228,7 +252,7 @@ public class AmbientImportTests
         Assert.Equal(3, t.Steps[1].Locks.Count);                                // slot 9 is unidentified: dropped
         Assert.Empty(t.Steps[20].Locks);                                        // beyond the track length
         Assert.Contains(c.Warnings, w => w.Contains("lock"));
-        Assert.Contains(c.Warnings, w => w.Contains("tie"));
+        Assert.DoesNotContain(c.Warnings, w => w.Contains("tie"));
     }
 
     [Fact]
