@@ -12,13 +12,47 @@ internal static class AmbientDump
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         string? renderPath = null; double seconds = 20;
         if (opts != null) { opts.TryGetValue("render", out renderPath); if (opts.TryGetValue("seconds", out var sec)) double.TryParse(sec, out seconds); }
+        SoloLayer = opts != null && opts.TryGetValue("solo", out var so) && int.TryParse(so, out int sl) ? sl - 1 : -1;
         foreach (var r in AmbientSyx.ReadFile(path))
         {
             Console.WriteLine($"=== {r.Source}");
             if (r.Parsed == null) { Console.WriteLine("  ERROR: " + r.Error); continue; }
-            var p = r.Parsed.Pattern; var s = p.Settings;
-            Console.WriteLine($"  name {p.Name}  checksum {r.Parsed.Checksum}");
             foreach (var w in r.Parsed.Warnings) Console.WriteLine("  container warning: " + w);
+            Dump(r.Parsed.Pattern, $"checksum {r.Parsed.Checksum}", renderPath, seconds);
+        }
+        return 0;
+    }
+
+    /// <summary>--ambient-factory &lt;firmware.syx&gt; [--name ZER0] [--render out.wav --seconds N]: the same dump for the factory patterns of a firmware image.</summary>
+    public static int RunFactory(string path, IReadOnlyDictionary<string, string>? opts = null)
+    {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        string? renderPath = null, name = null; double seconds = 20;
+        SoloLayer = opts != null && opts.TryGetValue("solo", out var so) && int.TryParse(so, out int sl) ? sl - 1 : -1;
+        if (opts != null)
+        {
+            opts.TryGetValue("render", out renderPath); opts.TryGetValue("name", out name);
+            if (opts.TryGetValue("seconds", out var sec)) double.TryParse(sec, out seconds);
+        }
+        var fi = new FileInfo(path);
+        if (!fi.Exists || fi.Length > AmbientFirmware.MaxFirmwareBytes) { Console.Error.WriteLine("firmware file missing or too large"); return 1; }
+        List<AmbientFactoryPattern> pats;
+        try { pats = AmbientFirmware.ReadFactoryPatterns(File.ReadAllBytes(path), name); }
+        catch (AmbientFormatException e) { Console.Error.WriteLine("ERROR: " + e.Message); return 1; }
+        if (pats.Count == 0) { Console.Error.WriteLine("no matching factory pattern"); return 1; }
+        foreach (var f in pats)
+        {
+            Console.WriteLine($"=== factory #{f.Index + 1} (bank {f.Index / 8 + 1}, slot {f.Index % 8 + 1}) {f.Name}: {f.StoredSteps} step records stored");
+            Dump(f.Pattern, "compact SQSD", renderPath != null && pats.Count > 1 ? Path.ChangeExtension(renderPath, null) + "_" + f.Name + ".wav" : renderPath, seconds);
+        }
+        return 0;
+    }
+
+    private static void Dump(AmbientPattern p, string info, string? renderPath, double seconds)
+    {
+        {
+            var s = p.Settings;
+            Console.WriteLine($"  name {p.Name}  {info}");
             Console.WriteLine($"  BPM {s.BpmTenths / 10.0:F1}  level {s.PatternLevel}  FX type {s.FxType} speed {s.FxSpeed} amount {s.FxAmount} routing {s.FxRouting}  reverb type {s.ReverbType} mix {s.ReverbMix}  tuneAll {s.TuneAllCents}c");
             Console.WriteLine($"  unidentified SQPS bytes: [{Convert.ToHexString(s.Raw.AsSpan(0, 8))}] @15={s.Raw[15]:X2} @17..={s.Raw[17]:X2}");
             for (int l = 0; l < 4; l++)
@@ -42,14 +76,17 @@ internal static class AmbientDump
             foreach (var w in c.Warnings) Console.WriteLine("  convert: " + w);
             if (renderPath != null) Render(c.Palette, renderPath, seconds);
         }
-        return 0;
     }
 
     private const int Fs = 48000, Block = 256;
+    /// <summary>--solo N (1..4): silences the other layers and sets this one to unity level (diagnosis only).</summary>
+    private static int SoloLayer = -1;
 
     /// <summary>Offline render of the converted palette through the engine + sequencer (no audio device, nothing persisted).</summary>
     private static void Render(PatternPalette pal, string path, double seconds)
     {
+        // diagnosis: the solo layer renders at unity level (63.5 = 0 dB) so that layer spectra can be fitted against a recording
+        if (SoloLayer >= 0) for (int l = 0; l < 4; l++) pal.SetLayer(l, ParamId.Level, l == SoloLayer ? 63.5f : 0);
         var project = Project.CreateNew("AmbientImport");
         project.SetPalette(4, 0, pal);
         var bank = new PatternBank(project);

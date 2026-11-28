@@ -85,7 +85,7 @@ public sealed class AmbientTrackBlock
     public int Velocity { get => Raw[11]; set => Raw[11] = (byte)value; }
 }
 
-/// <summary>A note slot of a step (4 bytes): note 0..127 (0xFF = empty), velocity, and an unidentified 16-bit field (16..21 normally).</summary>
+/// <summary>A note slot of a step (4 bytes): note 0..127 (0xFF = empty), velocity, and the 16-bit marker field (0x10 plain, 0x13 tie START, 0x14 HOLD, 0x15 END).</summary>
 public readonly record struct AmbientStepNote(int Note, int Velocity, int Field);
 
 /// <summary>A step (52 bytes): 6 note slots + 28 parameter-lock slots (0xFF = none).</summary>
@@ -146,7 +146,7 @@ public sealed class AmbientPattern
     public AmbientSettingsBlock Settings { get; set; } = new();
     public AmbientLayerBlock[] Layers { get; } = [new(), new(), new(), new()];
     public AmbientTrackBlock[] TrackBlocks { get; } = [new(), new(), new(), new()];
-    /// <summary>[track][step].</summary>
+    /// <summary>[track][step]. In the SysEx data the 256 step records are step-major (record = step * 4 + track).</summary>
     public AmbientStep[][] StepData { get; } = Enumerable.Range(0, Tracks).Select(_ => Enumerable.Range(0, Steps).Select(_ => new AmbientStep()).ToArray()).ToArray();
 
     public AmbientPattern()

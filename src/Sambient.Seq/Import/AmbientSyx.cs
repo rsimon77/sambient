@@ -113,9 +113,10 @@ public static class AmbientSyx
         for (int l = 0; l < 4; l++) p.TrackBlocks[l] = new AmbientTrackBlock(d.AsSpan(pr.Off + 8 + l * AmbientTrackBlock.Size, AmbientTrackBlock.Size).ToArray());
 
         var sd = Need("SQSD", SqsdPayload);
+        // the step records are STEP-MAJOR: record (step * 4 + track), i.e. the 4 tracks of one step are adjacent
         for (int t = 0; t < 4; t++)
             for (int s = 0; s < 64; s++)
-                p.StepData[t][s] = new AmbientStep(d.AsSpan(sd.Off + 8 + (t * 64 + s) * AmbientStep.Size, AmbientStep.Size).ToArray());
+                p.StepData[t][s] = new AmbientStep(d.AsSpan(sd.Off + 8 + (s * AmbientPattern.Tracks + t) * AmbientStep.Size, AmbientStep.Size).ToArray());
 
         if (U32(d, pm.Off + 4) != 4 || U32(d, pr.Off + 4) != 4 || U32(d, sd.Off) != 4 || U32(d, sd.Off + 4) != 64)
             warnings.Add("unexpected track / step counts in the chunk headers");
@@ -198,7 +199,7 @@ public static class AmbientSyx
         Tag("SQPM", SqpmPayload); U32w(0); U32w(4); foreach (var l in p.Layers) ms.Write(l.Raw);
         Tag("SQPR", SqprPayload); U32w(0); U32w(4); foreach (var t in p.TrackBlocks) ms.Write(t.Raw);
         Tag("SQSD", SqsdPayload); U32w(4); U32w(64);
-        for (int t = 0; t < 4; t++) for (int s = 0; s < 64; s++) ms.Write(p.StepData[t][s].Raw);
+        for (int s = 0; s < 64; s++) for (int t = 0; t < 4; t++) ms.Write(p.StepData[t][s].Raw);   // step-major
         return ms.ToArray();
     }
 

@@ -42,8 +42,7 @@ name is 13632 bytes; the name length is padded to a multiple of 4 inside SEQN, s
 ```
 (offsets for a 4-character name). Layers/tracks 1-3 are the BlendWave synth layers, 4 is the NOISE layer.
 
-Note: the firmware image stores patterns in a compact form (variable length SQSD for patterns whose tracks are empty) although the
-container header still says 13632. Device exports are always full length. The importer does not read firmware images.
+Note: the firmware image stores the factory patterns in a COMPACT form, see section 10 (`AmbientFirmware`). Device exports are always full length.
 
 ## 3. SQPS: pattern settings (payload offsets)
 
@@ -113,18 +112,27 @@ Likewise **transpose** and **RND SEQ** were not located. Pattern length in bars 
 
 ## 6. SQSD: steps
 
-Header u32 4, u32 64, then track 1..4, each 64 steps of 52 bytes:
+Header u32 4, u32 64, then 256 records of 52 bytes. **The records are STEP-MAJOR: record index = step * 4 + track** (the four
+tracks of one step are adjacent). Decoded 2026-11-28 (confidence: high). Evidence: read as `track * 64 + step` (what the importer did
+before) the tie markers below are inconsistent in 100% of the notes (every tied note "repeats every 4 steps"); read step-major, the
+START / HOLD / END state machine has **zero violations** in all 63 firmware patterns (PLNT 110 markers, ZER0 440, KODA 64, ...), tied
+notes simply run over consecutive steps, a bass line, a chord and a held noise-layer note appear on the right tracks, and the
+audio of the reference recordings contains the pitches of ALL four tracks. It also explains why exports of patterns with short tracks
+(e.g. 16 steps) "had notes only on layer 1": the 4 x 16 used records are the first 64 records.
 
-* bytes 0..23: **6 note slots** of 4 bytes: `note` (0..127, `0xFF` = empty slot; then velocity 0 and field 16), `velocity`, and a u16 LE
-  field. Confidence: note / velocity high (notes sit in the musical range, 100 and 127 dominate velocities).
-  The u16 only ever holds 16, 19, 20 or 21 in clean data. **Not decoded**: it is neither a tie length in steps nor probability in
-  any way that could be shown, so every imported note gets tie 1. The device allows up to 6 notes per step (Sambient: 8).
+Each record:
+
+* bytes 0..23: **6 note slots** of 4 bytes: `note` (0..127, `0xFF` = empty slot), `velocity`, `marker` (u8, see section 11) and a zero byte.
+  Confidence: note / velocity high (notes sit in the musical range, 100 and 127 dominate velocities).
+  The device allows up to 6 notes per step (Sambient: 8).
 * bytes 24..51: **28 parameter-lock slots**, `0xFF` = no lock, otherwise a 0..127 value. Identified: slot 5 = CUTOFF (the first lock of
   an exported pattern equals the layer's base cutoff and sweeps from it; most frequent lock; medium), slot 0 = HARMONIC (medium-low),
-  slot 4 = RESONANCE (low). The other 25 slots (used by ~1000 locks in the factory set) are dropped with a warning count.
+  slot 4 = RESONANCE (low). The other 25 slots (about 1000 locks in the factory set; slot 9 holds the constant 7 in 64 of 70 cases,
+  slots 15..17 take 2..5 distinct values) are dropped with a warning count. The slot meaning does not depend on the track.
 * **Probability (DICE 25..100 %) was not found** (no byte takes values compatible with 25/50/75/100). Imported as 100 %.
 
-Locks are imported only for steps inside the track length.
+Locks are imported only for steps inside the track length. The number of steps that is stored is bounded by the SQPR length of each
+track (steps beyond it are stale remnants in an export: WILD carries one note at step 33 of track 3 that is not in the factory data).
 
 ## 7. Coverage summary (74 samples; 10 of them user exports)
 
@@ -132,13 +140,13 @@ Locks are imported only for steps inside the track length.
 * Pattern settings: 11 of 20 bytes mapped (BPM, level, FX x3, reverb x2, routing, tune); 1 flag unknown; the 8 constant header bytes.
 * Layer blocks: 27 of 40 bytes per layer mapped with medium-high confidence, 4 more with low confidence, 9 unknown.
 * Track blocks: 6 of 12 bytes mapped, 6 unknown/constant.
-* Steps: note + velocity (12 of 52 bytes) decoded, 12 bytes (note field) not understood, 3 of 28 lock slots identified.
-* Not stored / not found: temperament, transpose, RND SEQ, probability, tie lengths, noise play mode (LOOP/SHOT), LN.IN selection, MIDI channels.
+* Steps: note + velocity + tie marker (18 of 52 bytes) decoded, step-major record order decoded, 3 of 28 lock slots identified.
+* Not stored / not found: temperament, transpose, RND SEQ, probability, noise play mode (LOOP/SHOT), LN.IN selection, MIDI channels.
 
 ## 8. Mapping caveats
 
 * Tempo has 0.1 resolution on the device, whole BPM in Sambient (rounded, with a warning).
-* Notes are 1 step long and 100 % probable; sustained device patterns may sound shorter / busier than on the hardware.
+* Notes are 100 % probable (probability not decoded); ties are imported (section 11).
 * Sound parameters at low confidence (bytes 5..8 of the layer block, SQPR byte 11, SQPS bytes 16/17) may be swapped; adjust by ear.
 * The pattern TUNE ALL offset is reported but not applied. Temperament is EQUA.
 * Sample slots of the NOISE layer map to Sambient's own noise bank; the sounds differ from the device's.
@@ -150,17 +158,57 @@ Locks are imported only for steps inside the track length.
 get neutral values; never verified on hardware). It exists for round-trip tests.
 
 
-## Note length / ties (decoded 2026-11-28)
+## 10. Firmware image: compact factory patterns (decoded 2026-11-28)
 
-Each step record holds up to 6 note entries of 4 bytes: `[note, velocity, F, 0x00]` (empty entry `FF 00 10 00`). `F` is a tie marker:
+`LIVEN_AMBIENT_1_x_xx.syx` is a plain stream of SysEx messages `F0 00 48 04 00 00 0D 7F <kind> <packed payload> F7` (the device byte is 7F,
+exports use 60). kind 0 = start (u32 LE total length of the unpacked image, 1741433 bytes in 1.5.45), kind 1 = data (210 bytes per message,
+MSB-first 7-bit packing like the exports), kind 2 = end (empty payload, no CRC). The unpacked image starts with a `cmtd` header, a `pmtd`
+chunk and an `SLST` directory (64 entries of 12 bytes: u32 offset, u32 size, u32 **longest track length** of the pattern), followed by the 64 factory
+patterns, each a normal `LMTR` container (bank order, 8 per bank: B1-01 = ZER0, PLNT, PRIS, RAIN, DEEP, LAMP, DAWN, EASE). Names are 4 characters
+or 5..8 (then 13636 bytes in the full form).
 
-| F | Meaning |
+The chunks SEQN, SQPS, SQPM and SQPR are byte-identical to an export of the same pattern (except SQPS @10 and @15, SQPM @38/@39 of each layer
+and user edits, see section 3 / 4). The SQSD chunk is **compact**: its chunk header still says 13328 bytes (header u32 4, u32 64 included), but
+only the first **4 x max(track length) step records** follow, i.e. the rows 0 .. maxLen-1 of the step-major array; all later records are
+empty (`FF 00 10 00` x 6 + `FF` x 28). The stored size equals 4 x maxLen x 52 in all 63 patterns tested and matches the third field of the
+SLST directory entry. Confidence: high. Validation: for the five factory patterns that also exist as exports (KODA, MOON, URBN, VRTX,
+WILD) every stored record is identical to the export's record; in the exports no record beyond the stored ones is non-empty, except one stale note in WILD.
+`AmbientFirmware.ReadFactoryPatterns` expands them into ordinary `AmbientPattern`s. The 64th pattern M.7.8.9 is followed by 1.1 MB of other data, so the
+reader derives the record count from SQPR and never from the distance to the next container.
+
+## 11. Note markers / ties (corrected 2026-11-28)
+
+The third byte of each note slot marks how long the note lasts. Notes are repeated in EVERY step they span:
+
+| marker | meaning |
 |---|---|
 | `0x10` | plain note, one step |
 | `0x13` | tie START |
-| `0x14` | tie HOLD (the note continues) |
-| `0x15` | tie END |
+| `0x14` | tie HOLD (the note continues in this step) |
+| `0x15` | tie END (last step of the note, still sounding in it) |
 
-A tied note is repeated at each of its re-trigger points (e.g. every 4 steps), marked START … HOLD … END. The importer turns the run into one Sambient note from the START step to the END occurrence plus one more spacing (the END occurrence's own duration), clamped to the track length; the repeats are dropped. A HOLD/END at the start of a track without a preceding START is a tie wrapping round from the pattern end and starts a new note there (Sambient ties cannot wrap). Evidence: in all 10 sample exports the START and END counts are identical, and patterns without ties contain only `0x10`.
+A tied note therefore occupies steps START .. END inclusive (e.g. START @3, HOLD @4, HOLD @5, END @6 = 4 steps). Evidence: zero state machine
+violations over all 63 firmware patterns (section 6), START / END counts equal in every export. The importer turns a run into one Sambient note
+of that many steps, clamped to the track length; a HOLD / END without a START in the previous step is a tie wrapping round from the pattern end and
+starts a new note at its step (Sambient ties cannot wrap); a lone START is a one-step note. (The first version of this section described the tie as "repeated every
+4 steps": that was the step-major layout read the wrong way round.)
 
-Still unknown: step probability (DICE), the remaining lock slots, temperament / tuning key, and why some layers have no notes at all (e.g. a texture layer that must be sounding on the device — possibly latched HOLD notes stored elsewhere).
+## 12. Verification against recordings (2026-11-28)
+
+The factory patterns B1-01..B1-08 (ZER0 PLNT PRIS RAIN DEEP LAMP DAWN EASE) were rendered and compared with a private recording of the
+hardware (not part of the repository):
+
+* **Tempo, loop length and NOTE index confirmed.** The chroma autocorrelation of the recordings peaks at exactly `longest track length x step duration x 60/BPM`:
+  PLNT 48 s (16 x 4 quarters at 80), LAMP 48 s, DAWN 48 s (32 x 2 quarters), RAIN 32 s (64 x 1/8 at 60), EASE 38.5 s (64 x 1/4 at 100), ZER0 33 s (32 expected). Step spacing
+  seen in the onset envelope: LAMP 3.0 s (n4 = 4 quarters at 80), DEEP 4.0 s. So NOTE 4 = 4 quarters, 5 = 2, 7 = 1, 10 = 1/2 quarter; BPM is right.
+  (NOTE index 8: ZER0's track 3 has length 32 and index 8 and only fits a 32-quarter loop if it lasts 1 quarter, the importer uses 0.75: unverified.)
+* The pitches of all four layers appear in the recording at the written note numbers (PLNT: A4, C5, D5, E5 of layer 2, A1 / F1 / G1 bass of layer 1).
+* Open: the recordings are about -21 .. -26 dBFS RMS whatever the pattern level byte (DAWN has level 127 and is the QUIETEST clip), so SQPS @10 may not be a
+  master gain; layer levels below ~30 are common in the factory data (pads at 10..20) and are inaudible with Sambient's dB-linear LEVEL taper (-60 dB at 0), so
+  the hardware taper is probably much gentler. Neither was changed (no clear evidence of the right curve). The factory SQPS @10 differs slightly from
+  exports of the same pattern (e.g. 46 vs 50), so it is probably device state rather than pattern data.
+* Open: the drone layers (DRONE1/2, octave -2) sound at the WRITTEN pitch in the recordings (PLNT: A1 = 55 Hz), Sambient renders them two octaves lower than written.
+
+## Level taper (import mapping, 2026-11-28)
+
+The device's layer LEVEL (SQPR) and pattern level (SQPS @10) are 0..127 = -inf .. +6 dB with 0 dB in the middle. The factory recordings show pads stored at level 10–20 clearly audible, which fits an amplitude-linear taper (gain = v / 63.5) and not a dB-linear one. Sambient's LEVEL knob is dB-linear (0 = -60 dB), so the importer converts each device value to the Sambient knob value with the same gain (`AmbientConverter.DeviceLevelToKnob`, inverse `KnobToDeviceLevel`). Confidence: medium (manual range + recordings); effect on the 10 sample exports: RMS spread went from -10.9..-44 dBFS to about -16..-32 dBFS (WILD remains loud at -7 dBFS, likely because Sambient's own noise textures are louder than the device's samples).

@@ -120,8 +120,8 @@ public class AmbientImportTests
         c[OffLayers + 31] = 0xFE;                                                     // octave -2
         c[OffLayers + 40 + 29] = 2;                                                   // layer 2 voice mode
         c[OffTracks + 12 + 2] = 33; c[OffTracks + 12 + 8] = 0xF6;                    // track 2 length, pan -10
-        c[OffSteps + 52 * 3 + 2 * 52 * 0] = 0xFF;                                     // keep step 3 empty
-        c[OffSteps + 64 * 52 + 5 * 52] = 48; c[OffSteps + 64 * 52 + 5 * 52 + 1] = 99; // track 2, step 6, note 48 vel 99
+        int rec = (5 * 4 + 1) * 52;                                                   // step records are step-major: (step * 4 + track)
+        c[OffSteps + rec] = 48; c[OffSteps + rec + 1] = 99;                           // track 2, step 6, note 48 vel 99
         var p = AmbientSyx.Parse(AmbientSyxFraming.BuildMessages(c)).Pattern;
         Assert.Equal(1234, p.Settings.BpmTenths); Assert.Equal(4, p.Settings.FxType); Assert.Equal(9, p.Settings.ReverbType);
         Assert.Equal(-200, p.Layers[0].Pitch); Assert.Equal(5, p.Layers[0].Structure); Assert.Equal(31, p.Layers[0].Wave);
@@ -193,7 +193,7 @@ public class AmbientImportTests
         Assert.Contains(c.Warnings, w => w.Contains("rounded"));
         Assert.Equal(3f, pal.GetGlobal(GlobalParamId.FxType)); Assert.Equal(70f, pal.GetGlobal(GlobalParamId.FxSpeed)); Assert.Equal(40f, pal.GetGlobal(GlobalParamId.FxAmount));
         Assert.Equal(7f, pal.GetGlobal(GlobalParamId.ReverbType)); Assert.Equal(88f, pal.GetGlobal(GlobalParamId.ReverbMix));
-        Assert.Equal(1f, pal.GetGlobal(GlobalParamId.FxRouting)); Assert.Equal(100f, pal.GetGlobal(GlobalParamId.PatternLevel));
+        Assert.Equal(1f, pal.GetGlobal(GlobalParamId.FxRouting)); Assert.Equal(AmbientConverter.DeviceLevelToKnob(100), pal.GetGlobal(GlobalParamId.PatternLevel));
         Assert.Equal(-120f, pal.GetLayer(0, ParamId.Pitch));
         Assert.Equal((float)Structure.Pad2, pal.GetLayer(0, ParamId.Structure));
         Assert.Equal(5f, pal.GetLayer(0, ParamId.Wave));                       // 0-based 4 -> WAVE 5
@@ -209,32 +209,81 @@ public class AmbientImportTests
         Assert.Equal((float)LfoAssign.Harmonic, pal.GetLayer(0, ParamId.Lfo1Assign)); Assert.Equal(20f, pal.GetLayer(0, ParamId.Lfo1Shape));
         Assert.Equal(100f, pal.GetLayer(0, ParamId.Lfo1Depth)); Assert.Equal(8f, pal.GetLayer(0, ParamId.Lfo1Rate));
         Assert.Equal(9f, pal.GetLayer(0, ParamId.Lfo2Trig));
-        Assert.Equal(99f, pal.GetLayer(0, ParamId.Level)); Assert.Equal(-17f, pal.GetLayer(0, ParamId.Pan));
+        Assert.Equal(AmbientConverter.DeviceLevelToKnob(99), pal.GetLayer(0, ParamId.Level)); Assert.Equal(-17f, pal.GetLayer(0, ParamId.Pan));
         Assert.Equal(8f, pal.GetLayer(0, ParamId.SeqLength)); Assert.Equal(5f, pal.GetLayer(0, ParamId.StepNote)); Assert.Equal(2f, pal.GetLayer(0, ParamId.RndStep));
         Assert.Equal(10f, pal.GetLayer(0, ParamId.ModDepth));                  // |-10|
     }
 
     [Fact]
-    public void Tied_notes_become_one_long_note_and_their_repeats_are_dropped()
+    public void Tied_notes_span_from_START_to_the_END_step()
     {
-        // the device repeats a tied note at each re-trigger point: START @1, HOLD @5, END @9 (every 4 steps)
+        // START @1, HOLD @2 and @3, END @4: one note of 4 steps; the repeats are dropped
         var p = new AmbientPattern { Name = "TIES" };
         p.TrackBlocks[1].Length = 16;
         p.StepData[1][1].SetNote(0, 57, 90, AmbientConverter.TieStart);
-        p.StepData[1][5].SetNote(0, 57, 90, AmbientConverter.TieHold);
-        p.StepData[1][9].SetNote(0, 57, 90, AmbientConverter.TieEnd);
-        p.StepData[1][3].SetNote(0, 60, 70, AmbientConverter.TieNone);          // plain note: one step
-        // a tie wrapping round from the pattern end: HOLD @0 without a START, END @4
+        p.StepData[1][2].SetNote(0, 57, 90, AmbientConverter.TieHold);
+        p.StepData[1][3].SetNote(0, 57, 90, AmbientConverter.TieHold);
+        p.StepData[1][4].SetNote(0, 57, 90, AmbientConverter.TieEnd);
+        p.StepData[1][6].SetNote(0, 60, 70, AmbientConverter.TieNone);          // plain note: one step
+        // a tie wrapping round from the pattern end: HOLD @0 without a START, END @2
         p.StepData[1][0].SetNote(1, 50, 80, AmbientConverter.TieHold);
-        p.StepData[1][4].SetNote(1, 50, 80, AmbientConverter.TieEnd);
+        p.StepData[1][1].SetNote(1, 50, 80, AmbientConverter.TieHold);
+        p.StepData[1][2].SetNote(1, 50, 80, AmbientConverter.TieEnd);
+        // a tie that runs to the end of the track without an END is clamped to the track length
+        p.StepData[1][14].SetNote(0, 40, 80, AmbientConverter.TieStart);
+        p.StepData[1][15].SetNote(0, 40, 80, AmbientConverter.TieHold);
 
         var t = AmbientConverter.ToPalette(p).Palette.Tracks[1];
-        Assert.Equal(new StepNoteData(57, 90, 12), t.Steps[1].Notes.Single());  // 1..9 plus the END's own 4 steps
-        Assert.Empty(t.Steps[5].Notes);
-        Assert.DoesNotContain(t.Steps[9].Notes, n => n.Note == 57);
-        Assert.Equal(new StepNoteData(60, 70, 1), t.Steps[3].Notes.Single());
-        Assert.Equal(new StepNoteData(50, 80, 8), t.Steps[0].Notes.Single(n => n.Note == 50));   // wrapped tie restarts at step 0
-        Assert.DoesNotContain(t.Steps[4].Notes, n => n.Note == 50);
+        Assert.Equal(new StepNoteData(57, 90, 4), t.Steps[1].Notes.Single(n => n.Note == 57));
+        for (int s = 2; s <= 4; s++) Assert.DoesNotContain(t.Steps[s].Notes, n => n.Note == 57);
+        Assert.Equal(new StepNoteData(60, 70, 1), t.Steps[6].Notes.Single());
+        Assert.Equal(new StepNoteData(50, 80, 3), t.Steps[0].Notes.Single(n => n.Note == 50));   // wrapped tie restarts at step 0
+        Assert.DoesNotContain(t.Steps[1].Notes, n => n.Note == 50);
+        Assert.Equal(new StepNoteData(40, 80, 2), t.Steps[14].Notes.Single());
+        Assert.Empty(t.Steps[15].Notes);
+    }
+
+    [Fact]
+    public void Step_records_are_step_major_across_the_four_tracks()
+    {
+        var p = new AmbientPattern { Name = "ORDR" };
+        p.StepData[2][7].SetNote(0, 61, 99);
+        var c = AmbientSyx.EncodeContainer(p);
+        Assert.Equal(61, c[OffSteps + (7 * 4 + 2) * 52]);                       // record = step * 4 + track
+        var back = AmbientSyx.Parse(AmbientSyx.Encode(p)).Pattern;
+        Assert.Equal(61, back.StepData[2][7].GetNote(0).Note);
+        Assert.False(back.StepData[0][7].HasNotes);
+        Assert.False(back.StepData[2][8].HasNotes);
+    }
+
+    [Fact]
+    public void Ties_survive_the_palette_to_device_and_back_roundtrip()
+    {
+        var pal = new PatternPalette("TIE2");
+        pal.SetLayer(0, ParamId.SeqLength, 16);
+        pal.Tracks[0].Steps[2].Notes.Add(StepNoteData.Make(55, 90, 4));
+        pal.Tracks[0].Steps[8].Notes.Add(StepNoteData.Make(48, 80, 1));
+        var dev = AmbientConverter.FromPalette(pal);
+        Assert.Equal(AmbientConverter.TieStart, dev.StepData[0][2].GetNote(0).Field);
+        Assert.Equal(AmbientConverter.TieHold, dev.StepData[0][3].GetNote(0).Field);
+        Assert.Equal(AmbientConverter.TieHold, dev.StepData[0][4].GetNote(0).Field);
+        Assert.Equal(AmbientConverter.TieEnd, dev.StepData[0][5].GetNote(0).Field);
+        Assert.Equal(AmbientConverter.TieNone, dev.StepData[0][8].GetNote(0).Field);
+        var back = AmbientConverter.ToPalette(AmbientSyx.Parse(AmbientSyx.Encode(dev)).Pattern).Palette;
+        Assert.Equal(new StepNoteData(55, 90, 4), back.Tracks[0].Steps[2].Notes.Single());
+        Assert.Equal(new StepNoteData(48, 80, 1), back.Tracks[0].Steps[8].Notes.Single());
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(5)] [InlineData(15)] [InlineData(40)] [InlineData(64)] [InlineData(100)] [InlineData(127)]
+    public void Device_level_maps_to_the_same_gain_in_sambient(int device)
+    {
+        // device taper: amplitude-linear, gain = v / 63.5 (-inf .. +6 dB); Sambient's knob is dB-linear
+        float knob = AmbientConverter.DeviceLevelToKnob(device);
+        double want = device / 63.5, got = Sambient.Dsp.Params.ParamCurves.LevelGain(knob);
+        if (device == 0) Assert.Equal(0.0, got);
+        else Assert.InRange(20 * Math.Log10(got / want), -0.2, 0.2);              // within 0.2 dB
+        if (device > 0) Assert.InRange(AmbientConverter.KnobToDeviceLevel(knob), device - 1, device + 1);
     }
 
     [Fact]
@@ -242,8 +291,8 @@ public class AmbientImportTests
     {
         var c = AmbientConverter.ToPalette(Sample());
         var t = c.Palette.Tracks[0];
-        // 64 carries a tie START with no continuation: it is held to the end of the 8-step track
-        Assert.Equal([new StepNoteData(60, 100, 1), new StepNoteData(64, 80, 8)], t.Steps[0].Notes);
+        // 64 carries a tie START with no HOLD / END after it: a one-step note
+        Assert.Equal([new StepNoteData(60, 100, 1), new StepNoteData(64, 80, 1)], t.Steps[0].Notes);
         Assert.Equal(72, t.Steps[2].Notes.Single().Note);
         Assert.Equal(100, t.Steps[0].Probability);
         Assert.Equal(50f, t.Steps[1].Locks[ParamId.Cutoff]);
@@ -316,6 +365,78 @@ public class AmbientImportTests
         float peak = 0;
         for (int i = 0; i < 48000 * 2 / 256; i++) { engine.Render(buf, 256); seq.Poll(); foreach (var v in buf) { Assert.True(float.IsFinite(v)); peak = Math.Max(peak, Math.Abs(v)); } }
         Assert.True(peak > 0.001f, "peak " + peak);
+    }
+
+    // ------------------------------------------------------------ firmware (compact factory patterns)
+
+    /// <summary>The compact form of an exported container: SQSD cut to the first 4 x max(track length) step records (chunk lengths unchanged).</summary>
+    private static byte[] Compact(byte[] full, int maxLen)
+    {
+        int sqsd = full.AsSpan().IndexOf("SQSD"u8);                               // 304 for 4-character names, 308 for 5..8
+        return full.AsSpan(0, sqsd + 16 + 4 * maxLen * AmbientStep.Size).ToArray();
+    }
+
+    /// <summary>A synthetic firmware stream: SysEx messages with the 0x7F device byte, kinds 0 / 1 / 2, an unrelated prefix and tail.</summary>
+    private static byte[] Firmware(params byte[][] containers)
+    {
+        var image = new List<byte>(new byte[300]);                                // directory-like junk in front
+        foreach (var c in containers) image.AddRange(c);
+        image.AddRange("LMTR"u8.ToArray()); image.AddRange(new byte[40]);         // a tail that is not a pattern
+        var data = image.ToArray();
+        var o = new List<byte>();
+        void Msg(byte kind, byte[] payload) { o.AddRange(new byte[] { 0xF0, 0x00, 0x48, 0x04, 0x00, 0x00, 0x0D, 0x7F, kind }); o.AddRange(payload); o.Add(0xF7); }
+        var len = new byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(len, (uint)data.Length);
+        Msg(0, AmbientSyxFraming.Pack(len));
+        for (int k = 0; k < data.Length; k += 210) Msg(1, AmbientSyxFraming.Pack(data.AsSpan(k, Math.Min(210, data.Length - k))));
+        Msg(2, []);
+        return o.ToArray();
+    }
+
+    [Fact]
+    public void Firmware_reader_expands_the_compact_SQSD_to_the_full_pattern()
+    {
+        var a = Sample("AAAA");                       // track length 8 .. longest 8 -> 32 records stored
+        var b = new AmbientPattern { Name = "LONGNAME" };
+        b.TrackBlocks[0].Length = 16; b.TrackBlocks[1].Length = 20; b.TrackBlocks[2].Length = 16; b.TrackBlocks[3].Length = 16;
+        b.StepData[1][19].SetNote(0, 66, 100); b.StepData[3][3].SetNote(0, 40, 90);
+        b.StepData[0][40].SetNote(0, 99, 100);        // beyond 4 x 20 stored records: not in the compact form
+        var fwBytes = Firmware(Compact(AmbientSyx.EncodeContainer(a), 8), Compact(AmbientSyx.EncodeContainer(b), 20));
+        var list = AmbientFirmware.ReadFactoryPatterns(fwBytes);
+        Assert.Equal(2, list.Count);
+        Assert.Equal(["AAAA", "LONGNAME"], list.Select(x => x.Name).ToArray());
+        Assert.Equal([32, 80], list.Select(x => x.StoredSteps).ToArray());
+        // everything inside the stored records equals the source, everything else is empty
+        for (int t = 0; t < 4; t++) Assert.Equal(a.TrackBlocks[t].Raw, list[0].Pattern.TrackBlocks[t].Raw);
+        for (int t = 0; t < 4; t++)
+            for (int s = 0; s < 64; s++)
+            {
+                Assert.Equal(s < 8 ? a.StepData[t][s].Raw : new AmbientStep().Raw, list[0].Pattern.StepData[t][s].Raw);
+                Assert.Equal(s < 20 ? b.StepData[t][s].Raw : new AmbientStep().Raw, list[1].Pattern.StepData[t][s].Raw);
+            }
+        Assert.Equal(66, list[1].Pattern.StepData[1][19].GetNote(0).Note);
+        Assert.Equal(a.Settings.Raw, list[0].Pattern.Settings.Raw);
+        Assert.Equal([0, 1], list.Select(x => x.Index).ToArray());
+        // by name, case-insensitive
+        Assert.Equal("LONGNAME", AmbientFirmware.ReadFactoryPatterns(fwBytes, "longname").Single().Name);
+        Assert.Equal(1, AmbientFirmware.ReadFactoryPatterns(fwBytes, "LONGNAME").Single().Index);
+    }
+
+    [Fact]
+    public void Firmware_reader_rejects_garbage_and_oversized_input()
+    {
+        Assert.Throws<AmbientFormatException>(() => AmbientFirmware.ReadFactoryPatterns([1, 2, 3]));
+        Assert.Throws<AmbientFormatException>(() => AmbientFirmware.ReadFactoryPatterns(AmbientSyx.Encode(Sample())));   // a pattern export is not a firmware (wrong device byte)
+        Assert.Throws<AmbientFormatException>(() => AmbientFirmware.UnpackImage(new byte[AmbientFirmware.MaxFirmwareBytes + 1]));
+        var rng = new Random(3);
+        for (int i = 0; i < 30; i++)
+        {
+            var junk = new byte[rng.Next(2000, 6000)]; rng.NextBytes(junk);
+            for (int k = 0; k < junk.Length; k++) junk[k] &= 0x7F;
+            try { AmbientFirmware.ReadPatternsFromImage(junk); } catch (AmbientFormatException) { }
+        }
+        // a truncated container never yields a pattern
+        var cut = Compact(AmbientSyx.EncodeContainer(Sample()), 8).AsSpan(0, 200).ToArray();
+        Assert.Empty(AmbientFirmware.ReadPatternsFromImage([.. cut, .. new byte[100]]));
     }
 
     // ------------------------------------------------------------ zip + files
@@ -439,5 +560,28 @@ public class AmbientImportTests
             engine.Render(buf, 256); seq.Poll(); seq.Play();
             for (int i = 0; i < 48000 * 4 / 256; i++) { engine.Render(buf, 256); seq.Poll(); foreach (var v in buf) Assert.True(float.IsFinite(v), f); }
         }
+    }
+
+    /// <summary>Runs only when SAMBIENT_AMBIENT_FIRMWARE (a firmware .syx) and SAMBIENT_AMBIENT_SAMPLES (device exports) are set: the compact factory
+    /// patterns must equal the exports of the same name wherever the compact form stores data.</summary>
+    [Fact]
+    public void Local_firmware_factory_patterns_match_the_exports()
+    {
+        string? fw = Environment.GetEnvironmentVariable("SAMBIENT_AMBIENT_FIRMWARE"), dir = Environment.GetEnvironmentVariable("SAMBIENT_AMBIENT_SAMPLES");
+        if (string.IsNullOrEmpty(fw) || !File.Exists(fw) || string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+        var factory = AmbientFirmware.ReadFactoryPatterns(File.ReadAllBytes(fw));
+        Assert.Equal(64, factory.Count);
+        int compared = 0;
+        foreach (var f in Directory.EnumerateFiles(dir, "*.syx", SearchOption.AllDirectories).Where(f => !f.Contains("__MACOSX")))
+        {
+            var ex = AmbientSyx.ReadFile(f).Single().Parsed!.Pattern;
+            var fp = factory.FirstOrDefault(x => x.Name == ex.Name);
+            if (fp == null) continue;
+            compared++;
+            for (int t = 0; t < 4; t++) { Assert.Equal(ex.TrackBlocks[t].Length, fp.Pattern.TrackBlocks[t].Length); Assert.Equal(ex.TrackBlocks[t].NoteIndex, fp.Pattern.TrackBlocks[t].NoteIndex); }   // exports may carry user edits (pan ...)
+            int rows = fp.StoredSteps / 4;
+            for (int t = 0; t < 4; t++) for (int s = 0; s < rows; s++) Assert.Equal(ex.StepData[t][s].Raw, fp.Pattern.StepData[t][s].Raw);
+        }
+        Assert.True(compared > 0);
     }
 }
