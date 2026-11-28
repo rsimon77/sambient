@@ -1,3 +1,4 @@
+using Sambient.Dsp.Envelopes;
 using Sambient.Dsp.Filters;
 using Sambient.Dsp.Noise;
 using Sambient.Dsp.Params;
@@ -12,7 +13,13 @@ namespace Sambient.Engine;
 ///
 /// Pitch: MIDI note 60 (C4) plays the sample at its original pitch, other keys transpose
 /// (see <see cref="PlaybackRate"/>); white noise is not pitched.
-/// TODO(LN.IN milestone): line input as an alternative source instead of the sample.
+///
+/// LN.IN (WAVE 9): the layer's source is the LINE INPUT instead of the sample voices. It behaves like a drone with a continuously open
+/// gate: the line input (after LINE IN GAIN / MONO) runs through the layer's SVF, AR envelope, LEVEL, PAN and the LFO destinations
+/// CUTOFF / RESO / PAN / LEVEL / sends; the AR envelope opens (ATTACK) when LN.IN is selected and closes (RELEASE) when another WAVE is
+/// selected. As on the hardware, the keyboard / sequencer notes, HARMONIC (balance) and the pitch related modulation (TUNE, HARMONIC,
+/// BALANCE, DETUNE, MOD RATE / DEPTH, OSC LEVEL) have no effect while LN.IN is selected; notes are ignored. While the layer takes over the
+/// input, the engine mutes the direct line mix so the input is not heard twice (see <see cref="AudioEngine"/>).
 /// </summary>
 public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
 {
@@ -41,6 +48,14 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
     private readonly VoiceModeController _ctl;
     private SamplePlayMode _mode = SamplePlayMode.Loop;
 
+    // ---- LN.IN source ----
+    private readonly LineInput? _line;
+    private readonly VoiceModulator _lineVm;
+    private StateVariableFilter _lineFl, _lineFr;
+    private ArEnvelope _lineEnv;
+    private bool _lineOn, _lineLatch, _lineNotify, _lineInit;
+    private float _lnPl, _lnPr, _attackMs, _releaseMs;
+
     private FilterMode _filter;
     private float _octaveSemis, _bendRange;
     private readonly Tuning _tuning = new(semitoneOnly: true);
@@ -53,9 +68,18 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
     internal NoiseVoice[] VoicesForTest => _voices;
     public NoiseSample? CurrentSample => _sample;
 
-    public NoiseLayer(int index, float sampleRate, ParameterStore parameters, NoiseBank bank)
+    /// <summary>True while WAVE selects LN.IN (the line input) instead of a sample slot.</summary>
+    public bool IsLineSource => _params.Get(_index, ParamId.Wave) >= ParamTable.LineInWave - 0.5f;
+
+    /// <summary>True while the LN.IN source is sounding (selected, or still releasing after another WAVE was selected).</summary>
+    public bool LineSourceActive => _lineOn || _lineEnv.IsActive;
+
+    public NoiseLayer(int index, float sampleRate, ParameterStore parameters, NoiseBank bank, LineInput? line = null)
     {
-        _index = index; _fs = sampleRate; _params = parameters; _bank = bank;
+        _index = index; _fs = sampleRate; _params = parameters; _bank = bank; _line = line;
+        _lineVm = new VoiceModulator(sampleRate, 0x1111u);
+        _lineFl = new StateVariableFilter(sampleRate); _lineFr = new StateVariableFilter(sampleRate);
+        _lineEnv = new ArEnvelope(sampleRate);
         _ctl = new VoiceModeController(parameters, index, sampleRate, this, unisonSupported: false);
         _mod = new LayerModulation(index, sampleRate, parameters);
         for (int i = 0; i < VoiceCount; i++) { _voices[i] = new NoiseVoice(sampleRate, i); _voices[i].Tuning = _tuning; }
@@ -87,6 +111,7 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
 
     public void NoteOn(int note, int velocity)
     {
+        if (IsLineSource) return;       // LN.IN: the keyboard is disabled
         if (velocity <= 0) velocity = (int)MathF.Round(_params.Get(_index, ParamId.Velocity));
         _ctl.NoteOn(note, velocity);
     }
@@ -96,6 +121,7 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
     /// <summary>HOLD: latch the key, or release it when it is already latched.</summary>
     public void HoldToggle(int note, int velocity)
     {
+        if (IsLineSource) return;
         if (velocity <= 0) velocity = (int)MathF.Round(_params.Get(_index, ParamId.Velocity));
         _ctl.HoldToggle(note, velocity);
     }
@@ -196,8 +222,24 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
     {
         int i = _index;
         _mod.Update();
-        int slot = Math.Clamp((int)MathF.Round(_params.Get(i, ParamId.Wave)), 1, NoiseBank.SlotCount);
-        if (_bank.IsReady(slot))
+        int wave = Math.Clamp((int)MathF.Round(_params.Get(i, ParamId.Wave)), 1, ParamTable.LineInWave);
+        int slot = Math.Min(wave, NoiseBank.SlotCount);
+        bool ln = wave == ParamTable.LineInWave;
+        if (ln != _lineOn)
+        {
+            _lineOn = ln;
+            if (ln)
+            {
+                _ctl.AllNotesOff();                 // the sample voices fade out with their release; the keyboard is dead from now on
+                _lineLatch = _lineNotify = true; _lineInit = false;
+                _lineVm.Retrigger();
+                _lineFl.Reset(); _lineFr.Reset();
+                _lineEnv.SetTimes(_attackMs, _releaseMs);
+                _lineEnv.NoteOn();
+            }
+            else _lineEnv.NoteOff();
+        }
+        if (!ln && _bank.IsReady(slot))
         {
             var s = _bank.Get(slot);
             if (s != null && !ReferenceEquals(s, _sample))
@@ -240,6 +282,8 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
         {
             _attackKnob = a; _releaseKnob = r;
             float am = ParamCurves.AttackMs(a), rm = ParamCurves.ReleaseMs(r);
+            _attackMs = am; _releaseMs = rm;
+            _lineEnv.SetTimes(am, rm);
             foreach (var v in _voices) v.SetTimes(am, rm);
         }
     }
@@ -274,7 +318,8 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
 
         bool any = false;
         foreach (var v in _voices) if (v.Active) { any = true; break; }
-        if (!any) return;
+        bool lineAct = _lineEnv.IsActive;
+        if (!any && !lineAct) return;
 
         // HARMONIC = balance: 0 noise only, 63.5 equal power centre, 127 sample only
         float t = Math.Clamp(_balance.Current, 0f, 127f) * (1f / 127f) * (MathF.PI * 0.5f);
@@ -300,6 +345,7 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
         mixL.Clear(); mixR.Clear();
         foreach (var v in _voices)
             if (v.Active) v.Process(mixL, mixR, n, in block);
+        if (lineAct) RenderLine(mixL, mixR, offset, n, in block);
 
         float gs = (gNew - g0) / n, g = g0;
         int o = offset * 2;      // the voices already applied the pan law
@@ -309,6 +355,52 @@ public sealed class NoiseLayer : ILayer, IVoiceSink, IModulatedLayer
             output[o++] += mixL[i] * g;
             output[o++] += mixR[i] * g;
         }
+    }
+
+    /// <summary>
+    /// The LN.IN "voice": line input -> SVF (L / R) -> AR envelope (x LFO LEVEL) -> pan. Compensates the layer's VoiceMixScale so that the
+    /// line passes at unity before LEVEL / PAN. Only CUTOFF / RESO / PAN / LEVEL LFO destinations are honoured (the others have no meaning here).
+    /// </summary>
+    private void RenderLine(Span<float> mixL, Span<float> mixR, int offset, int n, in NoiseBlock b)
+    {
+        var m = _mod; var vm = _lineVm;
+        if (_lineNotify) { _lineNotify = false; m.NoteStarted(); }
+        vm.Prepare(m, n, 0);
+        if (_lineLatch) { _lineLatch = false; _lineFl.SetModeImmediate(b.Filter); _lineFr.SetModeImmediate(b.Filter); }
+        else { _lineFl.Mode = b.Filter; _lineFr.Mode = b.Filter; }
+        if (b.Filter != FilterMode.Off)
+        {
+            float ck = Math.Clamp(b.CutoffKnob + vm.Cutoff, 0f, 127f), rk = Math.Clamp(b.ResoKnob + vm.Reso, 0f, 127f);
+            float cHz = ParamCurves.CutoffHz(ck);
+            if (b.Filter == FilterMode.BandPass)
+            {
+                float bw = ParamCurves.BandpassOctaves(rk);
+                _lineFl.SetBandwidthOctaves(cHz, bw); _lineFr.SetBandwidthOctaves(cHz, bw);
+            }
+            else
+            {
+                float q = ParamCurves.ResonanceQ(rk);
+                _lineFl.SetParameters(cHz, q); _lineFr.SetParameters(cHz, q);
+            }
+        }
+        var (tpl, tpr) = ParamCurves.PanGains(Math.Clamp(b.Pan + vm.Pan, -63f, 63f));
+        if (!_lineInit) { _lnPl = tpl; _lnPr = tpr; _lineInit = true; }
+        float pls = (tpl - _lnPl) / n, prs = (tpr - _lnPr) / n, pl = _lnPl, pr = _lnPr;
+        bool hasLvl = vm.HasLvl;
+        var line = _line;
+        bool src = line != null && offset + n <= line.Count;
+        const float comp = 1f / VoiceMixScale;
+        for (int i = 0; i < n; i++)
+        {
+            float l = src ? line!.L[offset + i] : 0f, r = src ? line!.R[offset + i] : 0f;
+            l = _lineFl.Process(l); r = _lineFr.Process(r);
+            float e = _lineEnv.Next() * comp;
+            if (hasLvl) e *= vm.Lvl[i];
+            mixL[i] += l * e * pl;
+            mixR[i] += r * e * pr;
+            pl += pls; pr += prs;
+        }
+        _lnPl = tpl; _lnPr = tpr;
     }
 
     /// <summary>Test/diagnostic: voices currently allocated for <paramref name="note"/>.</summary>

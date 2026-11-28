@@ -16,6 +16,12 @@ namespace Sambient.Engine;
 /// post-pan) -> ShimmerReverb.Process(send buses) -> wet; mix = dry + wet -> MasterFx.Process (master insert, after the
 /// reverb) -> master volume (smoothed) -> soft clipper.
 ///
+/// LINE IN. The line input (<see cref="Line"/>, fed from an <see cref="InputRing"/> that an input stream fills) is conditioned once per
+/// chunk (GAIN, MONO), shown on the input meters, offered to the sampler (<see cref="Sampler"/>) and to the NOISE layer's LN.IN source, and
+/// mixed directly into the master bus ("direct line mix") unless the NOISE layer has taken it over (WAVE = LN.IN): reverb / shimmer
+/// sends per LINE IN -> REVERB / SHIMMER, and LINE IN -> FX decides whether the direct mix goes through the master FX (dry part only: the reverb return
+/// of the sends always passes the FX) or bypasses it (it is then added after the FX / pattern level, before the master volume).
+///
 /// To change the sample rate create a new engine (non-RT) and share the ParameterStore / WavetableBank / NoiseBank with it;
 /// effect instances are created per engine.
 /// </summary>
@@ -35,6 +41,9 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     private readonly NoiseLayer _noiseLayer;
     private readonly ShimmerReverb _reverb;
     private readonly MasterFx _fx;
+    private readonly LineInput _line;
+    private SmoothedValue _lnDirect, _lnRev, _lnShim, _lnFx;       // direct line mix: gate (0 while LN.IN is the noise source), sends, FX/bypass blend
+    private readonly float[] _lnBypL = new float[MaxBlock], _lnBypR = new float[MaxBlock];
     private SmoothedValue _master;
     private SmoothedValue _patternLevel;   // PTN LVL (pattern palette level), see FxRouting for its position
     private readonly SmoothedValue[] _mute = new SmoothedValue[LayerCount];
@@ -71,6 +80,12 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     public WavetableBank Bank { get; }
     public NoiseBank Noise { get; }
     public EngineEventQueue Events { get; }
+    /// <summary>The line input: attach a source, read the input meters (<see cref="LineInput.PeakLeft"/>).</summary>
+    public LineInput Line => _line;
+    /// <summary>Sampler: records the line input into the NOISE slots (see <see cref="SampleRecorder"/>).</summary>
+    public SampleRecorder Sampler { get; }
+    /// <summary>Attaches (or with null detaches) the ring that an input stream writes into. Any thread.</summary>
+    public void AttachInput(InputRing? ring) => _line.Attach(ring);
 
     public AudioEngine(int sampleRate, ParameterStore? parameters = null, WavetableBank? bank = null, NoiseBank? noise = null)
     {
@@ -87,13 +102,19 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         }
         Bank.EnsureBuiltAsync(WavetableBank.FallbackIndex);
         Noise.EnsureBuiltAsync((int)Parameters.Get(NoiseLayerIndex, ParamId.Wave));
-        _noiseLayer = new NoiseLayer(NoiseLayerIndex, sampleRate, Parameters, Noise);
+        _line = new LineInput(Parameters, sampleRate);
+        Sampler = new SampleRecorder(sampleRate, Noise);
+        _noiseLayer = new NoiseLayer(NoiseLayerIndex, sampleRate, Parameters, Noise, _line);
         _layers[NoiseLayerIndex] = _noiseLayer;
 
         _reverb = new ShimmerReverb(sampleRate);
         _fx = new MasterFx(sampleRate);
         _fxPre = _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
         _duckStep = 1f / Math.Max(1f, 0.008f * sampleRate);
+        _lnDirect = new SmoothedValue(_noiseLayer.LineSourceActive ? 0f : 1f, sampleRate, 10f);
+        _lnRev = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInReverbSend)), sampleRate, 20f);
+        _lnShim = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInShimmerSend)), sampleRate, 20f);
+        _lnFx = new SmoothedValue(Parameters.Get(GlobalParamId.LineInFx) >= 0.5f ? 1f : 0f, sampleRate, 10f);
         _master = new SmoothedValue(Parameters.Get(GlobalParamId.MasterVolume), sampleRate, 20f);
         _patternLevel = new SmoothedValue(Parameters.Get(GlobalParamId.PatternLevel), sampleRate, 20f);
         for (int i = 0; i < LayerCount; i++)
@@ -262,6 +283,10 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
 
         _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
         if (_routeWanted != _fxPre && _duckDir == 0) _duckDir = -1;
+        _lnRev.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInReverbSend)));
+        _lnShim.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInShimmerSend)));
+        _lnFx.SetTarget(Parameters.Get(GlobalParamId.LineInFx) >= 0.5f ? 1f : 0f);
+        _lnDirect.SetTarget(_noiseLayer.LineSourceActive ? 0f : 1f);
         _master.SetTarget(Parameters.Get(GlobalParamId.MasterVolume));
         _patternLevel.SetTarget(Parameters.Get(GlobalParamId.PatternLevel));
         for (int i = 0; i < LayerCount; i++)
@@ -285,6 +310,12 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         var wetL = _wetL.AsSpan(0, n); var wetR = _wetR.AsSpan(0, n);
         dryL.Clear(); dryR.Clear(); revL.Clear(); revR.Clear(); shL.Clear(); shR.Clear();
 
+        _line.Fetch(n);                                   // conditioned line input of this chunk (meters, GAIN, MONO)
+        Sampler.Process(_line.L, _line.R, n);
+        bool lineMix = _line.IsAttached;
+        var bypL = _lnBypL.AsSpan(0, n); var bypR = _lnBypR.AsSpan(0, n);
+        if (lineMix) { bypL.Clear(); bypR.Clear(); }
+
         var scratch = _layerBuf.AsSpan(0, n * 2);
         for (int li = 0; li < LayerCount; li++)
         {
@@ -302,6 +333,21 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             }
         }
 
+        if (lineMix)
+        {
+            // direct line mix: FX part -> dry bus (+ sends), bypass part -> added after the FX
+            var ll = _line.L; var lr = _line.R;
+            for (int i = 0; i < n; i++)
+            {
+                float g = _lnDirect.Next(), fx = _lnFx.Next(), rs = _lnRev.Next(), ss = _lnShim.Next();
+                float l = ll[i] * g, r = lr[i] * g;
+                dryL[i] += l * fx; dryR[i] += r * fx;
+                bypL[i] = l * (1f - fx); bypR[i] = r * (1f - fx);
+                revL[i] += l * rs; revR[i] += r * rs;
+                shL[i] += l * ss; shR[i] += r * ss;
+            }
+        }
+
         StageTrace?.Invoke("reverb");
         _reverb.Process(revL, revR, shL, shR, wetL, wetR);
         for (int i = 0; i < n; i++) { dryL[i] += wetL[i]; dryR[i] += wetR[i]; }
@@ -313,6 +359,8 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         StageTrace?.Invoke("fx");
         _fx.Process(dryL, dryR);
         if (fxPre) ApplyPatternLevel(dryL, dryR);
+
+        if (lineMix) for (int i = 0; i < n; i++) { dryL[i] += bypL[i]; dryR[i] += bypR[i]; }
 
         StageTrace?.Invoke("master");
         for (int i = 0; i < n; i++)

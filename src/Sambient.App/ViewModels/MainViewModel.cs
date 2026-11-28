@@ -172,6 +172,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // migration of the old per-slot palette files (see ProjectSession.Start).
         _session = new ProjectSession(_patternBank, _settings, ProjectLocations.FromEnvironment()) { BeforeSave = () => CommitCurrentPalette() };
         _startup = _session.Start();
+        _sampleSync = new SampleSync(_noise);          // the project's own NOISE samples <-> the sample bank (dirty on record / import / revert)
+        _sampleSync.Bind(_session.Project);
         _keyboardVisible = _settings.KeyboardVisible;
         _keyboardOctave = _settings.KeyboardOctave;
         _midiChannelToLayer = _settings.MidiChannelToLayer;
@@ -192,6 +194,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .ToArray();
         _noiseWaves = Enumerable.Range(1, NoiseBank.SlotCount)
             .Select(i => new WaveOption(i, NoiseBank.DefaultNames[i - 1], true, IsNoise: true))
+            .Append(new WaveOption(ParamTable.LineInWave, "LN.IN", true, IsNoise: true))     // 9 = line input as the layer's source
             .ToArray();
         _waves = _synthWaves;
         _selectedFilter = Filters[0];
@@ -302,6 +305,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _session.StateChanged += () => Interlocked.Exchange(ref _projectChanged, 1);
         _patternBank.ProjectReplaced += OnProjectReplaced;
+        _patternBank.ProjectReplaced += () => _sampleSync.Bind(_session.Project);
         RefreshProjectState();
     }
 
@@ -747,7 +751,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             int w = (int)_params.GetBase(st.Index, ParamId.Wave);
             if (st.Index == ParameterStore.NoiseLayerIndex)
-                st.WaveText = NoiseBank.DefaultNames[Math.Clamp(w, 1, NoiseBank.SlotCount) - 1];
+                st.WaveText = w >= ParamTable.LineInWave ? "LN.IN" : _noise.GetName(Math.Clamp(w, 1, NoiseBank.SlotCount));
             else
             {
                 string wave = WaveRecipes.TryGet(w, out var r) ? r.ShortName : $"W{w}";
