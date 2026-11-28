@@ -137,6 +137,17 @@ public enum GlobalParamId
     // ---- Polyphony ----
     /// <summary>Classic polyphony budget: 0 = unlimited, 1 = 34 shared oscillators with L1 &gt; L4 priority stealing (see <see cref="PolyphonyBudget"/>).</summary>
     ClassicBudget,
+    // ---- LINE IN (sampling milestone) ----
+    /// <summary>LINE IN GAIN 0..127 (0 = MUTE, 63.5 = 0 dB, 127 = +6 dB; same curve as LEVEL). Applies to the line input everywhere: direct mix, LN.IN noise source, sampling.</summary>
+    LineInGain,
+    /// <summary>LINE IN MONO: 1 = both input channels are summed to mono (L = R).</summary>
+    LineInMono,
+    /// <summary>LINE IN -> REVERB send 0..127 (0 = OFF) of the direct line mix.</summary>
+    LineInReverbSend,
+    /// <summary>LINE IN -> SHIMMER send 0..127 (0 = OFF) of the direct line mix.</summary>
+    LineInShimmerSend,
+    /// <summary>LINE IN -> FX: 1 = the direct line mix passes through the master FX, 0 = it bypasses it.</summary>
+    LineInFx,
 }
 
 /// <summary>Pattern temperaments: EQUA, PR.MJ, PR.MN, PY.SH, PY.FL, SLFG, CHKR, PLNT.</summary>
@@ -217,13 +228,21 @@ public static class ParamTable
         new(-1200, 1200, 0, false), // TuneAllCents
         new(0, 1, 0, true),         // MuteMode (SND)
         new(0, 1, 0, true),         // ClassicBudget (off = unlimited)
+        new(0, 127, 63.5f, false),  // LineInGain (0 dB)
+        new(0, 1, 0, true),         // LineInMono (off)
+        new(0, 127, 0, false),      // LineInReverbSend (OFF)
+        new(0, 127, 0, false),      // LineInShimmerSend (OFF)
+        new(0, 1, 1, true),         // LineInFx (through the master FX)
     ];
 
     public static ParamInfo Get(ParamId id) => Layer[(int)id];
     public static ParamInfo Get(GlobalParamId id) => Global[(int)id];
 
-    /// <summary>Highest WAVE value of a layer: 32 wavetables on synth layers, 8 sample slots on the NOISE layer.</summary>
-    public static int MaxWave(int layer) => layer == ParameterStore.NoiseLayerIndex ? 8 : 32;
+    /// <summary>NOISE layer WAVE value 9 = LN.IN: the line input instead of a sample slot (see <c>NoiseLayer</c>).</summary>
+    public const int LineInWave = 9;
+
+    /// <summary>Highest WAVE value of a layer: 32 wavetables on synth layers; on the NOISE layer 8 sample slots + 9 = LN.IN.</summary>
+    public static int MaxWave(int layer) => layer == ParameterStore.NoiseLayerIndex ? LineInWave : 32;
 
     public static float Clamp(ParamId id, float v)
     {

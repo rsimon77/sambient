@@ -56,5 +56,6 @@ public static partial class HelpTexts
             "Fuvola: fuvolaszerű, leheletes hang öt részhanggal, C4-re hangolva (a 60-as MIDI hang adja az eredeti magasságot).",
         ];
         for (int i = 0; i < 8; i++) Hu("noise." + (i + 1), $"NOISE {i + 1} · {noiseNames[i]}", noiseText[i] + " 8 másodperces, zökkenőmentesen ismétlődő sztereó minta.");
+        Hu("noise.9", "NOISE 9 · LN.IN", "Vonalbemenet (LINE IN): a réteg forrása a hangkártya / mikrofon bemenete a minták helyett. A billentyűzet, a HARMONIC és a hangmagasság-moduláció ilyenkor nem működik; a jel a réteg szűrőjén, burkolóján (ATTACK / RELEASE), szintjén és panján megy át.");
     }
 }

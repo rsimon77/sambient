@@ -62,7 +62,7 @@ public class EngineMixerTests
         var p = new ParameterStore();
         Assert.Equal(90f, p.Get(GlobalParamId.Bpm));
         Assert.Equal(1f, p.Get(GlobalParamId.SelectedLayer));
-        Assert.Equal(8f, p.Set(3, ParamId.Wave, 30));      // noise layer: slots 1..8 only
+        Assert.Equal(9f, p.Set(3, ParamId.Wave, 30));      // noise layer: slots 1..8, 9 = LN.IN
         Assert.Equal(30f, p.Set(0, ParamId.Wave, 30));
         Assert.Equal(250f, p.Set(GlobalParamId.Bpm, 999));
         Assert.Equal(40f, p.Set(GlobalParamId.Bpm, 1));

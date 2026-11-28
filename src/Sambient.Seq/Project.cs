@@ -17,6 +17,7 @@ public sealed class Project
     private readonly object _gate = new();
     private readonly PatternPalette?[] _slots = new PatternPalette?[SlotCount];   // null = pristine default (factory preset / INIT)
     private readonly ulong[] _fp = new ulong[SlotCount];                          // fingerprint of the non-null slots
+    private readonly UserSample?[] _userSamples = new UserSample?[Sambient.Dsp.Noise.NoiseBank.SlotCount + 1];   // index = slot 1..8; null = factory texture
     private readonly List<SongChain> _chains = new() { new SongChain() };
     private string _name = "Untitled";
     private ProjectSettings _settings = new();
@@ -42,8 +43,9 @@ public sealed class Project
     /// <summary>Format version of the file this project was loaded from (informational).</summary>
     public int LoadedFormatVersion { get; internal set; } = ProjectFile.Version;
     /// <summary>
-    /// Reserved for the future noise-sample library (user WAV samples). Raw JSON of the file's "samples" section, kept verbatim
-    /// across load/save so a newer file does not lose it; null/empty when the project has no samples. See <see cref="ProjectFile"/>.
+    /// Raw JSON of the parts of the file's "samples" section that this version does not understand (entries other than the user
+    /// samples "S1".."S8"), kept verbatim across load/save so a newer file does not lose them; null/empty when there are none.
+    /// The user samples themselves are in <see cref="GetUserSample"/>. See <see cref="ProjectFile"/>.
     /// </summary>
     public string? SamplesJson { get; set; }
 
@@ -178,6 +180,41 @@ public sealed class Project
     }
 
     private void Store(int i, PatternPalette? p, ulong fp) { _slots[i] = p; _fp[i] = fp; }
+
+    // ------------------------------------------------------------ user samples (NOISE slots)
+
+    /// <summary>The project's own sample of NOISE slot 1..8, or null when the slot uses its procedural factory texture.</summary>
+    public UserSample? GetUserSample(int slot)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Noise.NoiseBank.SlotCount) return null;
+        lock (_gate) return _userSamples[slot];
+    }
+
+    /// <summary>Slots (1..8) that carry a user sample.</summary>
+    public IReadOnlyList<int> UserSampleSlots
+    {
+        get { lock (_gate) return Enumerable.Range(1, Sambient.Dsp.Noise.NoiseBank.SlotCount).Where(i => _userSamples[i] != null).ToList(); }
+    }
+
+    /// <summary>Stores (or with null removes) the user sample of a slot. True (and dirty) when the slot's sample object changed.</summary>
+    public bool SetUserSample(int slot, UserSample? sample)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Noise.NoiseBank.SlotCount) return false;
+        lock (_gate)
+        {
+            if (ReferenceEquals(_userSamples[slot], sample)) return false;
+            _userSamples[slot] = sample;
+        }
+        MarkDirty();
+        return true;
+    }
+
+    /// <summary>Loader path: stores a sample without touching the dirty flag.</summary>
+    internal void LoadUserSample(int slot, UserSample sample)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Noise.NoiseBank.SlotCount) return;
+        lock (_gate) _userSamples[slot] = sample;
+    }
 
     // ------------------------------------------------------------ chains
 

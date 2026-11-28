@@ -22,6 +22,7 @@ public partial class MainViewModel
 {
     private readonly ProjectSession _session = null!;
     private readonly StartupResult _startup = null!;
+    private readonly SampleSync _sampleSync = null!;
     private bool _applyingProject;                // true while project data is pushed into the UI/sequencer (no write-back)
     private int _projectChanged;                  // set from any thread, consumed by the UI timer
     private ulong _editBaseline;
