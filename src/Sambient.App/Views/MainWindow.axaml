@@ -406,8 +406,10 @@
       </Border>
 
       <!-- ================================================================ 6. FX row -->
-      <Grid Grid.Row="5" ColumnDefinitions="Auto,6,*,6,Auto">
-        <Border Grid.Column="0" Classes="sec k80">
+      <StackPanel Grid.Row="5" Spacing="3">
+      <c:FxChainView x:Name="FxChainStrip" State="{Binding FxChain}" help:Help.Topic="chain.view" BlockClicked="OnFxBlockClicked" />
+      <Grid ColumnDefinitions="Auto,6,*,6,Auto">
+        <Border x:Name="FxReverbSection" Grid.Column="0" Classes="sec k80">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="REVERB" Classes="silk" VerticalAlignment="Center" Width="48" />
             <c:ChoiceStepper ItemsSource="{Binding ReverbTypes}" SelectedItem="{Binding SelectedReverb}" Width="150" VerticalAlignment="Center"
@@ -421,7 +423,7 @@
             <ContentControl Content="{Binding ReverbMixKnob}" />
           </StackPanel>
         </Border>
-        <Border Grid.Column="2" Classes="sec k80">
+        <Border x:Name="FxMasterSection" Grid.Column="2" Classes="sec k80">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="MASTER FX" Classes="silk" VerticalAlignment="Center" Width="78" />
             <ListBox Classes="seg" ItemsSource="{Binding FxTypes}" SelectedItem="{Binding SelectedFx}" VerticalAlignment="Center">
@@ -435,7 +437,7 @@
             <ContentControl Content="{Binding FxAmountKnob}" />
           </StackPanel>
         </Border>
-        <Border Grid.Column="4" Classes="sec k80">
+        <Border x:Name="FxPatternSection" Grid.Column="4" Classes="sec k80">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="PATTERN" Classes="silk" VerticalAlignment="Center" />
             <ContentControl Content="{Binding PatternLevelKnob}" />
@@ -446,6 +448,7 @@
           </StackPanel>
         </Border>
       </Grid>
+      </StackPanel>
 
       <!-- (row 6: zero-height spacer that takes the free height while the drawer is collapsed) -->
 

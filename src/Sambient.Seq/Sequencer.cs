@@ -150,11 +150,110 @@ public sealed class Sequencer : INoteListener
         if (source.Bpm > 0) tempo(source.Bpm);
     }
 
-    /// <summary>Play from step 1. With <see cref="RecordArmed"/> and a pre-count, the tracks start after the counted beats.</summary>
-    public void Play() => _core.Post(new SeqCommand { Type = _core.External ? CmdType.ExtArm : CmdType.Play, A = RecordArmed ? _preCount : 0 });
+    /// <summary>
+    /// Play from step 1 - or from the START POSITION when one was set by <see cref="SeekTo"/> while stopped. With <see cref="RecordArmed"/>
+    /// and a pre-count, the tracks start after the counted beats (the start position applies after the pre-count). With an external clock this only arms.
+    /// </summary>
+    public void Play() => _core.Post(new SeqCommand { Type = _core.External ? CmdType.ExtArm : CmdType.Play, A = RecordArmed ? _preCount : 0, D = _startQ });
 
-    /// <summary>Normal STOP: stops the sequence and releases every voice at once (short click-free release).</summary>
-    public void Stop() { FinishRecording(); _core.Post(new SeqCommand { Type = CmdType.Stop }); }
+    /// <summary>
+    /// Normal STOP: stops the sequence and releases every voice at once (short click-free release). The start position survives a STOP
+    /// (like a locate marker); pressing STOP again while already stopped, or <see cref="ClearStartPosition"/>, resets it to the beginning.
+    /// </summary>
+    public void Stop()
+    {
+        if (State == TransportState.Stopped) ClearStartPosition();
+        FinishRecording(); _core.Post(new SeqCommand { Type = CmdType.Stop });
+    }
+
+    // ---- seeking (draggable playhead)
+
+    private double _startQ;      // start position in quarter notes (0 = from the beginning); written by UI threads, read by Play
+
+    /// <summary>True when PLAY from stop would start somewhere else than at step 1.</summary>
+    public bool HasStartPosition => Volatile.Read(ref _startQ) > 0;
+
+    /// <summary>Forgets the start position: the next PLAY starts at the beginning again.</summary>
+    public void ClearStartPosition() => Volatile.Write(ref _startQ, 0);
+
+    /// <summary>The track that defines the pattern cycle: the one with the longest duration (steps x step length); ties go to the lowest index.</summary>
+    public int MasterTrack
+    {
+        get
+        {
+            int best = 0; double bd = -1;
+            for (int t = 0; t < SeqLimits.Tracks; t++)
+            {
+                double d = Length(t) * StepQuartersOf(t);
+                if (d > bd + 1e-9) { bd = d; best = t; }
+            }
+            return best;
+        }
+    }
+
+    private double StepQuartersOf(int track)
+        => SequencerCore.StepQuarters[Math.Clamp((int)MathF.Round(_p.GetBase(track, ParamId.StepNote)), 0, SequencerCore.StepQuarters.Length - 1)];
+
+    /// <summary>
+    /// Moves the transport so that <paramref name="track"/> (default: <see cref="MasterTrack"/>) is at the fractional step
+    /// <paramref name="stepPosition"/> (0 .. its length; wrapped into the length). Every other track is placed at the same musical
+    /// time by its own step length modulo its own length, so polymeter stays aligned. Returns false when the call does not apply
+    /// (an external clock owns the transport).
+    /// <list type="bullet">
+    /// <item>PLAYING: lock-free command to the audio thread, handled at the start of the next block (at most one block of latency). Sounding sequencer
+    /// notes get their normal release, notes whose tie spans the new position keep sounding for the rest of their length, the sequence continues
+    /// from there with sample-accurate step timing. Zero allocation on the audio side.</item>
+    /// <item>STOPPED: sets the START POSITION used by the next <see cref="Play"/> (see <see cref="Stop"/> / <see cref="ClearStartPosition"/>).</item>
+    /// </list>
+    /// </summary>
+    public bool SeekTo(double stepPosition, int? track = null)
+    {
+        if (_core.External) return false;
+        int t = track ?? MasterTrack;
+        CheckTrack(t);
+        int len = Length(t);
+        double pos = double.IsFinite(stepPosition) ? stepPosition : 0;
+        pos -= Math.Floor(pos / len) * len;
+        double q = pos * StepQuartersOf(t);
+        if (State == TransportState.Stopped) Volatile.Write(ref _startQ, q);
+        else _core.Post(new SeqCommand { Type = CmdType.Seek, D = q });
+        return true;
+    }
+
+    /// <summary>The position a seek / start would put <paramref name="track"/> at, in steps (0 .. length), or null when there is no start position.</summary>
+    public double? StartPositionSteps(int track)
+    {
+        CheckTrack(track);
+        double q = Volatile.Read(ref _startQ);
+        return q > 0 ? PositionOfQuarters(track, q) : null;
+    }
+
+    /// <summary>Where <paramref name="track"/> is right now in steps inside its pattern (0 .. length, fractional); null while stopped.</summary>
+    public double? PositionSteps(int track)
+    {
+        CheckTrack(track);
+        int cur = _core.CurrentStep(track);
+        if (State != TransportState.Playing || cur < 0) return null;
+        return cur + StepPhase(track);
+    }
+
+    /// <summary>Absolute musical position of the transport in quarter notes since play (from the master track); 0 while stopped.</summary>
+    public double PositionQuarters
+    {
+        get
+        {
+            if (State != TransportState.Playing) return 0;
+            int m = MasterTrack;
+            return Math.Max(0, _core.AbsPosition(m)) * StepQuartersOf(m);
+        }
+    }
+
+    private double PositionOfQuarters(int track, double q)
+    {
+        int len = Length(track);
+        double steps = q / StepQuartersOf(track);
+        return steps - Math.Floor(steps / len) * len;
+    }
 
     /// <summary>Stop with natural release: the sequence stops, sounding notes keep their release tails.</summary>
     public void StopNatural() { FinishRecording(); _core.Post(new SeqCommand { Type = CmdType.StopNatural }); }

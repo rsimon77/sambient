@@ -34,4 +34,9 @@
     <ProjectReference Include="..\..\src\Sambient.Control\Sambient.Control.csproj" />
   </ItemGroup>
 
+  <!-- Engine tests run serially: the zero-allocation assertions (GC.GetAllocatedBytesForCurrentThread) were intermittently
+       disturbed by one-off runtime allocations while other test classes ran in parallel. -->
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

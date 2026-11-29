@@ -82,7 +82,8 @@ public sealed class SpectrumModel
     /// <summary>Reads the newest window from the tap and updates the levels. Returns false (and decays) when no sample rate is known.</summary>
     public void Update(SpectrumTap tap, int sampleRate)
     {
-        tap.ReadLatest(_samples);
+        // false with enough samples written = the writer lapped the reader (torn copy): keep the previous frame
+        if (!tap.ReadLatest(_samples) && tap.Written >= _samples.Length) return;
         Update(_samples, sampleRate);
     }
 

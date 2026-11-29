@@ -262,11 +262,55 @@ public sealed class PianoRollControl : Avalonia.Controls.Control
         }
     }
 
+    private static readonly Pen StartPen = new(B("#7be495", 0.5), 1, DashStyle.Dash), ScrubPen = new(B("#fff0cf", 0.85), 1.25);
+
     private static void DrawPlayhead(DrawingContext ctx, PianoRollEditor ed, RollViewport vp, double height)
     {
-        if (ed.Playhead < 0) return;
+        if (ed.ScrubPreview is { } sp)
+        {
+            double sx = vp.StepToX(sp);
+            if (sx >= 0 && sx <= vp.GridW) ctx.DrawLine(ScrubPen, new Point(sx, 0), new Point(sx, height));
+        }
+        if (ed.Playhead < 0)
+        {
+            if (ed.StartMarker > 0)
+            {
+                double mx = vp.StepToX(ed.StartMarker);
+                if (mx >= 0 && mx <= vp.GridW) ctx.DrawLine(StartPen, new Point(mx, 0), new Point(mx, height));
+            }
+            return;
+        }
         double x = vp.StepToX(ed.Playhead);
         if (x >= 0 && x <= vp.GridW) ctx.DrawLine(PlayPen, new Point(x, 0), new Point(x, height));
+    }
+
+    /// <summary>The playhead handle: a downward triangle in the scrub strip of the ruler (filled while playing, hollow = start position while stopped, bright while dragged).</summary>
+    private void DrawPlayheadHandle(DrawingContext ctx, PianoRollEditor ed, RollViewport vp, Rect ruler)
+    {
+        double top = PianoRollEditor.ScrubTop + 0.5, tip = ruler.Height - 1;
+        void Tri(double step, IBrush? fill, Pen? pen)
+        {
+            double x = vp.StepToX(step);
+            if (x < -6 || x > vp.GridW + 6) return;
+            var geo = new StreamGeometry();
+            using (var g = geo.Open())
+            {
+                g.BeginFigure(new Point(x - 5, top), true);
+                g.LineTo(new Point(x + 5, top)); g.LineTo(new Point(x, tip));
+                g.EndFigure(true);
+            }
+            ctx.DrawGeometry(fill, pen, geo);
+        }
+        if (ed.ScrubPreview is { } sp)
+        {
+            Tri(sp, B("#fff0cf"), null);
+            double lx = vp.StepToX(sp);
+            string label = sp == Math.Round(sp) ? ((int)sp + 1).ToString(CultureInfo.InvariantCulture) : (sp + 1).ToString("0.00", CultureInfo.InvariantCulture);
+            var ft = Txt(label, 9, B("#fff0cf"), 12);
+            ctx.DrawText(ft, new Point(lx + 8 + ft.Width > vp.GridW ? lx - 8 - ft.Width : lx + 8, PianoRollEditor.ScrubTop - 1));
+        }
+        if (ed.Playhead >= 0) Tri(ed.Playhead, Green, null);
+        else Tri(Math.Max(0, ed.StartMarker), null, new Pen(B("#7be495", ed.StartMarker > 0 ? 1 : 0.45), 1.25));
     }
 
     private static void DrawScrollIndicators(DrawingContext ctx, RollViewport vp, Rect grid)
@@ -332,6 +376,7 @@ public sealed class PianoRollControl : Avalonia.Controls.Control
             double px = vp.StepToX(ed.Playhead);
             if (px >= 0 && px <= vp.GridW) ctx.DrawLine(PlayPen, new Point(px, 0), new Point(px, ruler.Height));
         }
+        DrawPlayheadHandle(ctx, ed, vp, ruler);
     }
 
     private void DrawKeys(DrawingContext ctx, PianoRollEditor ed, RollViewport vp, Rect keys)

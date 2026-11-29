@@ -20,6 +20,8 @@ public interface IRollHost
     void Audition(int note, bool on);
     /// <summary>A short note (moved / nudged notes).</summary>
     void AuditionTap(int note);
+    /// <summary>Moves the playhead of the edited track to a (fractional) step: while playing the transport jumps, while stopped it sets the start position of the next PLAY.</summary>
+    void SeekTo(double step) { }
     /// <summary>Called after every model change made through the editor (marks the project dirty, refreshes the step views).</summary>
     void Committed();
 }

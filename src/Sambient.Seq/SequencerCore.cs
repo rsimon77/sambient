@@ -4,7 +4,7 @@ namespace Sambient.Seq;
 
 public enum TransportState { Stopped = 0, PreCount = 1, Playing = 2 }
 
-public enum SeqTapKind { NoteOn, NoteOff, Step, CycleBoundary, PaletteSwitch, FadeOutStart, FadeOutEnd, Started, Stopped, Beat }
+public enum SeqTapKind { NoteOn, NoteOff, Step, CycleBoundary, PaletteSwitch, FadeOutStart, FadeOutEnd, Started, Stopped, Beat, Seek }
 
 /// <summary>Diagnostic / test event, delivered on the audio thread (keep the handler allocation-free).</summary>
 public readonly record struct SeqTapEvent(long Sample, SeqTapKind Kind, int Track, int Step, int Note, int Velocity);
@@ -277,7 +277,8 @@ internal sealed class SequencerCore : IEngineSequencer
     {
         switch (c.Type)
         {
-            case CmdType.Play: StartTransport(c.A); break;
+            case CmdType.Play: _startQ = c.D > 0 ? c.D : 0; StartTransport(c.A); break;
+            case CmdType.Seek: SeekLive(c.D); break;
             case CmdType.Stop: _extArmed = _extPending = false; StopTransport(kill: true); break;
             case CmdType.StopNatural: _extArmed = _extPending = false; StopTransport(kill: false); break;
             case CmdType.Load:
@@ -319,6 +320,8 @@ internal sealed class SequencerCore : IEngineSequencer
     }
 
     private double _extSeek;
+    /// <summary>Quarter notes the next <see cref="StartTracks"/> should seek to (a start position set while stopped; 0 = none).</summary>
+    private double _startQ;
 
     /// <summary>One external clock tick (index = ticks since the external Start / song position, 24 per beat).</summary>
     private void OnExtTick(int index)
@@ -372,15 +375,92 @@ internal sealed class SequencerCore : IEngineSequencer
             int sn = Math.Clamp((int)MathF.Round(_p.Get(t, ParamId.StepNote)), 0, StepQuarters.Length - 1);
             double steps = q / StepQuarters[sn];
             double next = Math.Ceiling(steps - Eps);
+            int len = Len(t);
             _toNext[t] = (next - steps) * StepQuarters[sn] * beat;
-            _played[t] = (int)(((long)next) % Len(t));
+            _curLen[t] = StepQuarters[sn] * beat;                       // so the published position includes the phase
+            int r = (int)(((long)next) % len);
+            _played[t] = r == 0 && next > 0 ? len : r;                  // r == 0: the track wraps at the next boundary (the master then counts its cycle)
             _absSteps[t] = (long)next;
+            _curStep[t] = next - steps > Eps ? (int)((((long)next) - 1) % len) : -1;   // mid-step: the step in progress
         }
         int bars = _active!.Pattern.PatternBars;
         if (bars > 0) { double cyc = bars * 4.0; _barToNext = (cyc - q % cyc) * beat; }
         double inBeat = q - Math.Floor(q);
         _beatToNext = inBeat <= Eps ? 0 : (1 - inBeat) * beat;
         _beatIdx = (int)Math.Ceiling(q - Eps);
+    }
+
+    /// <summary>
+    /// SEEK while playing (a command from <see cref="Sequencer.SeekTo"/>): sounding sequencer notes are released with their normal
+    /// release, every track is placed at the same musical time <paramref name="q"/> (quarter notes since play; each track by its
+    /// own step length modulo its length = polymeter-correct) and notes whose tie spans the new position continue sounding.
+    /// While stopped the command is ignored (the start position lives in the <see cref="Sequencer"/>); during a pre-count it becomes the start position.
+    /// </summary>
+    private void SeekLive(double q)
+    {
+        if (_active == null) return;
+        if (_state == TransportState.PreCount) { _startQ = Math.Max(0, q); return; }
+        if (_state != TransportState.Playing || _ext) return;
+        q = Math.Max(0, q);
+        for (int t = 0; t < Tracks; t++) { ReleasePending(t); _p.ClearOverrides(t); _hasOvr[t] = false; }
+        SeekQuarters(q);
+        ResumeHeld(q);
+        Emit(SeqTapKind.Seek, -1, -1, 0, 0);
+    }
+
+    /// <summary>
+    /// After a seek to <paramref name="q"/> quarter notes: starts the notes whose tie covers the target step (they keep sounding for the
+    /// rest of their length) and, when the target is inside a step, applies that step's p-locks. Probability is ignored (a seek is deterministic).
+    /// </summary>
+    private void ResumeHeld(double q)
+    {
+        var pat = _active!.Pattern;
+        double beat = 60.0 / Math.Max(1f, _p.Get(GlobalParamId.Bpm)) * _fs;
+        for (int t = 0; t < Tracks; t++)
+        {
+            int sn = Math.Clamp((int)MathF.Round(_p.Get(t, ParamId.StepNote)), 0, StepQuarters.Length - 1);
+            int len = Len(t);
+            double steps = q / StepQuarters[sn];
+            double pos = steps - Math.Floor(steps / len) * len;           // position inside the track 0..len
+            if (pos >= len - Eps) pos = 0;
+            int s0 = Math.Min(len - 1, (int)Math.Floor(pos + Eps));
+            bool onStep = Math.Abs(pos - Math.Round(pos)) < Eps;          // exactly on a boundary: that step fires by itself
+            int last = onStep ? s0 - 1 : s0;
+            double stepSamples = StepQuarters[sn] * beat;
+            if (!onStep)
+            {
+                int f0 = t * MaxSteps + s0;
+                int lc = pat.LockCount[f0];
+                if (lc > 0)
+                {
+                    int ls = pat.LockStart[f0];
+                    for (int i = 0; i < lc; i++) _p.SetOverride(t, pat.Locks[ls + i].Id, pat.Locks[ls + i].Value);
+                    _hasOvr[t] = true;
+                }
+            }
+            var pn = _pendNote[t]; var pl = _pendLeft[t];
+            for (int j = 0; j <= last; j++)
+            {
+                int f = t * MaxSteps + j;
+                int nc = pat.NoteCount[f], ns = pat.NoteStart[f];
+                for (int i = 0; i < nc; i++)
+                {
+                    var n = pat.Notes[ns + i];
+                    double leftSteps = j + n.Tie - 1 + DefaultGate - pos;
+                    if (leftSteps <= 0) continue;
+                    int note = n.Note + _transpose;
+                    if ((uint)note > 127) continue;
+                    for (int k = 0; k < _pendCount[t]; k++)
+                        if (pn[k] == note) { int lst = --_pendCount[t]; pn[k] = pn[lst]; pl[k] = pl[lst]; break; }
+                    if (_pendCount[t] >= PendCap) continue;
+                    Emit(SeqTapKind.NoteOn, t, s0, note, n.Velocity);
+                    _host.SeqNoteOn(t, note, n.Velocity); _sink?.NoteOn(t, note, n.Velocity);
+                    int c = _pendCount[t]++;
+                    pn[c] = (byte)note;
+                    pl[c] = Math.Max(1.0, leftSteps * stepSamples);
+                }
+            }
+        }
     }
 
     private void StartTransport(int preBeats)
@@ -408,6 +488,7 @@ internal sealed class SequencerCore : IEngineSequencer
         ChooseMaster();
         int bars = _active!.Pattern.PatternBars;
         _barToNext = bars > 0 ? BarSamples(bars) : double.MaxValue;
+        if (_startQ > 0) { double q = _startQ; _startQ = 0; SeekQuarters(q); ResumeHeld(q); }
     }
 
     private void StopTransport(bool kill)
@@ -418,6 +499,7 @@ internal sealed class SequencerCore : IEngineSequencer
             _p.ClearOverrides(t); _hasOvr[t] = false;
         }
         bool was = _state != TransportState.Stopped;
+        _startQ = 0;
         _state = TransportState.Stopped;
         _preDone = _preTotal = 0;
         _cycleCount = 0;
