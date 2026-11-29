@@ -56,6 +56,7 @@ public partial class MainViewModel
         MarkSettingsDirty();
         OnPropertyChanged(nameof(StepsViewVisible));
         if (value && _lastTrack != null) Roll.SetTrack(_lastTrack);
+        SyncDrawerToRollView(value);
     }
 
     partial void OnRollToolChanged(RollTool value)

@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sambient.App.ViewModels"
+             xmlns:help="using:Sambient.App.Tips"
+             xmlns:c="using:Sambient.App.Controls"
+             x:Class="Sambient.App.Views.RollPanel"
+             x:DataType="vm:MainViewModel">
+  <!-- PIANO ROLL drawer tab: tool bar, the roll (fills the drawer) and the info line -->
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+    <WrapPanel>
+      <TextBlock Text="TOOL" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
+      <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+        <Button Classes="seg" Classes.on="{Binding IsRollDraw}" Content="DRAW" Command="{Binding SetRollToolCommand}" CommandParameter="Draw"
+                help:Help.Topic="roll.tool.draw" />
+        <Button Classes="seg" Classes.on="{Binding IsRollSelect}" Content="SELECT" Command="{Binding SetRollToolCommand}" CommandParameter="Select"
+                help:Help.Topic="roll.tool.select" />
+        <Button Classes="seg" Classes.on="{Binding IsRollErase}" Content="ERASE" Command="{Binding SetRollToolCommand}" CommandParameter="Erase"
+                help:Help.Topic="roll.tool.erase" />
+      </StackPanel>
+      <ToggleButton Classes="led blue small" Content="FOLD" IsChecked="{Binding RollFold}" Margin="0,0,6,0" help:Help.Topic="roll.fold" />
+      <ToggleButton Classes="led blue small" Content="SCALE" IsChecked="{Binding RollScale}" IsEnabled="{Binding RollScaleAvailable}" Margin="0,0,12,0"
+                    help:Help.Topic="roll.scale" />
+      <Button Classes="small" Content="UNDO" Command="{Binding RollUndoCommand}" Margin="0,0,4,0" help:Help.Topic="roll.undo" />
+      <Button Classes="small" Content="REDO" Command="{Binding RollRedoCommand}" Margin="0,0,12,0" help:Help.Topic="roll.redo" />
+      <TextBlock Text="PROB" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
+      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Button Classes="seg" Content="25" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="25" help:Help.Topic="roll.prob" />
+        <Button Classes="seg" Content="50" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="50" help:Help.Topic="roll.prob" />
+        <Button Classes="seg" Content="75" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="75" help:Help.Topic="roll.prob" />
+        <Button Classes="seg" Content="90" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="90" help:Help.Topic="roll.prob" />
+        <Button Classes="seg" Content="100" MinWidth="34" Command="{Binding SetRollProbabilityCommand}" CommandParameter="100" help:Help.Topic="roll.prob" />
+      </StackPanel>
+    </WrapPanel>
+    <Border Grid.Row="1" CornerRadius="4" ClipToBounds="True" BorderBrush="#2b303a" BorderThickness="1" MinHeight="110">
+      <c:PianoRollControl x:Name="RollView" Editor="{Binding Roll}" help:Help.Topic="roll.view" />
+    </Border>
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*">
+      <TextBlock Text="{Binding RollInfoText}" FontSize="11" Foreground="#ffd9a0" VerticalAlignment="Center" MinWidth="220" help:Help.Topic="roll.info" />
+      <TextBlock Grid.Column="1" Text="{Binding RollStatusText}" FontSize="11" Foreground="#ffb454" VerticalAlignment="Center" Margin="0,0,14,0" />
+      <TextBlock Grid.Column="2" Classes="caption" FontSize="9" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                 Text="Click = add note (drag = length) · drag = move · right edge = resize · right-click / sweep = erase · Shift+click = add to selection · Cmd/Ctrl+drag = marquee · Cmd+A / C / V / Z · arrows nudge (Shift = octave) · Cmd+wheel = zoom time · Alt+wheel = zoom pitch · click the ruler to select a step, drag END to change the length" />
+    </Grid>
+  </Grid>
+</UserControl>

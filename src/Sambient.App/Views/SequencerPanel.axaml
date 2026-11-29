@@ -2,106 +2,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Sambient.App.ViewModels"
              xmlns:help="using:Sambient.App.Tips"
-             xmlns:c="using:Sambient.App.Controls"
              x:Class="Sambient.App.Views.SequencerPanel"
              x:DataType="vm:MainViewModel">
-  <StackPanel Spacing="10">
-    <!-- modes + page selector -->
-    <Grid ColumnDefinitions="*,Auto">
-      <WrapPanel VerticalAlignment="Center">
-        <TextBlock Text="{Binding LayerTitle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0" />
-        <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,14,0" VerticalAlignment="Center">
-          <Button Classes="seg" Classes.on="{Binding StepsViewVisible}" Content="STEPS" Command="{Binding ShowStepsViewCommand}"
-                  help:Help.Topic="seq.view.steps" />
-          <Button Classes="seg" Classes.on="{Binding PianoRollView}" Content="PIANO ROLL" Command="{Binding ShowPianoRollViewCommand}"
-                  help:Help.Topic="seq.view.roll" />
-        </StackPanel>
-        <ToggleButton Classes="small amber" Content="AUTO-STEP" IsChecked="{Binding AutoStep}" Margin="0,0,6,0"
-                      help:Help.Topic="seq.autostep" />
-        <ToggleButton Classes="small amber" Content="TIE" IsChecked="{Binding TieMode}" Margin="0,0,6,0"
-                      help:Help.Topic="seq.tie" />
-        <ToggleButton Classes="small blue" Content="FOLLOW" IsChecked="{Binding FollowPlayhead}" Margin="0,0,10,0"
-                      help:Help.Topic="seq.follow" />
-        <TextBlock Text="{Binding TieHint}" Classes="caption" Foreground="#ffb454" VerticalAlignment="Center" />
-      </WrapPanel>
-      <ItemsControl Grid.Column="1" ItemsSource="{Binding Pages}" IsVisible="{Binding StepsViewVisible}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:SelectorItemViewModel">
-            <Button Classes="seg" Classes.on="{Binding IsSelected}" Content="{Binding Text}" Command="{Binding SelectCommand}"
-                    IsEnabled="{Binding IsEnabled}" help:Help.Topic="{Binding HelpId}" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </Grid>
-
-    <!-- the 16 step buttons of the page -->
-    <ItemsControl x:Name="StepGridView" ItemsSource="{Binding StepCells}" IsVisible="{Binding StepsViewVisible}">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate><UniformGrid Columns="16" /></ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="vm:StepCellViewModel">
-          <Border Classes="step" help:Help.Topic="seq.step" Classes.on="{Binding HasNotes}" Classes.play="{Binding IsPlayhead}" Classes.sel="{Binding IsSelected}"
-                  Classes.off="{Binding !InLength}">
-            <Grid RowDefinitions="Auto,*,Auto" Margin="4,2">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding Label}" FontSize="10" Foreground="#c4c9d6" />
-                <TextBlock Grid.Column="1" Text="{Binding NoteCountText}" FontSize="10" FontWeight="Bold" />
-              </Grid>
-              <Grid Grid.Row="1" ColumnDefinitions="Auto,*" VerticalAlignment="Bottom">
-                <Ellipse Width="7" Height="7" Fill="#ffb454" IsVisible="{Binding HasLocks}" VerticalAlignment="Center" help:Help.Topic="seq.step.lockdot" />
-                <TextBlock Grid.Column="1" Text="{Binding ProbabilityText}" FontSize="10" Foreground="#ffd9a0" HorizontalAlignment="Right" />
-              </Grid>
-              <Grid Grid.Row="2" ColumnDefinitions="*,*" Height="5" Margin="-4,2,-4,0">
-                <Border Grid.Column="0" Background="#7be495" IsVisible="{Binding TieLeft}" />
-                <Border Grid.Column="1" Background="#7be495" IsVisible="{Binding TieRight}" />
-              </Grid>
-            </Grid>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-
-    <!-- piano roll -->
-    <StackPanel Spacing="6" IsVisible="{Binding PianoRollView}">
-      <WrapPanel>
-        <TextBlock Text="TOOL" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-          <Button Classes="seg" Classes.on="{Binding IsRollDraw}" Content="DRAW" Command="{Binding SetRollToolCommand}" CommandParameter="Draw"
-                  help:Help.Topic="roll.tool.draw" />
-          <Button Classes="seg" Classes.on="{Binding IsRollSelect}" Content="SELECT" Command="{Binding SetRollToolCommand}" CommandParameter="Select"
-                  help:Help.Topic="roll.tool.select" />
-          <Button Classes="seg" Classes.on="{Binding IsRollErase}" Content="ERASE" Command="{Binding SetRollToolCommand}" CommandParameter="Erase"
-                  help:Help.Topic="roll.tool.erase" />
-        </StackPanel>
-        <ToggleButton Classes="small blue" Content="FOLD" IsChecked="{Binding RollFold}" Margin="0,0,6,0"
-                      help:Help.Topic="roll.fold" />
-        <ToggleButton Classes="small blue" Content="SCALE" IsChecked="{Binding RollScale}" IsEnabled="{Binding RollScaleAvailable}" Margin="0,0,12,0"
-                      help:Help.Topic="roll.scale" />
-        <Button Classes="small" Content="UNDO" Command="{Binding RollUndoCommand}" Margin="0,0,4,0" help:Help.Topic="roll.undo" />
-        <Button Classes="small" Content="REDO" Command="{Binding RollRedoCommand}" Margin="0,0,12,0" help:Help.Topic="roll.redo" />
-        <TextBlock Text="PROB" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Classes="seg" Content="25" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="25" help:Help.Topic="roll.prob" />
-          <Button Classes="seg" Content="50" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="50" help:Help.Topic="roll.prob" />
-          <Button Classes="seg" Content="75" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="75" help:Help.Topic="roll.prob" />
-          <Button Classes="seg" Content="90" MinWidth="30" Command="{Binding SetRollProbabilityCommand}" CommandParameter="90" help:Help.Topic="roll.prob" />
-          <Button Classes="seg" Content="100" MinWidth="34" Command="{Binding SetRollProbabilityCommand}" CommandParameter="100" help:Help.Topic="roll.prob" />
-        </StackPanel>
-      </WrapPanel>
-      <Border CornerRadius="6" ClipToBounds="True" BorderBrush="#2b303a" BorderThickness="1">
-        <c:PianoRollControl x:Name="RollView" Editor="{Binding Roll}" Height="430" help:Help.Topic="roll.view" />
-      </Border>
-      <Grid ColumnDefinitions="Auto,*">
-        <TextBlock Text="{Binding RollInfoText}" FontSize="12" Foreground="#ffd9a0" VerticalAlignment="Center" MinWidth="220" help:Help.Topic="roll.info" />
-        <TextBlock Grid.Column="1" Text="{Binding RollStatusText}" FontSize="12" Foreground="#ffb454" VerticalAlignment="Center" />
-      </Grid>
-      <TextBlock Classes="caption" FontSize="10" TextWrapping="Wrap"
-                 Text="Click = add note (drag = length) · drag = move · right edge = resize · right-click / sweep = erase · Shift+click = add to selection · Cmd/Ctrl+drag = marquee · Cmd+A / C / V / Z · arrows nudge (Shift = octave) · Cmd+wheel = zoom time · Alt+wheel = zoom pitch · click the ruler to select a step, drag END to change the length" />
-    </StackPanel>
+  <!-- STEPS drawer tab: step input modes, the selected step's notes and locks, track tools -->
+  <StackPanel Spacing="8">
+    <WrapPanel VerticalAlignment="Center">
+      <TextBlock Text="{Binding LayerTitle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,6" />
+      <ToggleButton Classes="led amber small" Content="AUTO-STEP" IsChecked="{Binding AutoStep}" Margin="0,0,6,6" help:Help.Topic="seq.autostep" />
+      <ToggleButton Classes="led amber small" Content="TIE" IsChecked="{Binding TieMode}" Margin="0,0,6,6" help:Help.Topic="seq.tie" />
+      <ToggleButton Classes="led blue small" Content="FOLLOW" IsChecked="{Binding FollowPlayhead}" Margin="0,0,10,6" help:Help.Topic="seq.follow" />
+      <TextBlock Text="{Binding TieHint}" Classes="caption" Foreground="#ffb454" VerticalAlignment="Center" Margin="0,0,0,6" />
+    </WrapPanel>
 
     <!-- selected step details -->
     <Border Classes="sub">
@@ -109,7 +20,7 @@
         <StackPanel Spacing="2" MinWidth="90" help:Help.Topic="step.details">
           <TextBlock Text="{Binding SelectedStepTitle}" FontWeight="Bold" />
           <TextBlock Text="{Binding SelectedStepProb}" Classes="caption" />
-          <TextBlock Text="right-click a step for the menu" Classes="caption" FontSize="10" />
+          <TextBlock Text="right-click a step for the menu" Classes="caption" FontSize="9" />
         </StackPanel>
         <StackPanel Grid.Column="1" Spacing="4">
           <TextBlock Text="NOTES" Classes="caption" />
@@ -146,40 +57,27 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Classes="caption" FontSize="10" TextWrapping="Wrap"
+          <TextBlock Classes="caption" FontSize="9" TextWrapping="Wrap"
                      Text="Hold a step and turn a knob to lock that value on the step. PRM REC records knob moves while playing." />
         </StackPanel>
       </Grid>
     </Border>
 
-    <!-- track controls -->
+    <!-- track tools (LENGTH / NOTE / RND STEP live in the step strip) -->
     <WrapPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,6">
-        <TextBlock Text="LENGTH" Classes="caption" VerticalAlignment="Center" />
-        <NumericUpDown Value="{Binding SeqLengthValue}" Minimum="1" Maximum="64" Increment="1" FormatString="0" Width="100" help:Help.Topic="seq.length" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,6">
-        <TextBlock Text="NOTE" Classes="caption" VerticalAlignment="Center" />
-        <ComboBox ItemsSource="{Binding StepNoteChoice.Options}" SelectedItem="{Binding StepNoteChoice.Selected}" MinWidth="86" MaxDropDownHeight="380" help:Help.Topic="seq.note" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,6">
-        <TextBlock Text="RND STEP" Classes="caption" VerticalAlignment="Center" />
-        <ComboBox ItemsSource="{Binding RndStepChoice.Options}" SelectedItem="{Binding RndStepChoice.Selected}" MinWidth="76" help:Help.Topic="seq.rndstep" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,6">
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,4">
         <TextBlock Text="DUPLICATE" Classes="caption" VerticalAlignment="Center" Margin="0,0,2,0" />
         <Button Classes="small" Content="&#x00D7;2" Command="{Binding DuplicateCommand}" CommandParameter="2" help:Help.Topic="seq.dup2" />
         <Button Classes="small" Content="&#x00D7;4" Command="{Binding DuplicateCommand}" CommandParameter="4" help:Help.Topic="seq.dup4" />
       </StackPanel>
-      <Button Classes="small" Content="CLEAR NOTES" Command="{Binding ClearNotesCommand}" Margin="0,0,6,6" help:Help.Topic="seq.clearnotes" />
-      <Button Classes="small" Content="CLEAR LOCKS" Command="{Binding ClearAllLocksCommand}" Margin="0,0,14,6" help:Help.Topic="seq.clearlocks" />
-      <ToggleButton Classes="small blue" Content="RND SEQ" IsChecked="{Binding RndSeqOn}" Margin="0,0,14,6" help:Help.Topic="seq.rndseq" />
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,6">
+      <Button Classes="small" Content="CLEAR NOTES" Command="{Binding ClearNotesCommand}" Margin="0,0,6,4" help:Help.Topic="seq.clearnotes" />
+      <Button Classes="small" Content="CLEAR LOCKS" Command="{Binding ClearAllLocksCommand}" Margin="0,0,14,4" help:Help.Topic="seq.clearlocks" />
+      <ToggleButton Classes="led blue small" Content="RND SEQ" IsChecked="{Binding RndSeqOn}" Margin="0,0,14,4" help:Help.Topic="seq.rndseq" />
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,4">
         <TextBlock Text="TRANSPOSE" Classes="caption" VerticalAlignment="Center" />
         <NumericUpDown Value="{Binding TransposeValue}" Minimum="-12" Maximum="12" Increment="1" FormatString="+0;-0;0" Width="100" help:Help.Topic="seq.transpose" />
       </StackPanel>
-      <ToggleButton Classes="small blue" Content="MUTE: SEQ" IsChecked="{Binding MuteSeq}" Margin="0,0,0,6"
-                    help:Help.Topic="seq.muteseq" />
+      <ToggleButton Classes="led blue small" Content="MUTE: SEQ" IsChecked="{Binding MuteSeq}" Margin="0,0,0,4" help:Help.Topic="seq.muteseq" />
     </WrapPanel>
   </StackPanel>
 </UserControl>

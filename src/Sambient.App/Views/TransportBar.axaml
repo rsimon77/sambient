@@ -4,52 +4,37 @@
              xmlns:help="using:Sambient.App.Tips"
              x:Class="Sambient.App.Views.TransportBar"
              x:DataType="vm:MainViewModel">
-  <Border Classes="panel" Padding="10,8">
-    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
-      <!-- PLAY / STOP -->
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" Margin="0,0,14,0" VerticalAlignment="Center">
-        <Button x:Name="PlayButton" Classes="small" Classes.playing="{Binding IsPlaying}" Content="&#x25B6; PLAY" Command="{Binding PlayCommand}"
-                help:Help.Topic="transport.play" />
-        <Button x:Name="StopButton" Classes="small" Content="&#x25A0; STOP" MinWidth="84"
-                help:Help.Topic="transport.stop" />
-        <ToggleButton Classes="small blue" Content="NAT" IsChecked="{Binding NaturalStop}" help:Help.Topic="transport.nat" />
+  <!-- transport LED buttons (two rows), BPM, cycle / record mode readout and the help button -->
+  <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+    <Grid Grid.Column="0" RowDefinitions="Auto,Auto" RowSpacing="4">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="PlayButton" Classes="led small" Classes.playing="{Binding IsPlaying}" Content="PLAY" Command="{Binding PlayCommand}"
+                MinWidth="62" help:Help.Topic="transport.play" />
+        <Button x:Name="StopButton" Classes="led small" Content="STOP" MinWidth="62" help:Help.Topic="transport.stop" />
+        <ToggleButton x:Name="RecButton" Classes="led rec small" Content="REC" IsChecked="{Binding RecArmed}" MinWidth="58" help:Help.Topic="transport.rec" />
+        <ToggleButton Classes="led amber small" Content="OVR" IsChecked="{Binding OverwriteOn}" MinWidth="58" help:Help.Topic="transport.ovr" />
+        <ToggleButton x:Name="PrmRecButton" Classes="led amber small" Content="PRM REC" IsChecked="{Binding PrmRecOn}" MinWidth="84" help:Help.Topic="transport.prmrec" />
       </StackPanel>
-      <!-- REC / OVERWRITE / PRM REC / METRO -->
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,0,14,0" VerticalAlignment="Center">
-        <ToggleButton x:Name="RecButton" Classes="small rec" Content="&#x25CF; REC" IsChecked="{Binding RecArmed}"
-                      help:Help.Topic="transport.rec" />
-        <ToggleButton Classes="small amber" Content="OVR" IsChecked="{Binding OverwriteOn}" help:Help.Topic="transport.ovr" />
-        <ToggleButton x:Name="PrmRecButton" Classes="small amber" Content="PRM REC" IsChecked="{Binding PrmRecOn}"
-                      help:Help.Topic="transport.prmrec" />
-        <ToggleButton x:Name="MetroButton" Classes="small blue" Content="METRO" IsChecked="{Binding MetroOn}"
-                      help:Help.Topic="transport.metro" />
-      </StackPanel>
-      <!-- BPM -->
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="0,0,14,0" VerticalAlignment="Center">
-        <TextBlock Text="BPM" Classes="caption" VerticalAlignment="Center" />
-        <NumericUpDown Value="{Binding Bpm}" Minimum="40" Maximum="250" Increment="1" FormatString="0" Width="110" help:Help.Topic="transport.bpm" />
-        <ToggleButton Classes="small blue" Content="{Binding BpmModeText}" IsChecked="{Binding BpmGlobal}"
-                      help:Help.Topic="transport.bpmmode" />
-      </StackPanel>
-      <!-- palette display -->
-      <Border Grid.Column="3" help:Help.Topic="transport.palette" Background="#12141a" CornerRadius="6" Padding="12,5" MinWidth="230" VerticalAlignment="Center" Margin="0,0,10,0">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBlock Text="{Binding PaletteText}" FontFamily="Menlo, Consolas, monospace" FontWeight="Bold" FontSize="15" Foreground="#7be495" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding QueuedText}" FontFamily="Menlo, Consolas, monospace" FontSize="13" Foreground="#ffb454" VerticalAlignment="Center"
-                     Opacity="{Binding QueuedBlinkOn, Converter={x:Static vm:BlinkConverter.Instance}}" help:Help.Topic="transport.queued" />
-        </StackPanel>
-      </Border>
-      <TextBlock Grid.Column="4" Text="{Binding CycleText}" Classes="caption" VerticalAlignment="Center" help:Help.Topic="transport.cycle" />
-      <TextBlock Grid.Column="5" Text="{Binding RecModeText}" Foreground="#ff6b6b" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0" help:Help.Topic="transport.recmode" />
-      <Button x:Name="HelpButton" Grid.Column="6" Classes="small" Content="?" VerticalAlignment="Center" help:Help.Topic="transport.help" />
-      <!-- SONG mode: plays the project's song chain -->
-      <StackPanel Grid.Row="1" Grid.ColumnSpan="7" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,8,0,0">
-        <TextBlock Text="SONG" Classes="caption" VerticalAlignment="Center" />
-        <Button Classes="small" Classes.playing="{Binding ChainRunning}" Content="{Binding PlayChainText}" Command="{Binding PlayOrStopSongCommand}"
-                help:Help.Topic="song.play" />
-        <TextBlock Text="{Binding SongPositionText}" FontFamily="Menlo, Consolas, monospace" FontSize="12" Foreground="#7be495" VerticalAlignment="Center"
-                   help:Help.Topic="song.pos" />
+      <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+        <ToggleButton Classes="led blue small" Content="NAT" IsChecked="{Binding NaturalStop}" MinWidth="62" help:Help.Topic="transport.nat" />
+        <ToggleButton x:Name="MetroButton" Classes="led blue small" Content="METRO" IsChecked="{Binding MetroOn}" MinWidth="62" help:Help.Topic="transport.metro" />
+        <Button Classes="led small" Classes.playing="{Binding ChainRunning}" Content="{Binding PlayChainText}" Command="{Binding PlayOrStopSongCommand}"
+                MinWidth="110" help:Help.Topic="song.play" />
+        <TextBlock Text="{Binding SongPositionText}" Classes="caption mono" Foreground="#7be495" VerticalAlignment="Center" help:Help.Topic="song.pos" />
       </StackPanel>
     </Grid>
-  </Border>
+    <!-- BPM -->
+    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" Spacing="5">
+        <TextBlock Text="BPM" Classes="caption" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding Bpm}" Minimum="40" Maximum="250" Increment="1" FormatString="0" Width="100" help:Help.Topic="transport.bpm" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ToggleButton Classes="led blue small" Content="{Binding BpmModeText}" IsChecked="{Binding BpmGlobal}" MinWidth="62" help:Help.Topic="transport.bpmmode" />
+        <TextBlock Text="{Binding CycleText}" Classes="caption" VerticalAlignment="Center" help:Help.Topic="transport.cycle" />
+        <TextBlock Text="{Binding RecModeText}" Foreground="#ff6b6b" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" help:Help.Topic="transport.recmode" />
+      </StackPanel>
+    </StackPanel>
+    <Button x:Name="HelpButton" Grid.Column="2" Classes="small" Content="?" VerticalAlignment="Top" help:Help.Topic="transport.help" />
+  </Grid>
 </UserControl>

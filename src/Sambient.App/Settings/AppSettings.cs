@@ -60,6 +60,11 @@ public sealed class AppSettings
     public bool ResetReverbOnChange { get; set; }
     public int MetronomeVolume { get; set; } = 8;
     public int PreCount { get; set; } = 2;
+    /// <summary>UI scale in percent (one of <see cref="UiScaleSteps"/>; default 100).</summary>
+    public int UiScale { get; set; } = 100;
+    /// <summary>Selected drawer tab ("steps", "roll", "patterns", "song", "tuning", "midi", "sampling", "keyboard").</summary>
+    public string DrawerTab { get; set; } = "steps";
+    public static readonly int[] UiScaleSteps = [80, 90, 100, 110, 120, 135, 150];
     /// <summary>Expanded state of the collapsible sections (key = section name).</summary>
     public Dictionary<string, bool> Expanders { get; set; } = new();
 
@@ -88,6 +93,8 @@ public sealed class AppSettings
             s.PreCount = Math.Clamp(s.PreCount, 0, 8);
             s.PitchBendRange = Math.Clamp(s.PitchBendRange, 0, 24);
             s.EnsureMidi();
+            s.UiScale = Array.IndexOf(UiScaleSteps, s.UiScale) >= 0 ? s.UiScale : 100;
+            s.DrawerTab = string.IsNullOrWhiteSpace(s.DrawerTab) ? "steps" : s.DrawerTab;
             s.Expanders ??= new();
             s.RecentProjects ??= new();
             if (s.AudioBufferFrames is not (128 or 256 or 512 or 1024)) s.AudioBufferFrames = 512;

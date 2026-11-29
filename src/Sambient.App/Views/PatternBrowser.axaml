@@ -5,7 +5,7 @@
              x:Class="Sambient.App.Views.PatternBrowser"
              x:DataType="vm:MainViewModel">
   <StackPanel Spacing="8">
-    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
       <ItemsControl Grid.Column="0" ItemsSource="{Binding BankTabs}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
@@ -17,9 +17,14 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <TextBlock Grid.Column="1" Text="{Binding PatternStatus}" Classes="caption" VerticalAlignment="Center" Margin="14,0,0,0" help:Help.Topic="transport.palette" />
-      <Button Grid.Column="2" Classes="small" Content="SAVE" Command="{Binding SavePaletteCommand}" Margin="0,0,6,0"
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="0,0,14,0">
+        <TextBlock Text="BARS" Classes="caption" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding PatternBarsValue}" Minimum="0" Maximum="512" Increment="1" FormatString="0" Width="100" help:Help.Topic="pattern.bars" />
+        <TextBlock Text="{Binding PatternBarsText}" Classes="caption" VerticalAlignment="Center" />
+      </StackPanel>
+      <Button Grid.Column="4" Classes="small" Content="SAVE" Command="{Binding SavePaletteCommand}" Margin="0,0,6,0"
               help:Help.Topic="pattern.save" />
-      <Button Grid.Column="3" Classes="small" Content="RELOAD" Command="{Binding ReloadPaletteCommand}"
+      <Button Grid.Column="5" Classes="small" Content="RELOAD" Command="{Binding ReloadPaletteCommand}"
               help:Help.Topic="pattern.reload" />
     </Grid>
     <ItemsControl ItemsSource="{Binding Slots}">
@@ -45,11 +50,6 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <TextBlock Text="BARS" Classes="caption" VerticalAlignment="Center" />
-      <NumericUpDown Value="{Binding PatternBarsValue}" Minimum="0" Maximum="512" Increment="1" FormatString="0" Width="110" help:Help.Topic="pattern.bars" />
-      <TextBlock Text="{Binding PatternBarsText}" Classes="caption" VerticalAlignment="Center" />
-    </StackPanel>
     <TextBlock Classes="caption" TextWrapping="Wrap"
                Text="Click: select (queued until the pattern cycle ends while playing) · right-click: load now / save here / init / rename / revert to factory · darker slots hold a saved copy" />
   </StackPanel>

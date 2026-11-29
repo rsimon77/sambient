@@ -85,27 +85,101 @@ public class HelpCoverageTests
         Assert.True(missing.Count == 0, "unknown topic ids:\n" + string.Join("\n", missing.Distinct()));
     }
 
-    // ------------------------------------------------------------------ regression: the page must not jump
+    // ------------------------------------------------------------------ regression: nothing may jump
+
+    private static void Settle(Rig rig)
+    {
+        for (int i = 0; i < 4; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); rig.Layout(); }
+    }
 
     [AvaloniaFact]
-    public void SelectingAPaletteOrLayer_DoesNotScrollThePage()
+    public void The_window_content_fits_without_page_scrolling_at_100_percent()
     {
         using var rig = new Rig();
-        rig.Window.Height = 700;
-        rig.Vm.PianoRollView = true;                       // the user-reported case: piano roll view on
-        rig.ExpandAll();
-        var sv = rig.Window.GetVisualDescendants().OfType<ScrollViewer>().OrderByDescending(x => x.Extent.Height).First();
-        void Settle() { for (int i = 0; i < 4; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); rig.Layout(); } }
+        Settle(rig);
+        var root = rig.Window.GetVisualDescendants().OfType<Grid>().First(g => g.Name == "Root");
+        Assert.True(root.Bounds.Height <= rig.Window.Bounds.Height + 0.5, $"root {root.Bounds.Height} > window {rig.Window.Bounds.Height}");
+        Assert.True(root.Bounds.Width <= rig.Window.Bounds.Width + 0.5, $"root {root.Bounds.Width} > window {rig.Window.Bounds.Width}");
+        // no scroll viewer outside the drawer: the page has none, and no drawer tab scrolls at this size unless its content is taller
+        var drawer = rig.Window.GetVisualDescendants().OfType<Border>().First(b => b.Name == "Drawer");
+        foreach (var sv in rig.Window.GetVisualDescendants().OfType<ScrollViewer>()
+                     .Where(x => x.IsEffectivelyVisible && !x.GetVisualAncestors().Any(a => a is ListBox or ComboBox or TextBox)))
+            Assert.Contains(sv, drawer.GetVisualDescendants().OfType<ScrollViewer>());
+    }
 
-        foreach (var act in new Action[] { () => rig.Vm.Slots[2].ClickCommand.Execute(null), () => rig.Vm.SelectLayer(2), () => rig.Vm.SelectLayer(0) })
+    [AvaloniaFact]
+    public void SelectingAPaletteOrLayer_DoesNotMoveTheLayoutOrScrollTheDrawer()
+    {
+        using var rig = new Rig();
+        rig.Window.Height = 560;                           // small window: the drawer panels have to scroll internally
+        var drawer = rig.Window.GetVisualDescendants().OfType<Border>().First(b => b.Name == "Drawer");
+        foreach (int tab in new[] { 0, 2, 3, 7 })           // STEPS, PATTERNS, SONG, KEYBOARD (the roll never scrolls)
         {
-            sv.Offset = new Avalonia.Vector(0, 700);
-            Settle();
-            double before = sv.Offset.Y;
-            act();
-            Settle();
-            Assert.Equal(before, sv.Offset.Y);
+            rig.Vm.SelectDrawer(tab);
+            Settle(rig);
+            var sv = drawer.GetVisualDescendants().OfType<ScrollViewer>().First(x => x.IsEffectivelyVisible);
+            foreach (var act in new Action[] { () => rig.Vm.Slots[2].ClickCommand.Execute(null), () => rig.Vm.SelectLayer(2), () => rig.Vm.SelectLayer(0) })
+            {
+                sv.Offset = new Avalonia.Vector(0, 40);
+                Settle(rig);
+                double before = sv.Offset.Y;
+                double drawerTop = drawer.Bounds.Y, drawerH = drawer.Bounds.Height;
+                act();
+                Settle(rig);
+                // (a requested offset beyond the end is re-clamped when the content grows: that is not a jump)
+                Assert.True(sv.Offset.Y == Math.Min(40, Math.Max(0, sv.Extent.Height - sv.Viewport.Height)), $"tab {tab}: offset {before} -> {sv.Offset.Y} (extent {sv.Extent.Height}, viewport {sv.Viewport.Height})");
+                Assert.Equal(drawerTop, drawer.Bounds.Y);
+                Assert.Equal(drawerH, drawer.Bounds.Height);
+            }
         }
+    }
+
+    [AvaloniaFact]
+    public void The_drawer_selection_and_the_ui_scale_are_persisted()
+    {
+        using var rig = new Rig();
+        rig.Vm.UiScale = 135;
+        rig.Vm.SelectDrawer(4);
+        Assert.Equal(4, rig.Vm.SelectedDrawer);
+        Assert.False(rig.Vm.PianoRollView);
+        rig.Vm.SelectDrawer(1);
+        Assert.True(rig.Vm.PianoRollView);
+        rig.Vm.ShowStepsViewCommand.Execute(null);
+        Assert.Equal(0, rig.Vm.SelectedDrawer);
+        rig.Vm.SelectDrawer(7);
+        Assert.True(rig.Vm.KeyboardVisible);
+        rig.Vm.ZoomInCommand.Execute(null);
+        Assert.Equal(150, rig.Vm.UiScale);
+        rig.Vm.ZoomInCommand.Execute(null);
+        Assert.Equal(150, rig.Vm.UiScale);
+        rig.Vm.ZoomResetCommand.Execute(null);
+        Assert.Equal(100, rig.Vm.UiScale);
+        rig.Vm.ZoomOutCommand.Execute(null);
+        Assert.Equal(90, rig.Vm.UiScale);
+        var f = Sambient.Control.AppDataPaths.File("settings.json");
+        rig.Vm.Dispose();                                   // saves the settings
+        var saved = Sambient.App.Settings.AppSettings.Load(f);
+        Assert.Equal("keyboard", saved.DrawerTab);
+        Assert.Equal(90, saved.UiScale);
+    }
+
+    [AvaloniaFact]
+    public void A_touched_parameter_shows_on_the_lcd_and_then_falls_back()
+    {
+        using var rig = new Rig();
+        var vm = rig.Vm;
+        for (int i = 0; i < 70; i++) vm.Tick();            // (the rig's VOL = 0 touched the display)
+        Assert.False(vm.LcdTouched);
+        Assert.Contains("BPM", vm.LcdLine2);
+        vm.LayerKnobs[1].Value = vm.LayerKnobs[1].Value > 60 ? 40 : 90;   // CUTOFF
+        Assert.True(vm.LcdTouched);
+        Assert.StartsWith("CUTOFF", vm.LcdLine2);
+        for (int i = 0; i < 70; i++) vm.Tick();
+        Assert.False(vm.LcdTouched);
+        var other = vm.StructureChoice.Options[vm.StructureChoice.Selected!.Value == 2 ? 3 : 2];
+        vm.StructureChoice.Selected = other;
+        Assert.True(vm.LcdTouched);
+        Assert.Contains(other.Text, vm.LcdLine2);
     }
 
     // ------------------------------------------------------------------ headless rig
@@ -127,7 +201,8 @@ public class HelpCoverageTests
             }
             Vm = new MainViewModel();
             Vm.MasterKnob.Value = 0;
-            Window = new MainWindow { DataContext = Vm, Width = 1180, Height = 1400 };
+            Vm.UiScale = 100; Vm.DrawerOpen = true; Vm.SelectDrawer(0);      // the settings file is shared between the rigs of a run
+            Window = new MainWindow { DataContext = Vm, Width = 1280, Height = 800 };
             Window.Show();
             Layout();
         }
@@ -137,10 +212,10 @@ public class HelpCoverageTests
             for (int i = 0; i < 3; i++) Window.UpdateLayout();
         }
 
+        /// <summary>Every panel exists in the tree (hidden ones are collapsed); the coverage walk selects each drawer tab in turn.</summary>
         public void ExpandAll()
         {
-            Vm.ExpandSeq = Vm.ExpandPatterns = Vm.ExpandChain = Vm.ExpandTuning = Vm.ExpandMidi = true;
-            Vm.KeyboardVisible = true;
+            Vm.SelectDrawer(0);
             Layout();
         }
 
@@ -183,7 +258,7 @@ public class HelpCoverageTests
         return sb.ToString();
     }
 
-    private static List<string> Offenders(Rig rig, string state)
+    private static List<string> Offenders(Rig rig, string state, int minimum = 20)
     {
         var bad = new List<string>();
         int checkedCount = 0;
@@ -195,7 +270,7 @@ public class HelpCoverageTests
             if (ToolTip.GetTip(c) is not HelpTip tip || string.IsNullOrWhiteSpace(id) || tip.Topic == null)
                 bad.Add($"[{state}] {c.GetType().Name} '{(c as ContentControl)?.Content ?? (c as Knob)?.Label}' topic='{id}' path: {PathOf(c)}");
         }
-        Assert.True(checkedCount > 20, $"[{state}] only {checkedCount} interactive controls found");
+        Assert.True(checkedCount > minimum, $"[{state}] only {checkedCount} interactive controls found");
         return bad;
     }
 
@@ -214,28 +289,50 @@ public class HelpCoverageTests
         for (int layer = 0; layer < 4; layer++)
         {
             vm.SelectLayer(layer);
-            foreach (bool roll in new[] { false, true })
+            vm.SelectDrawer(0);
+            rig.Layout();
+            bad.AddRange(Offenders(rig, $"layer {layer + 1} STEPS"));
+            // the voice-mode adjustments (GLIDE / UNISON DETUNE / ARP TYPE + NOTE)
+            foreach (int mode in new[] { (int)VoiceMode.Mono, (int)VoiceMode.Unison, (int)VoiceMode.Arp })
             {
-                if (roll) vm.ShowPianoRollViewCommand.Execute(null); else vm.ShowStepsViewCommand.Execute(null);
+                if (layer == ParameterStore.NoiseLayerIndex && mode == (int)VoiceMode.Unison) continue;
+                vm.VoiceModeChoice.Selected = vm.VoiceModeChoice.Options[mode];
                 rig.Layout();
-                bad.AddRange(Offenders(rig, $"layer {layer + 1} {(roll ? "PIANO ROLL" : "STEPS")}"));
-                // the voice-mode adjustments (GLIDE / UNISON DETUNE / ARP TYPE + NOTE)
-                foreach (int mode in new[] { (int)VoiceMode.Mono, (int)VoiceMode.Unison, (int)VoiceMode.Arp })
-                {
-                    if (layer == ParameterStore.NoiseLayerIndex && mode == (int)VoiceMode.Unison) continue;
-                    vm.VoiceModeChoice.Selected = vm.VoiceModeChoice.Options[mode];
-                    rig.Layout();
-                    bad.AddRange(Offenders(rig, $"layer {layer + 1} voice {mode}"));
-                }
-                vm.VoiceModeChoice.Selected = vm.VoiceModeChoice.Options[0];
+                bad.AddRange(Offenders(rig, $"layer {layer + 1} voice {mode}"));
             }
+            vm.VoiceModeChoice.Selected = vm.VoiceModeChoice.Options[0];
         }
+        // every drawer tab (STEPS, PIANO ROLL, PATTERNS, SONG, TUNING, MIDI, SAMPLING, KEYBOARD)
+        vm.SelectLayer(0);
+        for (int tab = 0; tab < MainViewModel.DrawerKeys.Length; tab++)
+        {
+            vm.SelectDrawer(tab);
+            rig.Layout();
+            bad.AddRange(Offenders(rig, "drawer " + MainViewModel.DrawerKeys[tab]));   // the MIDI / SAMPLING panels come from another branch
+            Assert.True(rig.Window.GetVisualDescendants().OfType<Ctl>().Any(c => c.IsEffectivelyVisible && c.GetType().Name == (tab switch
+            {
+                0 => "SequencerPanel", 1 => "RollPanel", 2 => "PatternBrowser", 3 => "ChainPanel", 4 => "TuningPanel", 5 => "MidiPanel", 6 => "SamplingPanel", _ => "PianoKeyboard",
+            })), "drawer panel visible: " + MainViewModel.DrawerKeys[tab]);
+        }
+        vm.SelectDrawer(4);
         foreach (int temp in new[] { 0, 5 })                               // key enabled / disabled-with-tooltip
         {
             vm.TemperamentChoice.Selected = vm.TemperamentChoice.Options[temp];
             rig.Layout();
             bad.AddRange(Offenders(rig, "temperament " + temp));
         }
+        // the scale extremes: the same walk at 80 % and 150 % (smoke check; the window grows to the scaled minimum size)
+        foreach (int scale in new[] { 80, 150 })
+        {
+            vm.UiScale = scale;
+            foreach (int tab in new[] { 0, 1, 3 })
+            {
+                vm.SelectDrawer(tab);
+                rig.Layout();
+                bad.AddRange(Offenders(rig, $"scale {scale} drawer {tab}"));
+            }
+        }
+        vm.UiScale = 100;
         Assert.True(bad.Count == 0, bad.Count + " controls without a tooltip:\n" + string.Join("\n", bad.Distinct()));
     }
 
@@ -302,6 +399,8 @@ public class HelpCoverageTests
         Assert.NotEqual(HelpTexts.Get(spdTape)!.Body, HelpTexts.Get(spdChorus)!.Body);
 
         // KEY per temperament (tonic / Solfeggio Hz / chakra / planetary / none)
+        vm.SelectDrawer(4);                                 // hidden drawer panels have no visual tree yet
+        rig.Layout();
         var keyTopics = new List<string>();
         foreach (int t in new[] { 0, 1, 5, 6, 7 })
         {

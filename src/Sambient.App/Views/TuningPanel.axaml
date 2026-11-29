@@ -2,21 +2,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Sambient.App.ViewModels"
              xmlns:help="using:Sambient.App.Tips"
+             xmlns:c="using:Sambient.App.Controls"
              x:Class="Sambient.App.Views.TuningPanel"
              x:DataType="vm:MainViewModel">
   <WrapPanel>
     <StackPanel Spacing="2" Margin="0,0,16,8" VerticalAlignment="Top">
       <TextBlock Text="TEMPERAMENT" Classes="caption" />
-      <ComboBox ItemsSource="{Binding TemperamentChoice.Options}" SelectedItem="{Binding TemperamentChoice.Selected}" MinWidth="110" MaxDropDownHeight="300"
-                help:Help.Topic="{Binding TemperamentChoice.Selected.HelpId}" />
+      <c:ChoiceStepper ItemsSource="{Binding TemperamentChoice.Options}" SelectedItem="{Binding TemperamentChoice.Selected}" Width="190" DropDownHeight="300"
+                       Topic="{Binding TemperamentChoice.Selected.HelpId}" />
     </StackPanel>
     <StackPanel Spacing="2" Margin="0,0,16,8" VerticalAlignment="Top">
       <TextBlock Text="{Binding LayerTitle, StringFormat='KEY · {0}'}" Classes="caption" />
-      <ComboBox ItemsSource="{Binding TuningKeyChoice.Options}" SelectedItem="{Binding TuningKeyChoice.Selected}" MinWidth="110"
-                IsEnabled="{Binding KeyEnabled}" MaxDropDownHeight="300" help:Help.Topic="{Binding TuningKeyHelpId}" />
+      <c:ChoiceStepper ItemsSource="{Binding TuningKeyChoice.Options}" SelectedItem="{Binding TuningKeyChoice.Selected}" Width="190"
+                       IsEnabled="{Binding KeyEnabled}" DropDownHeight="300" Topic="{Binding TuningKeyHelpId}" />
     </StackPanel>
     <Border Margin="0,0,0,0">
-      <ContentControl Content="{Binding MasterTuneKnob}" />
+      <ContentControl Content="{Binding MasterTuneKnob}" Margin="8,0,0,0" />
     </Border>
     <ToggleButton Classes="small blue" Content="Hz" IsChecked="{Binding ShowMasterHz}" VerticalAlignment="Top" Margin="0,30,14,0"
                   help:Help.Topic="tuning.hz" />
