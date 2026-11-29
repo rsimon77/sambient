@@ -461,11 +461,11 @@ public class PanelViewModelTests
     }
 
     [Fact]
-    public void Rename_revert_and_user_state_of_a_slot()
+    public async Task Rename_revert_and_user_state_of_a_slot()
     {
         using var rig = new SamplingRig();
         var vm = rig.Vm;
-        rig.Noise.EnsureBuiltAsync(1).Wait();
+        await rig.Noise.EnsureBuiltAsync(1);
         vm.Tick();
         Assert.False(vm.SlotIsUser);
         Assert.Contains("factory", vm.SlotCaption);
@@ -536,10 +536,10 @@ public class PanelViewModelTests
     }
 
     [Fact]
-    public void Export_to_an_unwritable_path_reports_the_error()
+    public async Task Export_to_an_unwritable_path_reports_the_error()
     {
         using var rig = new SamplingRig();
-        rig.Noise.EnsureBuiltAsync(1).Wait();
+        await rig.Noise.EnsureBuiltAsync(1);
         Assert.False(rig.Vm.ExportWav(Path.Combine(Path.GetTempPath(), "no-such-dir-" + Guid.NewGuid().ToString("N"), "x.wav")));
         Assert.StartsWith("Export failed:", rig.Vm.SlotStatus);
     }
@@ -548,7 +548,10 @@ public class PanelViewModelTests
     public void Every_new_help_topic_exists_and_the_panels_only_use_known_ones()
     {
         string root = AppContext.BaseDirectory;
-        while (root != null && !File.Exists(Path.Combine(root, "Sambient.slnx"))) root = Path.GetDirectoryName(root)!;
+        string? dir = AppContext.BaseDirectory;
+        while (dir != null && !File.Exists(Path.Combine(dir, "Sambient.slnx"))) dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+        root = dir;
         var rx = new System.Text.RegularExpressions.Regex(@"Help\.Topic=""((?:mp|sp)\.[^""]+)""");
         int n = 0;
         foreach (var f in new[] { "MidiPanel.axaml", "SamplingPanel.axaml" })
