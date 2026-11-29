@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sambient.App.ViewModels"
+             x:Class="Sambient.App.Views.MidiPanel"
+             x:DataType="vm:MainViewModel">
+  <!-- STUB (hosted by the new main layout's drawer tab); filled in by the panels agent -->
+  <TextBlock Text="MidiPanel" Classes="caption" />
+</UserControl>
