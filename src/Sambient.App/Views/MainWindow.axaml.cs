@@ -13,6 +13,18 @@ public partial class MainWindow : Window
     private bool _closeConfirmed;
     private NativeMenuItem? _recentMenuItem;
 
+    static MainWindow()
+    {
+        // A segmented choice (ListBox.seg: STEPS/PIANO ROLL, voice mode, structure, tools ...) re-selects its item whenever a
+        // palette or layer is loaded; the ListBox then asks to bring that item into view, the request bubbles up to the page
+        // ScrollViewer and the whole page jumps (user-reported bug). Segmented lists are always fully visible and never scroll,
+        // so they stop the request here.
+        Avalonia.Controls.Control.RequestBringIntoViewEvent.AddClassHandler<ListBox>((lb, e) =>
+        {
+            if (lb.Classes.Contains("seg")) e.Handled = true;
+        });
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -99,6 +111,8 @@ public partial class MainWindow : Window
             Item("Save", vm.SaveProjectCommand, Key.S),
             Item("Save As\u2026", vm.SaveProjectAsCommand, Key.S, KeyModifiers.Shift),
             new NativeMenuItem("Revert to Saved") { Command = vm.RevertProjectCommand },
+            new NativeMenuItemSeparator(),
+            new NativeMenuItem("Import Sonicware Ambient preset\u2026") { Command = vm.ImportAmbientCommand },
         };
         var root = new NativeMenu { new NativeMenuItem("File") { Menu = file } };
         NativeMenu.SetMenu(this, root);

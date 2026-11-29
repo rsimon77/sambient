@@ -15,8 +15,12 @@ public sealed class NoiseSample
 }
 
 /// <summary>
-/// 8 sample slots (1..8). Slots are built lazily on a background thread from <see cref="NoiseTextures"/>;
+/// 8 sample slots (1..8). Slots are built lazily on a background thread from <see cref="NoiseTextures"/> (the factory textures);
 /// <see cref="Get"/> is lock-free and allocation-free. Built samples are published with Volatile.Write.
+///
+/// A slot can be overridden by a USER sample (recorded, imported from WAV, or loaded from a project): <see cref="Set"/>,
+/// <see cref="IsUser"/>, <see cref="Rename"/>; <see cref="RevertToFactory"/> brings the procedural texture back.
+/// <see cref="SlotChanged"/> fires (on the calling / worker thread) after every Set / Rename / Revert so a project can follow along.
 /// </summary>
 public sealed class NoiseBank
 {
@@ -24,8 +28,13 @@ public sealed class NoiseBank
     public static readonly string[] DefaultNames = { "RAIN", "FIRE", "RMBL", "FRST", "SEA", "WIND", "WODS", "FLUT" };
 
     private readonly NoiseSample?[] _samples = new NoiseSample?[SlotCount + 1];
+    private readonly NoiseSample?[] _factory = new NoiseSample?[SlotCount + 1];
+    private readonly bool[] _user = new bool[SlotCount + 1];
     private readonly Task?[] _tasks = new Task?[SlotCount + 1];
     private readonly object _lock = new();
+
+    /// <summary>Raised after a slot's content or name changed (user sample set, renamed, reverted). Not raised when a factory texture finishes building.</summary>
+    public event Action<int>? SlotChanged;
 
     private static bool Valid(int slot) => slot >= 1 && slot <= SlotCount;
 
@@ -38,6 +47,7 @@ public sealed class NoiseBank
             return _tasks[slot] ??= BackgroundBuilder.Run(() =>
             {
                 var s = NoiseTextures.Generate(slot);
+                lock (_lock) _factory[slot] = s;
                 // A user sample set while building wins.
                 Interlocked.CompareExchange(ref _samples[slot], s, null);
             });
@@ -49,12 +59,54 @@ public sealed class NoiseBank
     /// <summary>Audio-thread safe. Null while not built.</summary>
     public NoiseSample? Get(int slot) => Valid(slot) ? Volatile.Read(ref _samples[slot]) : null;
 
-    /// <summary>Replaces a slot (user sample, non-RT); publication is atomic.</summary>
-    public void Set(int slot, NoiseSample sample)
+    /// <summary>True when the slot holds a user sample (recorded / imported / loaded from a project) instead of its factory texture.</summary>
+    public bool IsUser(int slot) { if (!Valid(slot)) return false; lock (_lock) return _user[slot]; }
+
+    /// <summary>Display name of the slot: the sample's name, or the factory default while it is still being built.</summary>
+    public string GetName(int slot) => !Valid(slot) ? "" : Get(slot)?.Name ?? DefaultNames[slot - 1];
+
+    /// <summary>Replaces a slot with a user sample (non-RT); publication is atomic. Raises <see cref="SlotChanged"/>.</summary>
+    public void Set(int slot, NoiseSample sample) => Set(slot, sample, user: true);
+
+    /// <summary>Replaces a slot; <paramref name="user"/> false stores it as the slot's factory content (no user override).</summary>
+    public void Set(int slot, NoiseSample sample, bool user)
     {
         if (!Valid(slot)) return;
-        lock (_lock) { _tasks[slot] = Task.CompletedTask; }
+        ArgumentNullException.ThrowIfNull(sample);
+        lock (_lock) { _tasks[slot] = Task.CompletedTask; _user[slot] = user; }
         Volatile.Write(ref _samples[slot], sample);
+        SlotChanged?.Invoke(slot);
+    }
+
+    /// <summary>Renames a slot's sample (the audio arrays are shared, not copied). Returns the normalised name, or null for an invalid / unbuilt slot.</summary>
+    public string? Rename(int slot, string name)
+    {
+        var cur = Get(slot);
+        if (cur == null) return null;
+        string n = SampleNames.Normalize(name);
+        if (n == cur.Name) return n;
+        var renamed = new NoiseSample(n, cur.SampleRate, cur.Left, cur.Right);
+        // a renamed factory texture counts as a user override: the new name is part of the project
+        Set(slot, renamed, user: true);
+        return n;
+    }
+
+    /// <summary>
+    /// Puts the procedural factory texture back into the slot (non-RT; the texture is generated on the builder thread when it was never
+    /// needed before). The task completes when the slot has been restored. Raises <see cref="SlotChanged"/>.
+    /// </summary>
+    public Task RevertToFactory(int slot)
+    {
+        if (!Valid(slot)) return Task.CompletedTask;
+        NoiseSample? f;
+        lock (_lock) f = _factory[slot];
+        if (f != null) { Set(slot, f, user: false); return Task.CompletedTask; }
+        return BackgroundBuilder.Run(() =>
+        {
+            var s = NoiseTextures.Generate(slot);
+            lock (_lock) _factory[slot] ??= s;
+            Set(slot, s, user: false);
+        });
     }
 }
 

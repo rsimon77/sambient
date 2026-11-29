@@ -12,7 +12,7 @@ public sealed class NoteRouter
 {
     private readonly Func<AudioEngine> _engine;
     private readonly ParameterStore _params;
-    private readonly int[] _layerOfNote = new int[2 * 128];      // layer + 1, 0 = not held
+    private readonly int[] _layerOfNote = new int[2 * 128];      // bit mask of the layers holding the note, 0 = not held
 
     public NoteRouter(Func<AudioEngine> engine, ParameterStore parameters)
     {
@@ -22,37 +22,63 @@ public sealed class NoteRouter
     /// <summary>Optional observer of every routed note (the sequencer's recorder). Invoked on the calling thread after the engine call.</summary>
     public INoteListener? Listener { get; set; }
 
-    /// <summary>Launchkey channel 1..4 -> layer 1..4 (off by default). Channels above 4 follow the selected layer.</summary>
+    /// <summary>Legacy: Launchkey channel 1..4 -> layer 1..4 (off by default). Superseded by <see cref="ChannelResolver"/>, which wins when set.</summary>
     public bool MidiChannelToLayer { get; set; }
+
+    /// <summary>
+    /// MIDI channel routing: (0-based channel, selected layer 0..3) -> bit mask of target layers (bit n = layer n; 0 = drop the note).
+    /// Used for <see cref="NoteSource.Midi"/> notes. Must be allocation-free (called per note on the MIDI thread).
+    /// </summary>
+    public Func<int, int, int>? ChannelResolver { get; set; }
+
+    /// <summary>MIDI OUT tap: keyboard (<see cref="NoteSource.Ui"/>) notes only, once per layer. MIDI-in notes are not echoed (that is THRU).</summary>
+    public INoteListener? OutputListener { get; set; }
 
     /// <summary>0-based index of the selected layer.</summary>
     public int SelectedLayer => Math.Clamp((int)_params.Get(GlobalParamId.SelectedLayer) - 1, 0, ParameterStore.MaxLayers - 1);
 
-    /// <summary>Sends a note-on to the target layer and returns its index. <paramref name="channel0"/>: 0-based MIDI channel or -1.</summary>
+    /// <summary>Sends a note-on to the target layer(s) and returns the lowest one (-1 = dropped). <paramref name="channel0"/>: 0-based MIDI channel or -1.</summary>
     public int NoteOn(NoteSource source, int note, int velocity, int channel0 = -1)
     {
         if ((uint)note >= 128) return -1;
-        int layer = MidiChannelToLayer && source == NoteSource.Midi && channel0 is >= 0 and < ParameterStore.MaxLayers
-            ? channel0 : SelectedLayer;
+        int sel = SelectedLayer;
+        int mask;
+        if (source == NoteSource.Midi && ChannelResolver is { } res && channel0 >= 0) mask = res(channel0, sel) & 0xF;
+        else if (MidiChannelToLayer && source == NoteSource.Midi && channel0 is >= 0 and < ParameterStore.MaxLayers) mask = 1 << channel0;
+        else mask = 1 << sel;
         int slot = (int)source * 128 + note;
-        int prev = Volatile.Read(ref _layerOfNote[slot]) - 1;
+        int prev = Volatile.Read(ref _layerOfNote[slot]);
         var e = _engine();
-        if (prev >= 0 && prev != layer) e.NoteOff(prev, note);       // same key re-pressed on another layer
-        Volatile.Write(ref _layerOfNote[slot], layer + 1);
-        e.NoteOn(layer, note, velocity);
-        Listener?.NoteOn(layer, note, velocity);
-        return layer;
+        for (int l = 0; l < ParameterStore.MaxLayers; l++)
+            if ((prev & ~mask & (1 << l)) != 0) e.NoteOff(l, note);   // same key re-pressed on other layers
+        Volatile.Write(ref _layerOfNote[slot], mask);
+        int first = -1;
+        for (int l = 0; l < ParameterStore.MaxLayers; l++)
+        {
+            if ((mask & (1 << l)) == 0) continue;
+            if (first < 0) first = l;
+            e.NoteOn(l, note, velocity);
+            Listener?.NoteOn(l, note, velocity);
+            if (source == NoteSource.Ui) OutputListener?.NoteOn(l, note, velocity);
+        }
+        return first;
     }
 
-    /// <summary>Sends the note-off to the layer that received the note-on; returns that layer (or -1 if the note was not held).</summary>
+    /// <summary>Sends the note-off to the layer(s) that received the note-on; returns the lowest (or -1 if the note was not held).</summary>
     public int NoteOff(NoteSource source, int note)
     {
         if ((uint)note >= 128) return -1;
-        int layer = Interlocked.Exchange(ref _layerOfNote[(int)source * 128 + note], 0) - 1;
-        if (layer < 0) return -1;
-        _engine().NoteOff(layer, note);
-        Listener?.NoteOff(layer, note);
-        return layer;
+        int mask = Interlocked.Exchange(ref _layerOfNote[(int)source * 128 + note], 0);
+        int first = -1;
+        for (int l = 0; l < ParameterStore.MaxLayers; l++)
+        {
+            if ((mask & (1 << l)) == 0) continue;
+            if (first < 0) first = l;
+            _engine().NoteOff(l, note);
+            Listener?.NoteOff(l, note);
+            if (source == NoteSource.Ui) OutputListener?.NoteOff(l, note);
+        }
+        return first;
     }
 
     /// <summary>Forgets all held notes (use together with <see cref="AudioEngine.AllNotesOff"/>).</summary>

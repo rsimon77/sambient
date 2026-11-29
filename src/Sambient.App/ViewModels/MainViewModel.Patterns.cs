@@ -125,6 +125,7 @@ public partial class MainViewModel
         if (slot.IsRenaming) return;
         if (ChainEdit) { AppendChain(BrowsedBank, slot.Slot); return; }
         Seq.SelectPalette(BrowsedBank, slot.Slot);
+        _midi?.NotifyPaletteChanged(BrowsedBank, slot.Slot);      // TX.PC
         AfterUiPaletteChange();
     }
 

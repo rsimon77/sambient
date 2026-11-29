@@ -19,6 +19,8 @@ for (int i = 0; i < args.Length; i++)
     else { Usage(); return 1; }
 }
 
+if (opts.TryGetValue("ambient-dump", out var ambientPath)) return Sambient.Tools.AmbientDump.Run(ambientPath, opts);
+if (opts.TryGetValue("ambient-factory", out var factoryPath)) return Sambient.Tools.AmbientDump.RunFactory(factoryPath, opts);
 if (presetReport) return PresetReport.Run(opts);
 if (demoPath != null) return RunEngineDemo(demoPath);
 if (opts.TryGetValue("fx-demo", out var fxDemoPath)) return FxDemo.Run(fxDemoPath);

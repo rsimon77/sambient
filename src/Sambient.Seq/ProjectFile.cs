@@ -24,11 +24,16 @@ public sealed record ProjectLoadResult(Project? Project, string? Error, IReadOnl
 ///   "palettes": [ { "format": "sambient-pattern", "version": 1, "name": "DEEPDRFT", ... }, ... 128 entries (index = bank * 16 + slot) ... ],
 ///   "samples": {} }
 /// </code>
-/// MIGRATION PATH (samples). The "samples" section is reserved: today an empty object that is preserved verbatim
-/// (<see cref="Project.SamplesJson"/>). When user noise samples arrive, version 2 adds <c>"samples": { "S01": { "name", "rate",
-/// "channels", "dataBase64" | "file": "samples/S01.wav" } }</c> inside the JSON for small libraries, and when the library grows
-/// past a few MB the container becomes a zip (<c>project.json</c> + <c>samples/*.wav</c>) with the same JSON as its manifest; the
-/// loader sniffs the zip magic ("PK"), so version-1 JSON files keep loading unchanged.
+/// SAMPLES. The "samples" section carries the project's own NOISE-layer textures, so a project is self-contained:
+/// <code>
+/// "samples": { "S1": { "name": "MYPAD", "sampleRate": 32000, "frames": 256000, "channels": 2, "pcm16": "&lt;base64&gt;" }, ... "S8": ... }
+/// </code>
+/// Keys are "S1".."S8" (NOISE slot, 1-based); only overridden slots are present, every other slot uses the procedural factory
+/// texture. <c>pcm16</c> is base64 of little-endian signed 16-bit PCM: interleaved L,R for <c>channels</c> 2, plain samples for 1 (a
+/// recording with identical channels is stored once). 8 s stereo at 32 kHz = 1 024 000 bytes ~ 1.4 MB of base64 per slot, so a project
+/// with all eight slots replaced is ~11 MB. Entries with other keys, or malformed ones, are skipped with a warning (unknown keys are kept in
+/// <see cref="Project.SamplesJson"/> and written back verbatim). If files grow too large the planned container is a zip (<c>project.json</c> +
+/// <c>samples/*.wav</c>); the loader would sniff the "PK" magic, so JSON projects keep loading.
 /// </summary>
 public static class ProjectFile
 {
@@ -78,6 +83,12 @@ public static class ProjectFile
             }
             w.WriteEndArray();
 
+            w.WriteStartObject("waveNames");       // user WAVE names (WT.RN): { "3": "MYWAVE" }
+            var wn = p.GetWaveNames();
+            for (int i = 0; i < wn.Length; i++)
+                if (wn[i] != null) w.WriteString((i + 1).ToString(CultureInfo.InvariantCulture), wn[i]);
+            w.WriteEndObject();
+
             w.WriteStartArray("palettes");
             for (int i = 0; i < Project.SlotCount; i++)
             {
@@ -88,16 +99,58 @@ public static class ProjectFile
             w.WriteEndArray();
 
             w.WritePropertyName("samples");
-            if (!string.IsNullOrWhiteSpace(p.SamplesJson))
-            {
-                try { using var sd = JsonDocument.Parse(p.SamplesJson); sd.RootElement.WriteTo(w); }
-                catch (JsonException) { w.WriteStartObject(); w.WriteEndObject(); }
-            }
-            else { w.WriteStartObject(); w.WriteEndObject(); }
+            WriteSamples(w, p);
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(ms.ToArray());
     }
+
+    private static void WriteSamples(Utf8JsonWriter w, Project p)
+    {
+        w.WriteStartObject();
+        // unknown / future entries first (verbatim), except keys this version owns
+        if (!string.IsNullOrWhiteSpace(p.SamplesJson))
+        {
+            try
+            {
+                using var sd = JsonDocument.Parse(p.SamplesJson);
+                if (sd.RootElement.ValueKind == JsonValueKind.Object)
+                    foreach (var prop in sd.RootElement.EnumerateObject())
+                    {
+                        if (SlotOfKey(prop.Name) > 0) continue;
+                        prop.WriteTo(w);
+                    }
+            }
+            catch (JsonException) { }
+        }
+        foreach (int slot in p.UserSampleSlots)
+        {
+            var u = p.GetUserSample(slot);
+            if (u == null) continue;
+            w.WriteStartObject("S" + slot.ToString(CultureInfo.InvariantCulture));
+            w.WriteString("name", u.Name);
+            w.WriteNumber("sampleRate", u.SampleRate);
+            w.WriteNumber("frames", u.Frames);
+            w.WriteNumber("channels", u.Right == null ? 1 : 2);
+            var bytes = new byte[u.Frames * (u.Right == null ? 1 : 2) * 2];
+            for (int i = 0; i < u.Frames; i++)
+            {
+                if (u.Right == null) System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2), u.Left[i]);
+                else
+                {
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 4), u.Left[i]);
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 4 + 2), u.Right[i]);
+                }
+            }
+            w.WriteBase64String("pcm16", bytes);
+            w.WriteEndObject();
+        }
+        w.WriteEndObject();
+    }
+
+    /// <summary>"S1".."S8" -> 1..8, anything else -> 0.</summary>
+    private static int SlotOfKey(string key)
+        => key.Length == 2 && key[0] == 'S' && key[1] >= '1' && key[1] <= (char)('0' + Sambient.Dsp.Noise.NoiseBank.SlotCount) ? key[1] - '0' : 0;
 
     /// <summary>
     /// Atomic write: the text goes to "file.tmp" first, the previous version (if any) is copied to "file.bak" (when
@@ -205,6 +258,13 @@ public static class ProjectFile
             foreach (var ce2 in cs.EnumerateArray()) if (ce2.ValueKind == JsonValueKind.Object) chains.Add(ReadChain(ce2));
         proj.LoadChains(chains);
 
+        var waveNames = new List<KeyValuePair<int, string>>();
+        if (root.TryGetProperty("waveNames", out var wne) && wne.ValueKind == JsonValueKind.Object)
+            foreach (var pr in wne.EnumerateObject())
+                if (int.TryParse(pr.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out int wi) && pr.Value.ValueKind == JsonValueKind.String)
+                    waveNames.Add(new(wi, pr.Value.GetString() ?? ""));
+        proj.LoadWaveNames(waveNames);
+
         int bad = 0, seen = 0;
         if (root.TryGetProperty("palettes", out var ps) && ps.ValueKind == JsonValueKind.Array)
         {
@@ -224,9 +284,60 @@ public static class ProjectFile
         if (bad > 0) warnings.Add($"{bad} palette(s) could not be read and were replaced by INIT.");
         if (missing > 0) warnings.Add($"{missing} palette(s) were missing and were replaced by INIT.");
 
-        if (root.TryGetProperty("samples", out var sm) && sm.ValueKind == JsonValueKind.Object && sm.EnumerateObject().Any())
-            proj.SamplesJson = sm.GetRawText();
+        if (root.TryGetProperty("samples", out var sm) && sm.ValueKind == JsonValueKind.Object)
+            ReadSamples(sm, proj, warnings);
         return proj;
+    }
+
+    private static void ReadSamples(JsonElement sm, Project proj, List<string> warnings)
+    {
+        var unknown = new Dictionary<string, JsonElement>();
+        foreach (var prop in sm.EnumerateObject())
+        {
+            int slot = SlotOfKey(prop.Name);
+            if (slot == 0) { unknown[prop.Name] = prop.Value; continue; }
+            var u = ReadSample(prop.Value, out string? problem);
+            if (u == null) warnings.Add($"Sample slot {slot} could not be read ({problem}); the factory texture is used instead.");
+            else proj.LoadUserSample(slot, u);
+        }
+        if (unknown.Count > 0)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new Utf8JsonWriter(ms)) { w.WriteStartObject(); foreach (var kv in unknown) { w.WritePropertyName(kv.Key); kv.Value.WriteTo(w); } w.WriteEndObject(); }
+            proj.SamplesJson = Encoding.UTF8.GetString(ms.ToArray());
+        }
+    }
+
+    /// <summary>Maximum frames accepted per stored sample (8 s at 48 kHz, tolerant: a bigger one is rejected rather than trusted).</summary>
+    private const int MaxSampleFrames = 48000 * 8 + 1;
+
+    private static UserSample? ReadSample(JsonElement e, out string? problem)
+    {
+        problem = null;
+        if (e.ValueKind != JsonValueKind.Object) { problem = "not an object"; return null; }
+        string name = e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() ?? "" : "";
+        if (!e.TryGetProperty("sampleRate", out var sr) || !Num(sr, out double rate) || rate < 1000 || rate > 384000) { problem = "bad sample rate"; return null; }
+        int channels = e.TryGetProperty("channels", out var ch) && Num(ch, out double cn) ? (int)cn : 2;
+        if (channels is not (1 or 2)) { problem = "bad channel count"; return null; }
+        if (!e.TryGetProperty("pcm16", out var pcm) || pcm.ValueKind != JsonValueKind.String) { problem = "no audio data"; return null; }
+        byte[] bytes;
+        try { bytes = pcm.GetBytesFromBase64(); }
+        catch (FormatException) { problem = "damaged audio data"; return null; }
+        int frames = bytes.Length / (2 * channels);
+        if (frames < 4) { problem = "too short"; return null; }
+        if (frames > MaxSampleFrames) { problem = "too long"; return null; }
+        var l = new short[frames];
+        var r = channels == 2 ? new short[frames] : null;
+        for (int i = 0; i < frames; i++)
+        {
+            if (channels == 1) l[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 2));
+            else
+            {
+                l[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4));
+                r![i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4 + 2));
+            }
+        }
+        return new UserSample(Sambient.Dsp.Noise.SampleNames.Normalize(name), (int)rate, l, r);
     }
 
     private static int CountArray(JsonElement root, string prop)

@@ -1,6 +1,6 @@
 namespace Sambient.Seq;
 
-internal enum CmdType : byte { Play, Stop, StopNatural, Load, Adopt, Queue, SetChain, ClearChain, LiveParam, Seed }
+internal enum CmdType : byte { Play, Stop, StopNatural, Load, Adopt, Queue, SetChain, ClearChain, LiveParam, Seed, ExtArm, ExtStart, ExtContinue, ExtStop, ExtTick }
 
 internal struct SeqCommand
 {

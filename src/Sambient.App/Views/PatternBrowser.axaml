@@ -45,6 +45,11 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock Text="BARS" Classes="caption" VerticalAlignment="Center" />
+      <NumericUpDown Value="{Binding PatternBarsValue}" Minimum="0" Maximum="512" Increment="1" FormatString="0" Width="110" help:Help.Topic="pattern.bars" />
+      <TextBlock Text="{Binding PatternBarsText}" Classes="caption" VerticalAlignment="Center" />
+    </StackPanel>
     <TextBlock Classes="caption" TextWrapping="Wrap"
                Text="Click: select (queued until the pattern cycle ends while playing) · right-click: load now / save here / init / rename / revert to factory · darker slots hold a saved copy" />
   </StackPanel>

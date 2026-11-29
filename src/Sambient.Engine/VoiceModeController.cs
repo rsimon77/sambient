@@ -82,6 +82,7 @@ public sealed class VoiceModeController
         int sn = Math.Clamp((int)MathF.Round(_params.Get(_layer, ParamId.StepNote)), 0, Arpeggiator.StepQuarterNotes.Length - 1);
         Arp.StepQuarters = Arpeggiator.StepQuarterNotes[sn];
         Arp.Bpm = _params.Get(GlobalParamId.Bpm);
+        Arp.Probability = _params.Get(_layer, ParamId.ArpProbability) / 100f;
     }
 
     // ------------------------------------------------------------------ events

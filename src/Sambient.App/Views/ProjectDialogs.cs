@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Sambient.App.Projects;
 using Sambient.Seq;
+using Sambient.Seq.Import;
 
 namespace Sambient.App.Views;
 
@@ -27,6 +28,24 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
     public async Task<bool> ConfirmAsync(string title, string message, string okText) => await ChoiceDialog.Confirm(title, message, okText).ShowAsync(_owner) == 0;
 
     public async Task ShowMessageAsync(string title, string message) => await ChoiceDialog.Message(title, message).ShowAsync(_owner);
+
+    private static readonly FilePickerFileType AmbientType = new("Sonicware Ambient export") { Patterns = ["*.syx", "*.SYX", "*.zip", "*.ZIP"] };
+
+    public async Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory)
+    {
+        var files = await _owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import Sonicware Ambient preset",
+            AllowMultiple = true,
+            FileTypeFilter = [AmbientType],
+            SuggestedStartLocation = await Folder(initialDirectory),
+        });
+        var paths = files.Select(f => f.TryGetLocalPath()).Where(p => p != null).Select(p => p!).ToList();
+        return paths.Count == 0 ? null : paths;
+    }
+
+    public async Task<ImportPlan?> ChooseAmbientImportAsync(Project project, IReadOnlyList<AmbientFileResult> files)
+        => await new AmbientImportDialog(project, files).ShowAsync(_owner);
 
     private async Task<IStorageFolder?> Folder(string dir)
     {

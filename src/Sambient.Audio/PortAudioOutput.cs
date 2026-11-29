@@ -6,9 +6,6 @@ namespace Sambient.Audio;
 
 public sealed class PortAudioOutput : IAudioOutput
 {
-    private static readonly object InitLock = new();
-    private static int _initCount;
-
     private PAStream? _stream;
     private IAudioCallback? _callback;
     private PAStream.Callback? _nativeCallback; // held in a field so the GC cannot collect the delegate
@@ -16,10 +13,7 @@ public sealed class PortAudioOutput : IAudioOutput
 
     public PortAudioOutput()
     {
-        lock (InitLock)
-        {
-            if (_initCount++ == 0) PortAudio.Initialize();
-        }
+        PortAudioRuntime.Acquire();
     }
 
     public bool IsOpen => _stream != null;
@@ -142,9 +136,6 @@ public sealed class PortAudioOutput : IAudioOutput
         if (_disposed) return;
         _disposed = true;
         Close();
-        lock (InitLock)
-        {
-            if (--_initCount == 0) PortAudio.Terminate();
-        }
+        PortAudioRuntime.Release();
     }
 }

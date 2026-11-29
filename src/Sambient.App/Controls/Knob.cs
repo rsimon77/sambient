@@ -25,6 +25,10 @@ public class Knob : Avalonia.Controls.Control
     public static readonly StyledProperty<string?> DisplayTextProperty = AvaloniaProperty.Register<Knob, string?>(nameof(DisplayText));
     public static readonly StyledProperty<bool> IsBipolarProperty = AvaloniaProperty.Register<Knob, bool>(nameof(IsBipolar));
     public static readonly StyledProperty<bool> IsLearningProperty = AvaloniaProperty.Register<Knob, bool>(nameof(IsLearning));
+    /// <summary>LATCH mode: 0 = normal, +1 / -1 = the MIDI knob waits for pickup and has to be turned up / down (a dashed ring segment shows the way).</summary>
+    public static readonly StyledProperty<int> PickupDirectionProperty = AvaloniaProperty.Register<Knob, int>(nameof(PickupDirection));
+    /// <summary>Physical position (0..1) of the waiting MIDI knob.</summary>
+    public static readonly StyledProperty<double> PickupPositionProperty = AvaloniaProperty.Register<Knob, double>(nameof(PickupPosition));
     public static readonly StyledProperty<string?> MidiTargetProperty = AvaloniaProperty.Register<Knob, string?>(nameof(MidiTarget));
     public static readonly StyledProperty<double> ScaleProperty = AvaloniaProperty.Register<Knob, double>(nameof(Scale), 1.0);
     public static readonly StyledProperty<ICommand?> LearnCommandProperty = AvaloniaProperty.Register<Knob, ICommand?>(nameof(LearnCommand));
@@ -46,7 +50,7 @@ public class Knob : Avalonia.Controls.Control
     {
         AffectsMeasure<Knob>(ScaleProperty);
         AffectsRender<Knob>(ScaleProperty, ValueProperty, MinimumProperty, MaximumProperty, LabelProperty, DisplayTextProperty,
-            IsBipolarProperty, IsLearningProperty);
+            IsBipolarProperty, IsLearningProperty, PickupDirectionProperty, PickupPositionProperty);
         FocusableProperty.OverrideDefaultValue<Knob>(true);
     }
 
@@ -68,6 +72,8 @@ public class Knob : Avalonia.Controls.Control
     public string? DisplayText { get => GetValue(DisplayTextProperty); set => SetValue(DisplayTextProperty, value); }
     public bool IsBipolar { get => GetValue(IsBipolarProperty); set => SetValue(IsBipolarProperty, value); }
     public bool IsLearning { get => GetValue(IsLearningProperty); set => SetValue(IsLearningProperty, value); }
+    public int PickupDirection { get => GetValue(PickupDirectionProperty); set => SetValue(PickupDirectionProperty, value); }
+    public double PickupPosition { get => GetValue(PickupPositionProperty); set => SetValue(PickupPositionProperty, value); }
     public string? MidiTarget { get => GetValue(MidiTargetProperty); set => SetValue(MidiTargetProperty, value); }
     /// <summary>Size factor (1 = 76x104 px; mixer strips use a smaller variant).</summary>
     public double Scale { get => GetValue(ScaleProperty); set => SetValue(ScaleProperty, value); }
@@ -150,6 +156,8 @@ public class Knob : Avalonia.Controls.Control
         if (IsBipolar) DrawArc(ctx, c, r, Math.Min(0.5, t), Math.Max(0.5, t), pen);
         else DrawArc(ctx, c, r, 0, t, pen);
 
+        if (PickupDirection != 0) DrawPickupHint(ctx, c, r, t);
+
         // pointer line
         double a = (StartAngle + SweepAngle * t) * Math.PI / 180.0;
         var p1 = new Point(c.X + Math.Cos(a) * (r - 18), c.Y + Math.Sin(a) * (r - 18));
@@ -159,6 +167,26 @@ public class Knob : Avalonia.Controls.Control
         string value = IsLearning ? "learn…" : DisplayText ?? Value.ToString("0.#", CultureInfo.InvariantCulture);
         DrawText(ctx, value, 12, IsLearning ? LearnBrush : TextBrush, w, 72);
         if (!string.IsNullOrEmpty(Label)) DrawText(ctx, Label!, 11, DimBrush, w, 88);
+    }
+
+    /// <summary>LATCH hint: a dashed ring segment from the MIDI knob's position to the stored value, a tick at the knob and an arrowhead pointing the way.</summary>
+    private void DrawPickupHint(DrawingContext ctx, Point c, double r, double t)
+    {
+        double pos = Math.Clamp(PickupPosition, 0, 1);
+        var dash = new Pen(LearnBrush, 2, new DashStyle(new double[] { 0.6, 2.4 }, 0), PenLineCap.Round);
+        DrawArc(ctx, c, r + 5, Math.Min(pos, t), Math.Max(pos, t), dash);
+        double a = (StartAngle + SweepAngle * pos) * Math.PI / 180.0;
+        var tick = new Pen(LearnBrush, 2, lineCap: PenLineCap.Round);
+        ctx.DrawLine(tick, new Point(c.X + Math.Cos(a) * (r - 3), c.Y + Math.Sin(a) * (r - 3)), new Point(c.X + Math.Cos(a) * (r + 9), c.Y + Math.Sin(a) * (r + 9)));
+        // arrowhead at the tick: tangent direction clockwise (+1, value above the knob) or counter-clockwise (-1)
+        double dir = PickupDirection > 0 ? 1 : -1;
+        double tx = -Math.Sin(a) * dir, ty = Math.Cos(a) * dir;           // unit tangent (screen coordinates)
+        var tip = new Point(c.X + Math.Cos(a) * (r + 5) + tx * 7, c.Y + Math.Sin(a) * (r + 5) + ty * 7);
+        var b1 = new Point(c.X + Math.Cos(a) * (r + 9), c.Y + Math.Sin(a) * (r + 9));
+        var b2 = new Point(c.X + Math.Cos(a) * (r + 1), c.Y + Math.Sin(a) * (r + 1));
+        var geo = new StreamGeometry();
+        using (var g = geo.Open()) { g.BeginFigure(tip, true); g.LineTo(b1); g.LineTo(b2); g.EndFigure(true); }
+        ctx.DrawGeometry(LearnBrush, null, geo);
     }
 
     private static void DrawArc(DrawingContext ctx, Point c, double r, double t0, double t1, Pen pen)

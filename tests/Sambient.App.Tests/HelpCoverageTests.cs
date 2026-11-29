@@ -85,6 +85,29 @@ public class HelpCoverageTests
         Assert.True(missing.Count == 0, "unknown topic ids:\n" + string.Join("\n", missing.Distinct()));
     }
 
+    // ------------------------------------------------------------------ regression: the page must not jump
+
+    [AvaloniaFact]
+    public void SelectingAPaletteOrLayer_DoesNotScrollThePage()
+    {
+        using var rig = new Rig();
+        rig.Window.Height = 700;
+        rig.Vm.PianoRollView = true;                       // the user-reported case: piano roll view on
+        rig.ExpandAll();
+        var sv = rig.Window.GetVisualDescendants().OfType<ScrollViewer>().OrderByDescending(x => x.Extent.Height).First();
+        void Settle() { for (int i = 0; i < 4; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); rig.Layout(); } }
+
+        foreach (var act in new Action[] { () => rig.Vm.Slots[2].ClickCommand.Execute(null), () => rig.Vm.SelectLayer(2), () => rig.Vm.SelectLayer(0) })
+        {
+            sv.Offset = new Avalonia.Vector(0, 700);
+            Settle();
+            double before = sv.Offset.Y;
+            act();
+            Settle();
+            Assert.Equal(before, sv.Offset.Y);
+        }
+    }
+
     // ------------------------------------------------------------------ headless rig
 
     private sealed class Rig : IDisposable

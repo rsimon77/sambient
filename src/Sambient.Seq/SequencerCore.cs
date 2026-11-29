@@ -49,6 +49,20 @@ internal sealed class SequencerCore : IEngineSequencer
     internal bool ResetReverbOnChange { get => _resetReverb; set => _resetReverb = value; }
     public Action<SeqTapEvent>? Tap;
 
+    // ---- MIDI sync (see MidiSync.cs)
+    private volatile ISeqMidiSink? _sink;
+    private volatile bool _txClock;
+    private volatile bool _ext;
+    /// <summary>Receives the sequencer's notes and (with <see cref="TxClock"/>) its 24 ppqn clock; called on the audio thread.</summary>
+    internal ISeqMidiSink? MidiSink { get => _sink; set => _sink = value; }
+    /// <summary>TX.CK: send 24 ppqn clock + Start/Stop to the sink while the transport runs.</summary>
+    internal bool TxClock { get => _txClock; set => _txClock = value; }
+    /// <summary>External clock mode: the BPM and the transport follow an <see cref="ITransportSource"/>.</summary>
+    internal bool External { get => _ext; set => _ext = value; }
+    private bool _extArmed, _extPending;
+    private double _tickToNext;
+    private const double SlewGain = 0.05;
+
     // ---- active material
     private PreparedPalette? _active, _queued;
     private ChainPlan? _chain;
@@ -142,6 +156,7 @@ internal sealed class SequencerCore : IEngineSequencer
                 m = Math.Min(m, _beatToNext);
                 if (_state == TransportState.Playing)
                 {
+                    if (_txClock && _sink != null) m = Math.Min(m, _tickToNext);
                     if (_active != null && _active.Pattern.PatternBars > 0) m = Math.Min(m, _barToNext);
                     for (int t = 0; t < Tracks; t++)
                     {
@@ -166,6 +181,7 @@ internal sealed class SequencerCore : IEngineSequencer
         {
             _beatToNext -= n;
             _barToNext -= n;
+            _tickToNext -= n;
             for (int t = 0; t < Tracks; t++)
             {
                 if (!_running[t]) continue;
@@ -191,6 +207,13 @@ internal sealed class SequencerCore : IEngineSequencer
         while (_state != TransportState.Stopped && _beatToNext <= Eps) OnBeat();
         if (_state != TransportState.Playing) return;
 
+        if (_txClock && _sink is { } sink)
+        {
+            double tick = 60.0 / Math.Max(1f, _p.Get(GlobalParamId.Bpm)) * _fs / 24.0;
+            if (_tickToNext < -tick) _tickToNext = 0;      // clock was off for a while: no burst
+            while (_tickToNext <= Eps) { sink.ClockTick(); _tickToNext += tick; }
+        }
+
         var pat = _active!.Pattern;
         if (pat.PatternBars > 0)
         {
@@ -210,7 +233,7 @@ internal sealed class SequencerCore : IEngineSequencer
                 if (pl[i] <= Eps)
                 {
                     Emit(SeqTapKind.NoteOff, t, _curStep[t], pn[i], 0);
-                    _host.SeqNoteOff(t, pn[i]);
+                    _host.SeqNoteOff(t, pn[i]); _sink?.NoteOff(t, pn[i]);
                     int last = --_pendCount[t];
                     pl[i] = pl[last]; pn[i] = pn[last];
                 }
@@ -255,8 +278,8 @@ internal sealed class SequencerCore : IEngineSequencer
         switch (c.Type)
         {
             case CmdType.Play: StartTransport(c.A); break;
-            case CmdType.Stop: StopTransport(kill: true); break;
-            case CmdType.StopNatural: StopTransport(kill: false); break;
+            case CmdType.Stop: _extArmed = _extPending = false; StopTransport(kill: true); break;
+            case CmdType.StopNatural: _extArmed = _extPending = false; StopTransport(kill: false); break;
             case CmdType.Load:
                 if (c.Palette != null) { _queued = null; _chain = null; _fade = Fade.None; SwitchTo(c.Palette); }
                 break;
@@ -282,8 +305,82 @@ internal sealed class SequencerCore : IEngineSequencer
                 if ((uint)c.A < Tracks) _hasOvr[c.A] = true;        // so the next step boundary restores it
                 break;
             case CmdType.Seed: _rng = c.A == 0 ? 1u : (uint)c.A; break;
+            case CmdType.ExtArm: _extArmed = true; break;
+            case CmdType.ExtStart:
+                if (_state != TransportState.Stopped) StopTransport(kill: false);
+                _extPending = true; _extSeek = 0; break;
+            case CmdType.ExtContinue:
+                if (_state == TransportState.Stopped) { _extPending = true; _extSeek = c.A * 0.25; }   // SPP in 16ths = 0.25 quarter notes
+                break;
+            case CmdType.ExtStop: _extArmed = _extPending = false; if (_state != TransportState.Stopped) StopTransport(kill: false); break;
+            case CmdType.ExtTick: OnExtTick(c.A); break;
         }
         Publish();
+    }
+
+    private double _extSeek;
+
+    /// <summary>One external clock tick (index = ticks since the external Start / song position, 24 per beat).</summary>
+    private void OnExtTick(int index)
+    {
+        if (!_ext) return;
+        bool beat = index % 24 == 0;
+        if (_state == TransportState.Stopped)
+        {
+            if (_active == null) return;
+            if (_extPending || (_extArmed && beat))
+            {
+                bool cont = _extSeek > 0;
+                _extArmed = _extPending = false;
+                StartTransport(0);
+                if (cont) SeekQuarters(_extSeek);
+                _extSeek = 0;
+            }
+            return;
+        }
+        if (_state != TransportState.Playing) return;
+        // Phase lock: the audio block quantises the tick (<= one block late), so only slew gently towards the tick grid.
+        double beatLen = 60.0 / Math.Max(1f, _p.Get(GlobalParamId.Bpm)) * _fs;
+        double elapsed = beatLen - _beatToNext;                       // position inside the current beat
+        double err = elapsed - (index % 24) / 24.0 * beatLen;
+        err -= Math.Round(err / beatLen) * beatLen;                   // wrap to +-half a beat
+        double shift = Math.Clamp(err * SlewGain, -beatLen / 48, beatLen / 48);
+        if (Math.Abs(shift) > 0.5) ShiftTime(shift);
+    }
+
+    /// <summary>Delays (positive) or advances (negative) every pending event by <paramref name="d"/> samples.</summary>
+    private void ShiftTime(double d)
+    {
+        _beatToNext += d;
+        if (_barToNext != double.MaxValue) _barToNext += d;
+        _tickToNext += d;
+        for (int t = 0; t < Tracks; t++)
+        {
+            if (!_running[t]) continue;
+            _toNext[t] += d;
+            var pl = _pendLeft[t];
+            for (int i = 0; i < _pendCount[t]; i++) pl[i] += d;
+        }
+    }
+
+    /// <summary>Song-position seek right after <see cref="StartTracks"/>: every track continues at <paramref name="q"/> quarter notes.</summary>
+    private void SeekQuarters(double q)
+    {
+        double beat = 60.0 / Math.Max(1f, _p.Get(GlobalParamId.Bpm)) * _fs;
+        for (int t = 0; t < Tracks; t++)
+        {
+            int sn = Math.Clamp((int)MathF.Round(_p.Get(t, ParamId.StepNote)), 0, StepQuarters.Length - 1);
+            double steps = q / StepQuarters[sn];
+            double next = Math.Ceiling(steps - Eps);
+            _toNext[t] = (next - steps) * StepQuarters[sn] * beat;
+            _played[t] = (int)(((long)next) % Len(t));
+            _absSteps[t] = (long)next;
+        }
+        int bars = _active!.Pattern.PatternBars;
+        if (bars > 0) { double cyc = bars * 4.0; _barToNext = (cyc - q % cyc) * beat; }
+        double inBeat = q - Math.Floor(q);
+        _beatToNext = inBeat <= Eps ? 0 : (1 - inBeat) * beat;
+        _beatIdx = (int)Math.Ceiling(q - Eps);
     }
 
     private void StartTransport(int preBeats)
@@ -295,7 +392,7 @@ internal sealed class SequencerCore : IEngineSequencer
         preBeats = Math.Clamp(preBeats, 0, 8);
         _preTotal = preBeats; _preDone = 0;
         if (preBeats > 0) _state = TransportState.PreCount;
-        else { _state = TransportState.Playing; StartTracks(); }
+        else { _state = TransportState.Playing; StartTracks(); SinkStart(); }
         Emit(SeqTapKind.Started, -1, -1, 0, 0);
     }
 
@@ -325,19 +422,26 @@ internal sealed class SequencerCore : IEngineSequencer
         _preDone = _preTotal = 0;
         _cycleCount = 0;
         if (kill) KillVoices();
-        if (was) Emit(SeqTapKind.Stopped, -1, -1, 0, 0);
+        if (was) { Emit(SeqTapKind.Stopped, -1, -1, 0, 0); if (_txClock) _sink?.ClockStop(); }
+    }
+
+    private void SinkStart()
+    {
+        _tickToNext = 0;
+        if (_txClock) _sink?.ClockStart();
     }
 
     private void KillVoices()
     {
         _host.ReleaseAllNotes();
+        _sink?.AllNotesOff();
         for (int l = 0; l < Tracks; l++) _p.SetOverride(l, ParamId.Release, KillReleaseKnob);   // ~5 ms release: click-free but immediate
         _killActive = true; _killLeft = KillSeconds * _fs;
     }
 
     private void ReleasePending(int t)
     {
-        for (int i = 0; i < _pendCount[t]; i++) { Emit(SeqTapKind.NoteOff, t, _curStep[t], _pendNote[t][i], 0); _host.SeqNoteOff(t, _pendNote[t][i]); }
+        for (int i = 0; i < _pendCount[t]; i++) { Emit(SeqTapKind.NoteOff, t, _curStep[t], _pendNote[t][i], 0); _host.SeqNoteOff(t, _pendNote[t][i]); _sink?.NoteOff(t, _pendNote[t][i]); }
         _pendCount[t] = 0;
     }
 
@@ -350,7 +454,7 @@ internal sealed class SequencerCore : IEngineSequencer
             for (int k = 0; k < n; k++) _p.Set(l, (ParamId)k, p.LayerBase[l * n + k]);
         foreach (var g in PatternPalette.PatternGlobals)
         {
-            if (g == GlobalParamId.Bpm && !_bpmFromPalette) continue;
+            if (g == GlobalParamId.Bpm && (!_bpmFromPalette || _ext)) continue;   // an external clock owns the tempo
             _p.Set(g, p.GlobalBase[(int)g]);
         }
         if (_resetReverb) _host.ResetReverb();
@@ -372,7 +476,7 @@ internal sealed class SequencerCore : IEngineSequencer
         {
             if (_preDone >= _preTotal)
             {
-                _state = TransportState.Playing; StartTracks(); _beatIdx = 0; accent = true;
+                _state = TransportState.Playing; StartTracks(); SinkStart(); _beatIdx = 0; accent = true;
                 if (_metronomeOn) Click(accent);
             }
             else
@@ -551,14 +655,14 @@ internal sealed class SequencerCore : IEngineSequencer
             for (int k = 0; k < _pendCount[t]; k++)
                 if (pn[k] == note) { int last = --_pendCount[t]; pn[k] = pn[last]; pl[k] = pl[last]; break; }
             Emit(SeqTapKind.NoteOn, t, _curStep[t], note, n.Velocity);
-            _host.SeqNoteOn(t, note, n.Velocity);
+            _host.SeqNoteOn(t, note, n.Velocity); _sink?.NoteOn(t, note, n.Velocity);
             if (_pendCount[t] < PendCap)
             {
                 int c = _pendCount[t]++;
                 pn[c] = (byte)note;
                 pl[c] = Math.Max(1.0, (n.Tie - 1 + DefaultGate) * stepSamples);
             }
-            else _host.SeqNoteOff(t, note);     // pending list full (cannot happen with 64 steps x 8 notes): do not leave it hanging
+            else { _host.SeqNoteOff(t, note); _sink?.NoteOff(t, note); }     // pending list full (cannot happen with 64 steps x 8 notes): do not leave it hanging
         }
     }
 

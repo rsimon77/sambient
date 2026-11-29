@@ -168,6 +168,7 @@ public partial class MainViewModel
         if (model != null) { seq.LoadModel(model, slot); _pendingRefresh = true; _pendingSince = Environment.TickCount64; }
         Volatile.Write(ref _seq, seq);
         _router.Listener = _noteTap;
+        _midi?.HookSequencer();
     }
 
     private void LoadStartupPalette()
@@ -224,6 +225,7 @@ public partial class MainViewModel
         finally { _loading = wasLoading; }
         RefreshPalettePanel();
         RefreshSteps();
+        RefreshExtras();
         _baselineValid = false;                  // the edit baseline of the live-edit dirty tracking is re-taken once the palette is applied
         if (Seq.CurrentBank >= 0 && (_settings.LastBank != Seq.CurrentBank || _settings.LastSlot != Seq.CurrentSlot))
         {
