@@ -771,6 +771,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TickSequencer();
         TickExtras();
         TickLcd();
+        TickFxChain();
         TickMidiPanel();
         TickSamplingPanel();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();

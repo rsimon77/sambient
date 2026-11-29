@@ -1,12 +1,14 @@
 namespace Sambient.Seq;
 
-internal enum CmdType : byte { Play, Stop, StopNatural, Load, Adopt, Queue, SetChain, ClearChain, LiveParam, Seed, ExtArm, ExtStart, ExtContinue, ExtStop, ExtTick }
+internal enum CmdType : byte { Play, Stop, StopNatural, Load, Adopt, Queue, SetChain, ClearChain, LiveParam, Seed, ExtArm, ExtStart, ExtContinue, ExtStop, ExtTick, Seek }
 
 internal struct SeqCommand
 {
     public CmdType Type;
     public int A, B;
     public float F;
+    /// <summary>Position in quarter notes (Seek; Play: optional start position, 0 = from the beginning).</summary>
+    public double D;
     public PreparedPalette? Palette;
     public ChainPlan? Chain;
 }

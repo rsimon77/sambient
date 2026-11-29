@@ -215,6 +215,8 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     public int OscillatorsUsed => _budget.Used;
     /// <summary>The classic budget limit (34 oscillators).</summary>
     public int OscillatorLimit => PolyphonyBudget.Limit;
+    /// <summary>Peak meters at the main points of the signal flow (FX chain view).</summary>
+    public EngineMeters Meters { get; } = new();
     public float PeakLeft => Volatile.Read(ref _pubPeakL);
     public float PeakRight => Volatile.Read(ref _pubPeakR);
     public long DroppedEvents => Events.Dropped;
@@ -260,6 +262,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         Volatile.Write(ref _pubPeakL, _peakL);
         Volatile.Write(ref _pubPeakR, _peakR);
         Volatile.Write(ref _pubVoices, voices);
+        Meters.EndBlock();
     }
 
     /// <summary>Test hook: when set, called with "reverb", "fx" and "master" as these stages run (in order) for each chunk.</summary>
@@ -330,16 +333,19 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         {
             scratch.Clear();
             _layers[li].Render(scratch, n);
+            float lpk = 0f;
             for (int i = 0; i < n; i++)
             {
                 float m = _mute[li].Next();
                 float rs = _revSend[li].Next();
                 float ss = _shimSend[li].Next();
                 float l = scratch[2 * i] * m, r = scratch[2 * i + 1] * m;
+                lpk = Math.Max(lpk, Math.Max(MathF.Abs(l), MathF.Abs(r)));
                 dryL[i] += l; dryR[i] += r;
                 revL[i] += l * rs; revR[i] += r * rs;
                 shL[i] += l * ss; shR[i] += r * ss;
             }
+            Meters.Note(MeterId.Layer1 + li, lpk);
         }
 
         if (lineMix)
@@ -357,8 +363,11 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             }
         }
 
+        Meters.Note(MeterId.SendReverb, revL, revR);
+        Meters.Note(MeterId.SendShimmer, shL, shR);
         StageTrace?.Invoke("reverb");
         _reverb.Process(revL, revR, shL, shR, wetL, wetR);
+        Meters.Note(MeterId.ReverbWet, wetL, wetR);
         for (int i = 0; i < n; i++) { dryL[i] += wetL[i]; dryR[i] += wetR[i]; }
 
         // FX routing (as the original): POST = master FX after the pattern level, so FX tails survive PTN LVL 0;
@@ -367,6 +376,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         if (!fxPre) ApplyPatternLevel(dryL, dryR);
         StageTrace?.Invoke("fx");
         _fx.Process(dryL, dryR);
+        Meters.Note(MeterId.FxOut, dryL, dryR);
         if (fxPre) ApplyPatternLevel(dryL, dryR);
 
         if (lineMix) for (int i = 0; i < n; i++) { dryL[i] += bypL[i]; dryR[i] += bypR[i]; }
@@ -377,6 +387,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             float g = ParamCurves.LevelGain(_master.Next());
             if (_duckDir < 0) { _duck -= _duckStep; if (_duck < 0f) _duck = 0f; g *= _duck; }
             else if (_duckDir > 0) { _duck += _duckStep; if (_duck > 1f) _duck = 1f; g *= _duck; }
+            Meters.Note(MeterId.VolumeOut, Math.Max(MathF.Abs(dryL[i] * g), MathF.Abs(dryR[i] * g)));
             float l = SoftClip(dryL[i] * g);
             float r = SoftClip(dryR[i] * g);
             output[2 * i] = l; output[2 * i + 1] = r;
@@ -430,6 +441,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             float g = ParamCurves.LevelGain(_patternLevel.Next());
             l[i] *= g; r[i] *= g;
         }
+        Meters.Note(MeterId.PatternOut, l, r);
     }
 
     public static float SoftClip(float x)

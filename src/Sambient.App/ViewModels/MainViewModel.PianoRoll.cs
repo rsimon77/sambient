@@ -105,6 +105,7 @@ public partial class MainViewModel
         if (_roll == null || !PianoRollView) return;
         double pos = state == TransportState.Stopped || playheadStep < 0 ? -1 : playheadStep + Seq.StepPhase(SelIdx);
         _roll.SetPlayhead(pos, FollowPlayhead);
+        _roll.SetStartMarker(Seq.StartPositionSteps(SelIdx) ?? -1);
         _roll.Tick();
         if (_tickCount % 6 == 0) UpdateRollScale();
     }
@@ -180,6 +181,7 @@ public partial class MainViewModel
         }
 
         public void SelectStep(int step) => vm.SelectStep(step);
+        public void SeekTo(double step) => vm.Seq.SeekTo(step, vm.SelIdx);
         public void Audition(int note, bool on) => vm.RollAudition(note, on);
         public void AuditionTap(int note) => vm.RollAuditionTap(note);
 

@@ -42,7 +42,8 @@ public static partial class HelpTexts
             "Jobb klikk / söprés = törlés · Shift+kattintás = kijelölés bővítése · Cmd/Ctrl+húzás = téglalapos kijelölés\n" +
             "Cmd/Ctrl+A / C / X / V / Z = mind / másolás / kivágás / beillesztés / visszavonás · nyilak = léptetés (Shift = oktáv)\n" +
             "Cmd+görgő = idő nagyítása · Alt+görgő = hangmagasság nagyítása · Shift+görgő = oldalra görgetés\n" +
-            "Lépésléc: kattintás = lépés kijelölése, az END jelölő húzása = sávhossz\n" +
+            "Lépésléc, felső rész: kattintás a számra = lépés kijelölése, az END jelölő húzása = sávhossz\n" +
+            "Lépésléc, alsó csík: lejátszófej (háromszög) húzása vagy kattintás = ugrás az adott lépésre (Alt = lépések között is). Lejátszás közben azonnal odaugrik, leállítva a PLAY innen indul (a kezdőpontot a STOP újabb megnyomása törli)\n" +
             "Velocity sáv: húzás a sávon = erősség beállítása (húzással több hangon is)",
             shortcut: "Esc = kijelölés megszüntetése");
         Hu("roll.info", "Kijelölés információ", "A kijelölt hang(ok) adatai: hangnév, lépés, hossz, velocity és valószínűség.");

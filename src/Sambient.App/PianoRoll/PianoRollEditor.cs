@@ -7,6 +7,9 @@ namespace Sambient.App.PianoRoll;
 
 public enum RollTool { Draw, Select, Erase }
 public enum RollZone { None, Keys, Ruler, Grid, Velocity }
+
+/// <summary>Where on the step ruler a pointer is: the lower scrub strip (playhead handle), the END flag, or the step numbers.</summary>
+public enum RulerPart { None, Scrub, EndFlag, Steps }
 public enum RollCursor { Arrow, Cross, Hand, Resize, Pan }
 public enum RollButton { Left, Right, Middle }
 
@@ -23,10 +26,10 @@ public readonly record struct DrawNote(RollNote Note, bool Selected, bool Ghost,
 /// </summary>
 public sealed class PianoRollEditor
 {
-    public const double KeyW = 54, RulerH = 24, VelH = 66, VelGap = 6, DragThreshold = 3, LengthGrabPx = 7;
+    public const double KeyW = 54, RulerH = 24, VelH = 66, VelGap = 6, DragThreshold = 3, LengthGrabPx = 7, ScrubTop = 15, ScrubSendMs = 100;
     private const int StatusTicks = 100;
 
-    private enum Gesture { None, Add, Move, Resize, Marquee, Erase, Ruler, Length, Velocity, Pan, Keys }
+    private enum Gesture { None, Add, Move, Resize, Marquee, Erase, Ruler, Length, Velocity, Pan, Keys, Scrub }
 
     private readonly IRollHost _host;
     private TrackSnapshot? _snap;
@@ -55,6 +58,10 @@ public sealed class PianoRollEditor
     public int SelectedStep { get; set; }
     /// <summary>Playhead position in steps (step + phase), or -1.</summary>
     public double Playhead { get; private set; } = -1;
+    /// <summary>Start position (steps) PLAY will begin at while stopped, or -1 for the beginning. Set by the application, shown as a hollow handle.</summary>
+    public double StartMarker { get; private set; } = -1;
+    /// <summary>Time source for the ~10 Hz throttle of live scrubbing (replaceable in tests).</summary>
+    public Func<long> Clock { get; set; } = () => Environment.TickCount64;
     public string StatusText { get; private set; } = "";
     public bool[]? Scale { get; set; }
     public bool ScaleVisible { get; set; }
@@ -146,6 +153,13 @@ public sealed class PianoRollEditor
         Raise();
     }
 
+    public void SetStartMarker(double pos)
+    {
+        if (pos == StartMarker) return;
+        StartMarker = pos;
+        Raise();
+    }
+
     public void SetStatus(string text) { StatusText = text; _statusTicks = text.Length == 0 ? 0 : StatusTicks; Raise(); }
 
     /// <summary>Called from the 30 Hz tick: lets status messages fade out.</summary>
@@ -177,6 +191,11 @@ public sealed class PianoRollEditor
     public bool IsDragging => _gesture != Gesture.None;
     public Rect? MarqueeRect { get; private set; }
     public int? LengthPreview => _gesture == Gesture.Length ? _lengthPreview : null;
+    /// <summary>The position (steps) the playhead handle is being dragged to, or null when not scrubbing.</summary>
+    public double? ScrubPreview => _gesture == Gesture.Scrub ? _scrubPos : null;
+    private double _scrubPos;
+    private long _scrubSent;
+    private bool _scrubFree;
     public RollCursor Cursor { get; private set; } = RollCursor.Cross;
 
     /// <summary>Notes as they should be drawn now, previews of the running gesture included.</summary>
@@ -237,7 +256,7 @@ public sealed class PianoRollEditor
         switch (zone)
         {
             case RollZone.Keys when button == RollButton.Left: PressKeys(p); break;
-            case RollZone.Ruler when button == RollButton.Left: PressRuler(p); break;
+            case RollZone.Ruler when button == RollButton.Left: PressRuler(p, mods); break;
             case RollZone.Grid: PressGrid(p, mods, button, clickCount); break;
             case RollZone.Velocity when button == RollButton.Left: PressVelocity(p); break;
         }
@@ -250,10 +269,36 @@ public sealed class PianoRollEditor
         Raise();
     }
 
-    private void PressRuler(Point p)
+    /// <summary>
+    /// Ruler gesture rules (so the three ruler interactions never collide): the LOWER strip (<see cref="ScrubTop"/> .. bottom) is the scrub strip - the
+    /// playhead handle sits there; press / drag anywhere in it moves the playhead (whole steps, Alt = free). In the UPPER part the END flag
+    /// (within <see cref="LengthGrabPx"/> of the length marker) drags the track length, and a plain click on the step numbers selects the step.
+    /// </summary>
+    public RulerPart RulerPartAt(Point p)
     {
-        double markerX = GridRect.X + View.StepToX(Length);
-        if (Math.Abs(p.X - markerX) <= LengthGrabPx)
+        if (!RulerRect.Contains(p)) return RulerPart.None;
+        if (p.Y >= ScrubTop) return RulerPart.Scrub;
+        return Math.Abs(p.X - (GridRect.X + View.StepToX(Length))) <= LengthGrabPx ? RulerPart.EndFlag : RulerPart.Steps;
+    }
+
+    /// <summary>The position in steps a scrub at control x maps to: the nearest whole step (free fractions with Alt), kept inside the track.</summary>
+    public double ScrubPositionAt(double x, bool free)
+    {
+        double step = View.XToStep(x - GridRect.X);
+        double max = free ? Math.Max(0, Length - 0.001) : Math.Max(0, Length - 1);
+        return Math.Clamp(free ? step : Math.Round(step, MidpointRounding.AwayFromZero), 0, max);
+    }
+
+    private void PressRuler(Point p, KeyModifiers mods)
+    {
+        var part = RulerPartAt(p);
+        if (part == RulerPart.Scrub)
+        {
+            _gesture = Gesture.Scrub; _scrubFree = mods.HasFlag(KeyModifiers.Alt); _scrubPos = ScrubPositionAt(p.X, _scrubFree); _scrubSent = Clock();
+            Cursor = RollCursor.Hand;
+            if (Playhead >= 0) _host.SeekTo(_scrubPos);          // playing: jump right away, then follow the drag at ~10 Hz
+        }
+        else if (part == RulerPart.EndFlag)
         {
             _gesture = Gesture.Length; _lengthPreview = Length; Cursor = RollCursor.Resize;
         }
@@ -367,6 +412,11 @@ public sealed class PianoRollEditor
                 Raise(); return;
             case Gesture.Ruler:
                 SelectStepAt(p.X - GridRect.X); return;
+            case Gesture.Scrub:
+                _scrubFree = mods.HasFlag(KeyModifiers.Alt);
+                _scrubPos = ScrubPositionAt(p.X, _scrubFree);
+                if (Playhead >= 0 && Clock() - _scrubSent >= ScrubSendMs) { _scrubSent = Clock(); _host.SeekTo(_scrubPos); }
+                Raise(); return;
             case Gesture.Length:
                 _lengthPreview = Math.Clamp((int)Math.Round(View.XToStep(p.X - GridRect.X), MidpointRounding.AwayFromZero), 1, SeqLimits.MaxSteps);
                 Raise(); return;
@@ -452,7 +502,7 @@ public sealed class PianoRollEditor
                 cell = (View.XToStepIndex(g.X), View.YToNote(g.Y));
             }
         }
-        else if (zone == RollZone.Ruler && Math.Abs(p.X - (GridRect.X + View.StepToX(Length))) <= LengthGrabPx) cursor = RollCursor.Resize;
+        else if (zone == RollZone.Ruler) cursor = RulerPartAt(p) switch { RulerPart.EndFlag => RollCursor.Resize, RulerPart.Scrub => RollCursor.Hand, _ => cursor };
         else if (zone == RollZone.Keys) cursor = RollCursor.Hand;
         if (cursor != Cursor || cell != HoverCell) { Cursor = cursor; HoverCell = cell; Raise(); }
         _hoverStep = zone == RollZone.Grid ? View.XToStepIndex(p.X - GridRect.X) : -1;
@@ -477,6 +527,11 @@ public sealed class PianoRollEditor
         switch (g)
         {
             case Gesture.Keys: EndAudition(); break;
+            case Gesture.Scrub:
+                _scrubPos = ScrubPositionAt(p.X, mods.HasFlag(KeyModifiers.Alt));
+                _host.SeekTo(_scrubPos);
+                if (Playhead < 0) StartMarker = _scrubPos;           // stopped: the handle stays where it was dropped (the application confirms it)
+                break;
             case Gesture.Length:
                 if (_lengthPreview != Length) CommitLength(_lengthPreview);
                 break;
