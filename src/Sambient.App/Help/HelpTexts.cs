@@ -33,6 +33,7 @@ public static partial class HelpTexts
         AddImport();
         AddExtras();
         AddUi();
+        AddPanels();
     }
 
     /// <summary>Topic for the id in the active language (Hungarian fallback), or null when the id is unknown.</summary>

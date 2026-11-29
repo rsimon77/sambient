@@ -292,6 +292,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         warm.Start();
 
         InitExtras();
+        InitMidiPanel();
+        InitSamplingPanel();
         SelectLayer((int)_params.Get(GlobalParamId.SelectedLayer) - 1);
         LoadStartupPalette();
         LoadChainFromProject();
@@ -769,6 +771,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TickSequencer();
         TickExtras();
         TickLcd();
+        TickMidiPanel();
+        TickSamplingPanel();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();
         foreach (var st in Strips)
         {
@@ -929,6 +933,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _timer.Stop();
         SaveSettingsNow();
         _session.ClearAutosave();           // reached on a confirmed close only: unsaved changes were saved or deliberately dropped
+        SamplingUi?.Dispose();
         _portWatcher?.Dispose();
         _midi?.Dispose();
         _audio.Dispose();
