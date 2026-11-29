@@ -15,19 +15,26 @@ public partial class MainWindow
             Avalonia.Threading.Dispatcher.UIThread.Post(() => box.Focus());
     }
 
-    /// <summary>A row of the preset list was clicked: apply the preset and close the list.</summary>
+    /// <summary>
+    /// A row of the preset list was clicked: apply the preset and close the list. Applying rebuilds <see cref="MainViewModel.PresetRows"/>,
+    /// which must not happen while the ListBox is still committing its selection (its SelectionModel then enumerates stale indices and
+    /// throws), so the work is posted to run after the selection event has finished.
+    /// </summary>
     private void OnPresetPicked(object? sender, SelectionChangedEventArgs e)
     {
         if (_presetPicking || sender is not ListBox lb || DataContext is not MainViewModel vm) return;
         if (lb.SelectedItem is not PresetRow { Preset: { } preset }) return;
         _presetPicking = true;
-        try
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            vm.ApplyPreset(preset);
-            lb.SelectedItem = null;
-            (this.FindControl<Button>("PresetButton")?.Flyout as Flyout)?.Hide();
-        }
-        finally { _presetPicking = false; }
+            try
+            {
+                lb.SelectedItem = null;
+                (this.FindControl<Button>("PresetButton")?.Flyout as Flyout)?.Hide();
+                vm.ApplyPreset(preset);
+            }
+            finally { _presetPicking = false; }
+        });
     }
 
     private async void OnSavePresetClick(object? sender, RoutedEventArgs e)

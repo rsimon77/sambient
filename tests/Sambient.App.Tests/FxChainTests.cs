@@ -169,3 +169,48 @@ public class FxChainTests
         Assert.Equal(Array.IndexOf(MainViewModel.DrawerKeys, "sampling"), rig.Vm.SelectedDrawer);
     }
 }
+
+/// <summary>Picking a row of the preset list (the list is rebuilt by the pick) must not crash the selection model.</summary>
+[Collection("headless-ui")]
+public class PresetPickerUiTests
+{
+    [AvaloniaFact]
+    public void PickingAPresetFromTheOpenList_AppliesIt_WithoutCrashing()
+    {
+        string sandbox = Path.Combine(Path.GetTempPath(), "sambient-pick-" + Guid.NewGuid().ToString("N"));
+        var old = new Dictionary<string, string?>();
+        foreach (var (k, v) in new[] { ("SAMBIENT_DATA_DIR", Path.Combine(sandbox, "data")), ("SAMBIENT_PROJECTS_DIR", Path.Combine(sandbox, "Documents", "Sambient")) })
+        { old[k] = Environment.GetEnvironmentVariable(k); Environment.SetEnvironmentVariable(k, v); }
+        var vm = new MainViewModel();
+        vm.MasterKnob.Value = 0;
+        var w = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
+        try
+        {
+            w.Show();
+            void Pump() { for (int i = 0; i < 4; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); w.UpdateLayout(); } }
+            Pump();
+            var btn = w.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == "PresetButton");
+            var fly = (Avalonia.Controls.Flyout)btn.Flyout!;
+            fly.ShowAt(btn);
+            Pump();
+            var list = ((Avalonia.Controls.StackPanel)fly.Content!).Children.OfType<Avalonia.Controls.ListBox>().Single();
+            for (int pick = 0; pick < 2; pick++)
+            {
+                if (!fly.IsOpen) { fly.ShowAt(btn); Pump(); }
+                int idx = vm.PresetRows.ToList().FindIndex(r => r.IsPreset && !r.IsCurrent);
+                var expected = vm.PresetRows[idx].Preset!;
+                list.SelectedIndex = idx;
+                Pump();
+                Assert.Same(expected, vm.CurrentPreset);
+                Assert.Null(list.SelectedItem);
+                Assert.False(fly.IsOpen);
+            }
+        }
+        finally
+        {
+            w.Close(); vm.Dispose();
+            foreach (var (k, v) in old) Environment.SetEnvironmentVariable(k, v);
+            try { Directory.Delete(sandbox, true); } catch { }
+        }
+    }
+}
