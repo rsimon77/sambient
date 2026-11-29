@@ -26,6 +26,35 @@ public sealed class AppSettings
     /// <summary>Classic polyphony budget (34 shared oscillators, L1 &gt; L4 priority stealing).</summary>
     public bool ClassicBudget { get; set; }
 
+    // ---- LINE IN / sampling panel (app-level; the input itself is always OFF at startup)
+    /// <summary>LINE IN GAIN 0..127 (63.5 = 0 dB).</summary>
+    public float LineInGain { get; set; } = 63.5f;
+    public bool LineInMono { get; set; }
+    /// <summary>LINE IN to REVERB send 0..127 (0 = OFF).</summary>
+    public int LineInReverbSend { get; set; }
+    public int LineInShimmerSend { get; set; }
+    /// <summary>LINE IN passes through the master FX.</summary>
+    public bool LineInFx { get; set; } = true;
+    /// <summary>Name of the chosen input device (null = system default). Names are stable, device ids are not.</summary>
+    public string? InputDeviceName { get; set; }
+    /// <summary>AUTO-REC threshold in dB (0 = OFF, else -60..-20).</summary>
+    public int SamplingAutoRecDb { get; set; }
+    /// <summary>Loop crossfade in seconds (0 = OFF, 1..4).</summary>
+    public int SamplingCrossfade { get; set; }
+    /// <summary>Crossfade curve: false = EXP, true = LINE.</summary>
+    public bool SamplingCurveLine { get; set; }
+    public bool SamplingNormalize { get; set; } = true;
+
+    /// <summary>Clamps the LINE IN / sampling values into their ranges (a hand-edited file).</summary>
+    public void NormalizePanels()
+    {
+        LineInGain = float.IsFinite(LineInGain) ? Math.Clamp(LineInGain, 0f, 127f) : 63.5f;
+        LineInReverbSend = Math.Clamp(LineInReverbSend, 0, 127);
+        LineInShimmerSend = Math.Clamp(LineInShimmerSend, 0, 127);
+        SamplingAutoRecDb = SamplingAutoRecDb == 0 ? 0 : Math.Clamp(SamplingAutoRecDb, -60, -20);
+        SamplingCrossfade = Math.Clamp(SamplingCrossfade, 0, 4);
+    }
+
     /// <summary>All MIDI settings (ports, channels, clock, PC, sensing). null in a pre-MIDI-settings file: <see cref="EnsureMidi"/> creates and migrates.</summary>
     public MidiSettings? Midi { get; set; }
 
@@ -88,6 +117,7 @@ public sealed class AppSettings
             s.PreCount = Math.Clamp(s.PreCount, 0, 8);
             s.PitchBendRange = Math.Clamp(s.PitchBendRange, 0, 24);
             s.EnsureMidi();
+            s.NormalizePanels();
             s.Expanders ??= new();
             s.RecentProjects ??= new();
             if (s.AudioBufferFrames is not (128 or 256 or 512 or 1024)) s.AudioBufferFrames = 512;
