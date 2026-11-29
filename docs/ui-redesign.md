@@ -40,3 +40,13 @@ colours or layout proportions); Sambient's own look.
 - Every feature and binding that exists today (no functionality lost), Hungarian tooltips on every control
   (HelpCoverageTests stays green — update its walk to visit every drawer), headless page-jump regression test, keyboard
   shortcuts, on-screen/computer keyboard, MIDI learn, project dirty tracking.
+
+## Additions (header grid, spectrum analyzer, layer presets)
+- Header: the project row (name, dirty dot, FILE, AUDIO) is one 26 px row on a common centre line, the file path sits under it.
+- Spectrum analyzer (OSC section, right of the knobs): `SpectrumTap` ring buffers in the engine (master output / selected layer,
+  lock-free, audio thread writes mono), `SpectrumModel` (8192-point Hann FFT at the 30 Hz tick, 192 log points 20 Hz-20 kHz,
+  1/6-octave band power, -90..0 dBFS, attack/release ballistics, peak hold) and the custom-drawn `SpectrumAnalyzer`; LAYER | MASTER
+  switch persisted in settings.
+- Layer presets (Sambient extra): `LayerPreset` / `LayerPresetLibrary` (sound parameters only; SYNTH for layers 1-3, NOISE for layer 4),
+  FACTORY entries derived from the 64 factory palettes, USER entries in `layer-presets.json`; PRESET stepper + searchable list + save /
+  rename / delete in the voice-section header, preset name (with "•" when edited) in every layer strip.

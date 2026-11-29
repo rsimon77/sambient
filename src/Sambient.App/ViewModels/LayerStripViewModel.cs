@@ -16,6 +16,8 @@ public sealed partial class LayerStripViewModel : ObservableObject
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private bool _isMuted;
     [ObservableProperty] private string _waveText = "";
+    /// <summary>Layer preset: its name, "NAME •" when edited since, "—" when none.</summary>
+    [ObservableProperty] private string _presetText = "\u2014";
 
     private readonly Action<int, bool> _setMute;
 

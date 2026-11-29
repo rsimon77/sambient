@@ -321,6 +321,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _patternBank.ProjectReplaced += () => _sampleSync.Bind(_session.Project);
         RefreshProjectState();
         RefreshLcd();
+        InitPresets();
     }
 
     private AudioEngine Engine => Volatile.Read(ref _engine);
@@ -771,6 +772,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TickSequencer();
         TickExtras();
         TickLcd();
+        TickSpectrum();
+        TickPresets();
         TickMidiPanel();
         TickSamplingPanel();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();

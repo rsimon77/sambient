@@ -49,6 +49,7 @@ public partial class MainViewModel
         _drawerMaximized = idx == 1;
         foreach (var t in DrawerTabs) t.IsSelected = t.Value == idx;
         _uiScale = Array.IndexOf(AppSettings.UiScaleSteps, _settings.UiScale) >= 0 ? _settings.UiScale : 100;
+        _spectrumMaster = _settings.SpectrumMaster;
     }
 #pragma warning restore MVVMTK0034
 
@@ -80,7 +81,7 @@ public partial class MainViewModel
         RefreshDrawerState();
     }
 
-    partial void OnDrawerMaximizedChanged(bool value) => OnPropertyChanged(nameof(DrawerMaxText));
+    partial void OnDrawerMaximizedChanged(bool value) { OnPropertyChanged(nameof(DrawerMaxText)); OnPropertyChanged(nameof(SpectrumActive)); }
 
     [RelayCommand] private void ToggleDrawerMax() => DrawerMaximized = !DrawerMaximized;
 

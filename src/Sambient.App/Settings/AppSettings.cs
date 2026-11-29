@@ -91,6 +91,8 @@ public sealed class AppSettings
     public int PreCount { get; set; } = 2;
     /// <summary>UI scale in percent (one of <see cref="UiScaleSteps"/>; default 100).</summary>
     public int UiScale { get; set; } = 100;
+    /// <summary>Spectrum analyzer source: false = the selected layer, true = the master output.</summary>
+    public bool SpectrumMaster { get; set; }
     /// <summary>Selected drawer tab ("steps", "roll", "patterns", "song", "tuning", "midi", "sampling", "keyboard").</summary>
     public string DrawerTab { get; set; } = "steps";
     public static readonly int[] UiScaleSteps = [80, 90, 100, 110, 120, 135, 150];

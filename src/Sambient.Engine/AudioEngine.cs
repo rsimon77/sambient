@@ -72,11 +72,21 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     private IEngineSequencer? _seq;
     private readonly PolyphonyBudget _budget;
 
+    // spectrum analyzer taps (mono): the master output and the analyzed layer's stereo scratch (after level / pan / mute), summed to mono
+    private readonly float[] _monoBuf = new float[MaxBlock];
+    private int _spectrumLayer = -1;
+
     private float _peakL, _peakR;                 // audio thread running peaks (with decay)
     private float _pubPeakL, _pubPeakR;           // published (Volatile)
     private int _pubVoices;
 
     public int SampleRate { get; }
+    /// <summary>Spectrum analyzer tap of the master output (mono, post master volume and soft clipper).</summary>
+    public SpectrumTap MasterTap { get; } = new();
+    /// <summary>Spectrum analyzer tap of the layer chosen with <see cref="SpectrumLayer"/> (mono sum of its post-level, post-pan, post-mute output).</summary>
+    public SpectrumTap LayerTap { get; } = new();
+    /// <summary>Layer (0..3) whose output feeds <see cref="LayerTap"/>, or -1 for none. Any thread.</summary>
+    public int SpectrumLayer { get => Volatile.Read(ref _spectrumLayer); set => Volatile.Write(ref _spectrumLayer, value); }
     public ParameterStore Parameters { get; }
     public WavetableBank Bank { get; }
     public NoiseBank Noise { get; }
@@ -326,10 +336,14 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         if (lineMix) { bypL.Clear(); bypR.Clear(); }
 
         var scratch = _layerBuf.AsSpan(0, n * 2);
+        int tapLayer = Volatile.Read(ref _spectrumLayer);
+        var mono = _monoBuf.AsSpan(0, n);
+        if ((uint)tapLayer >= (uint)LayerCount) LayerTap.WriteSilence(n);
         for (int li = 0; li < LayerCount; li++)
         {
             scratch.Clear();
             _layers[li].Render(scratch, n);
+            bool tap = li == tapLayer;
             for (int i = 0; i < n; i++)
             {
                 float m = _mute[li].Next();
@@ -339,7 +353,9 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
                 dryL[i] += l; dryR[i] += r;
                 revL[i] += l * rs; revR[i] += r * rs;
                 shL[i] += l * ss; shR[i] += r * ss;
+                if (tap) mono[i] = 0.5f * (l + r);
             }
+            if (tap) LayerTap.Write(mono);
         }
 
         if (lineMix)
@@ -380,10 +396,12 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             float l = SoftClip(dryL[i] * g);
             float r = SoftClip(dryR[i] * g);
             output[2 * i] = l; output[2 * i + 1] = r;
+            mono[i] = 0.5f * (l + r);
             float al = MathF.Abs(l), ar = MathF.Abs(r);
             if (al > peakL) peakL = al;
             if (ar > peakR) peakR = ar;
         }
+        MasterTap.Write(mono);
         if (_duckDir < 0 && _duck <= 0f) { _fxPre = _routeWanted; _duckDir = 1; }          // silent: reorder at the chunk boundary
         else if (_duckDir > 0 && _duck >= 1f) _duckDir = 0;
     }

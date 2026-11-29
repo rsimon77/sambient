@@ -33,6 +33,7 @@ public static partial class HelpTexts
         AddImport();
         AddExtras();
         AddUi();
+        AddPresets();
         AddPanels();
     }
 
