@@ -32,6 +32,7 @@ public static partial class HelpTexts
         AddWaves();
         AddImport();
         AddExtras();
+        AddChord();
         AddUi();
         AddPresets();
         AddPanels();

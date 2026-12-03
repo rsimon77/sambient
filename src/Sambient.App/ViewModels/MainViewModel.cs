@@ -60,6 +60,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ParamChoiceViewModel VoiceModeChoice { get; }
     public ParamChoiceViewModel ArpTypeChoice { get; }
     public ParamChoiceViewModel StepNoteChoice { get; }
+    /// <summary>CHORD section of the selected synth layer (see <see cref="ChordMapper"/>).</summary>
+    public ParamChoiceViewModel ChordStyleChoice { get; }
+    public ParamChoiceViewModel ChordVoicingChoice { get; }
+    public ParamChoiceViewModel ChordInversionChoice { get; }
+    /// <summary>Global scale of the chord mode (root and type).</summary>
+    public ParamChoiceViewModel ScaleRootChoice { get; }
+    public ParamChoiceViewModel ScaleTypeChoice { get; }
     public LfoPanelViewModel Lfo1 { get; }
     public LfoPanelViewModel Lfo2 { get; }
     /// <summary>UI mirror of the engine's HOLD latches (drawn on the on-screen keyboard).</summary>
@@ -74,6 +81,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ParamChoiceViewModel RndStepChoice { get; }
     public ParamChoiceViewModel TemperamentChoice { get; }
     public ParamChoiceViewModel TuningKeyChoice { get; }
+    private static readonly string[] ChordInversionNames = ["0", "1", "2", "3"];
+    private static readonly string[] ScaleRootNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] RndStepNames = ["OFF", "1", "2", "4", "8", "16"];
     private readonly IReadOnlyList<WaveOption> _synthWaves;
     private readonly IReadOnlyList<WaveOption> _noiseWaves;
@@ -242,6 +251,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         UnisonDetuneKnob = AddSelKnob("DETUNE", ParamId.UnisonDetune, v => $"{ParamCurves.UnisonDetuneCents((float)v):0.0} ct");
         ArpTypeChoice = Choice("ARP TYPE", ParamId.ArpType, ArpTypeNames, v => "arp." + v);
         StepNoteChoice = Choice("NOTE", ParamId.StepNote, StepNoteNames, _ => "note.item");
+        ChordStyleChoice = Choice("CHORD", ParamId.ChordStyle, ChordMapper.StyleNames, v => "chord.style." + v);
+        ChordVoicingChoice = Choice("VOICING", ParamId.ChordVoicing, ChordMapper.VoicingNames, v => "chord.voicing." + v);
+        ChordInversionChoice = Choice("INV", ParamId.ChordInversion, ChordInversionNames, _ => "chord.inv");
+        ScaleRootChoice = new ParamChoiceViewModel("SCALE ROOT", ScaleRootNames.Select((n, i) => new ChoiceOption(i, n)),
+            v => Engine.SetGlobal(GlobalParamId.ScaleRoot, v), _ => "chord.scaleroot");
+        ScaleTypeChoice = new ParamChoiceViewModel("SCALE", ChordMapper.ScaleNames.Select((n, i) => new ChoiceOption(i, n)),
+            v => Engine.SetGlobal(GlobalParamId.ScaleType, v), v => "chord.scaletype." + v);
+        TrackTouch(ScaleRootChoice); TrackTouch(ScaleTypeChoice);
 
         // mixer strips: LEVEL / PAN / ->REVERB / ->SHIMMER per layer
         for (int l = 0; l < ParameterStore.MaxLayers; l++)
@@ -543,6 +560,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             VoiceModeChoice.Load(vmode);
             ArpTypeChoice.Load((int)_params.GetBase(index, ParamId.ArpType));
             StepNoteChoice.Load((int)_params.GetBase(index, ParamId.StepNote));
+            ChordStyleChoice.Load((int)_params.GetBase(index, ParamId.ChordStyle));
+            ChordVoicingChoice.Load((int)_params.GetBase(index, ParamId.ChordVoicing));
+            ChordInversionChoice.Load((int)_params.GetBase(index, ParamId.ChordInversion));
             RefreshVoiceUi();
             RefreshStructureUi();
             foreach (var k in _selKnobs) k.Load(_params.GetBase(index, Enum.Parse<ParamId>(k.MidiTarget)));

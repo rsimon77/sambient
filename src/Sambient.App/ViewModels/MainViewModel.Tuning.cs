@@ -11,6 +11,8 @@ public partial class MainViewModel
     [ObservableProperty] private bool _keyEnabled;
     [ObservableProperty] private bool _octaveEnabled = true;
     [ObservableProperty] private bool _fxPre;
+    /// <summary>True while the SCALE choices matter: a pure major / minor temperament supplies the chord-mode scale itself (the temperament key).</summary>
+    [ObservableProperty] private bool _scaleEditable = true;
 
     public string FxRoutingText => FxPre ? "PRE" : "POST";
     /// <summary>Tooltip topics that follow the tuning state.</summary>
@@ -57,6 +59,7 @@ public partial class MainViewModel
         TuningKeyChoice.SetOptions(labels.Select((l, i) => new ChoiceOption(i, l, keyHelp)));
         TuningKeyChoice.Load(Math.Clamp((int)_params.GetBase(SelIdx, ParamId.TuningKey), 0, labels.Count - 1));
         KeyEnabled = TuningLabels.KeyEnabled(t);
+        ScaleEditable = t is not (Temperament.PureMajor or Temperament.PureMinor);
         OctaveEnabled = !TuningSpecial;
         MasterTuneKnob.IsEnabled = !TuningSpecial;
         MasterTuneKnob.RefreshDisplay();

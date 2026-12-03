@@ -13,6 +13,9 @@ public sealed class NoteRouter
     private readonly Func<AudioEngine> _engine;
     private readonly ParameterStore _params;
     private readonly int[] _layerOfNote = new int[2 * 128];      // bit mask of the layers holding the note, 0 = not held
+    // what the Listener (sequencer recorder) was told per (source, note, layer): the chord-expanded notes, so the note-off matches
+    private readonly byte[] _recNotes = new byte[2 * 128 * ParameterStore.MaxLayers * ChordMapper.MaxNotes];
+    private readonly byte[] _recCount = new byte[2 * 128 * ParameterStore.MaxLayers];
 
     public NoteRouter(Func<AudioEngine> engine, ParameterStore parameters)
     {
@@ -58,7 +61,7 @@ public sealed class NoteRouter
             if ((mask & (1 << l)) == 0) continue;
             if (first < 0) first = l;
             e.NoteOn(l, note, velocity);
-            Listener?.NoteOn(l, note, velocity);
+            ListenerNoteOn(l, slot, note, velocity);
             if (source == NoteSource.Ui) OutputListener?.NoteOn(l, note, velocity);
         }
         return first;
@@ -75,12 +78,39 @@ public sealed class NoteRouter
             if ((mask & (1 << l)) == 0) continue;
             if (first < 0) first = l;
             _engine().NoteOff(l, note);
-            Listener?.NoteOff(l, note);
+            ListenerNoteOff(l, (int)source * 128 + note, note);
             if (source == NoteSource.Ui) OutputListener?.NoteOff(l, note);
         }
         return first;
     }
 
+    /// <summary>
+    /// The recorder hears what the layer plays: with CHORD mode on, every expanded note (the piano roll then shows the whole chord), otherwise the
+    /// played note. The same expansion is remembered for the note-off.
+    /// </summary>
+    private void ListenerNoteOn(int layer, int slot, int note, int velocity)
+    {
+        var li = Listener;
+        if (li == null) return;
+        int ei = slot * ParameterStore.MaxLayers + layer;
+        Span<int> notes = stackalloc int[ChordMapper.MaxNotes];
+        int n = ChordMapper.ExpandFor(_params, layer, note, notes);
+        for (int i = 0; i < n; i++) _recNotes[ei * ChordMapper.MaxNotes + i] = (byte)notes[i];
+        _recCount[ei] = (byte)n;
+        for (int i = 0; i < n; i++) li.NoteOn(layer, notes[i], velocity);
+    }
+
+    private void ListenerNoteOff(int layer, int slot, int note)
+    {
+        var li = Listener;
+        if (li == null) return;
+        int ei = slot * ParameterStore.MaxLayers + layer;
+        int n = _recCount[ei];
+        _recCount[ei] = 0;
+        if (n == 0) { li.NoteOff(layer, note); return; }
+        for (int i = 0; i < n; i++) li.NoteOff(layer, _recNotes[ei * ChordMapper.MaxNotes + i]);
+    }
+
     /// <summary>Forgets all held notes (use together with <see cref="AudioEngine.AllNotesOff"/>).</summary>
-    public void Clear() => Array.Clear(_layerOfNote);
+    public void Clear() { Array.Clear(_layerOfNote); Array.Clear(_recCount); }
 }

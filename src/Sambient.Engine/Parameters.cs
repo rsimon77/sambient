@@ -88,6 +88,14 @@ public enum ParamId
     // ---- Arpeggiator DICE ----
     /// <summary>DICE: probability in percent (25..100) that an arpeggiator note sounds (ARP voice mode only).</summary>
     ArpProbability,
+
+    // ---- Chord mode (synth layers; see ChordMapper) ----
+    /// <summary>CHORD style: 0 = OFF, 1..8 diatonic (TRIAD, 7TH, 9TH, SUS2, SUS4, ADD9, QUARTAL, POWER), 9..16 chord-pad progression sets.</summary>
+    ChordStyle,
+    /// <summary>CHORD voicing, a <see cref="ChordVoicing"/> value (CLOSE / OPEN / SPREAD).</summary>
+    ChordVoicing,
+    /// <summary>CHORD inversion 0..3 (the lowest note moves up an octave this many times).</summary>
+    ChordInversion,
 }
 
 /// <summary>Global parameters.</summary>
@@ -148,6 +156,12 @@ public enum GlobalParamId
     LineInShimmerSend,
     /// <summary>LINE IN -> FX: 1 = the direct line mix passes through the master FX, 0 = it bypasses it.</summary>
     LineInFx,
+
+    // ---- Scale (chord mode) ----
+    /// <summary>Scale root pitch class 0..11 (C..B) used by the chord mode unless a pure major / minor temperament supplies the key.</summary>
+    ScaleRoot,
+    /// <summary>A <see cref="ScaleType"/> value (chord mode scale; ignored under a pure major / minor temperament).</summary>
+    ScaleType,
 }
 
 /// <summary>Pattern temperaments: EQUA, PR.MJ, PR.MN, PY.SH, PY.FL, SLFG, CHKR, PLNT.</summary>
@@ -206,6 +220,9 @@ public static class ParamTable
         new(0, 5, 0, true),         // RndStep (OFF)
         new(0, 11, 0, true),        // TuningKey
         new(25, 100, 100, true),    // ArpProbability (DICE)
+        new(0, 16, 0, true),        // ChordStyle (OFF)
+        new(0, 2, 0, true),         // ChordVoicing (CLOSE)
+        new(0, 3, 0, true),         // ChordInversion
     ];
 
     private static readonly ParamInfo[] Global =
@@ -233,6 +250,8 @@ public static class ParamTable
         new(0, 127, 0, false),      // LineInReverbSend (OFF)
         new(0, 127, 0, false),      // LineInShimmerSend (OFF)
         new(0, 1, 1, true),         // LineInFx (through the master FX)
+        new(0, 11, 0, true),        // ScaleRoot (C)
+        new(0, 6, 0, true),         // ScaleType (MAJOR)
     ];
 
     public static ParamInfo Get(ParamId id) => Layer[(int)id];

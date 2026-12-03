@@ -6,7 +6,7 @@
 |---|---|---|
 | `src/Sambient.Dsp` | tiszta DSP, hangmotor-függés nélkül: wavetable-ök, szűrő, burkoló, LFO, zaj-textúrák, reverb és master FX, paraméter-görbék | `WavetableBank`, `WavetableOscillator`, `StateVariableFilter`, `ArEnvelope`, `ShimmerReverb`, `MasterFx`, `ParamCurves`, `SmoothedValue`, `BackgroundBuilder`, `NoiseBank`, `SampleRecorder` |
 | `src/Sambient.Audio` | PortAudio-kimenet és -bemenet, SPSC gyűrűpuffer a bemenethez | `IAudioCallback`, `PortAudioOutput`, `PortAudioInput`, `InputRing` |
-| `src/Sambient.Engine` | rétegek, hangok, mixer, reverb-küldések, master FX, paramétertár, eseménysor | `AudioEngine`, `ParameterStore`, `ParamTable`, `EngineEventQueue`, `SynthLayer`, `NoiseLayer`, `PolyphonyBudget`, `NoteRouter`, `LineInput`, `SpectrumTap`, `EngineMeters`, `EngineWarmUp` |
+| `src/Sambient.Engine` | rétegek, hangok, mixer, reverb-küldések, master FX, paramétertár, eseménysor | `AudioEngine`, `ParameterStore`, `ParamTable`, `EngineEventQueue`, `SynthLayer`, `NoiseLayer`, `PolyphonyBudget`, `NoteRouter`, `ChordMapper`, `LineInput`, `SpectrumTap`, `EngineMeters`, `EngineWarmUp` |
 | `src/Sambient.Seq` | lépésszekvenszer, pattern palette-ek, projektfájl, importer | `Sequencer` (UI-oldal), `SequencerCore` (audio-oldal), `PatternPalette`, `PatternBank`, `Project`, `ProjectFile`, `LayerPresets`, `Import/*` |
 | `src/Sambient.Control` | MIDI (portok, útvonalválasztás, clock, MIDI learn térkép), Launchkey-felismerés, felhasználói adatmappák | `MidiHub`, `MidiMap`, `PickupLatch`, `PortWatcher`, `LaunchkeyMk3Detector`, `AppDataPaths` |
 | `src/Sambient.App` | Avalonia felület, MVVM, súgó (tooltip) rendszer | `MainViewModel` (partial fájlok), `Views/*`, `Controls/*`, `Help/*`, `Projects/ProjectSession`, `PianoRoll/*`, `FxChain/*` |
@@ -69,6 +69,10 @@ flowchart LR
   (A `PLAN.md` SPSC gyűrűpufferről ír; a megvalósítás több producert is enged, mert a UI és a MIDI szál is küld jegyeket.)
 - A `NoteRouter` dönti el, melyik rétegre megy a jegy (kiválasztott réteg, vagy MIDI csatorna szerint), és megjegyzi, hova ment a note-on,
   hogy a note-off ugyanoda menjen.
+- A `ChordMapper` (`ChordMapper.cs`) a `SynthLayer`-ben a `VoiceModeController` **előtt** áll: a billentyűből (UI / MIDI) akár 8 hangot állít elő,
+  forrásbillentyűnként megjegyzi a keltett hangokat (+ hangonkénti referenciaszámláló a közös hangokhoz), így a note-off pontosan azokat engedi el,
+  akkor is, ha közben a stílus változott. A szekvenszer lejátszása (`SeqNoteOn`) megkerüli. A `NoteRouter` ugyanazzal a tiszta `ChordMapper.ExpandFor`
+  függvénnyel mondja el a felvevőnek (`Listener`) a kibontott hangokat. A kibontás allokációmentes (`stackalloc`, statikus táblák).
 
 ### Az AudioEngine renderelési lánca
 

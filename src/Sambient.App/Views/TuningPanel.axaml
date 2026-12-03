@@ -16,6 +16,15 @@
       <c:ChoiceStepper ItemsSource="{Binding TuningKeyChoice.Options}" SelectedItem="{Binding TuningKeyChoice.Selected}" Width="190"
                        IsEnabled="{Binding KeyEnabled}" DropDownHeight="300" Topic="{Binding TuningKeyHelpId}" />
     </StackPanel>
+    <StackPanel Spacing="2" Margin="0,0,16,8" VerticalAlignment="Top" IsEnabled="{Binding ScaleEditable}">
+      <TextBlock Text="SCALE (CHORD)" Classes="caption" />
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <c:ChoiceStepper ItemsSource="{Binding ScaleRootChoice.Options}" SelectedItem="{Binding ScaleRootChoice.Selected}" Width="84" DropDownHeight="300"
+                         Topic="chord.scaleroot" />
+        <c:ChoiceStepper ItemsSource="{Binding ScaleTypeChoice.Options}" SelectedItem="{Binding ScaleTypeChoice.Selected}" Width="130" DropDownHeight="300"
+                         Topic="{Binding ScaleTypeChoice.Selected.HelpId}" />
+      </StackPanel>
+    </StackPanel>
     <Border Margin="0,0,0,0">
       <ContentControl Content="{Binding MasterTuneKnob}" Margin="8,0,0,0" />
     </Border>

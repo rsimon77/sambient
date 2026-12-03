@@ -15,7 +15,8 @@ public static class LockRules
 {
     /// <summary>Layer parameters that cannot be locked: they reconfigure the layer or the sequencer itself rather than shape a sound.</summary>
     public static bool IsLockable(ParamId id) => id is not (ParamId.Mute or ParamId.SeqLength or ParamId.RndStep
-        or ParamId.TuningKey or ParamId.StepNote or ParamId.Structure or ParamId.VoiceMode);
+        or ParamId.TuningKey or ParamId.StepNote or ParamId.Structure or ParamId.VoiceMode
+        or ParamId.ChordStyle or ParamId.ChordVoicing or ParamId.ChordInversion);
 
     /// <summary>"Sound lock": WAVE, HARMONIC, Balance, PITCH, Detune, MOD rate and MOD depth together.</summary>
     public static readonly ParamId[] SoundLock =
@@ -82,7 +83,7 @@ public sealed class PatternPalette
     [
         GlobalParamId.Bpm, GlobalParamId.ReverbType, GlobalParamId.ReverbMix, GlobalParamId.FxType, GlobalParamId.FxSpeed,
         GlobalParamId.FxAmount, GlobalParamId.FxRouting, GlobalParamId.PatternLevel, GlobalParamId.Temperament,
-        GlobalParamId.Transpose, GlobalParamId.RndSeq,
+        GlobalParamId.Transpose, GlobalParamId.RndSeq, GlobalParamId.ScaleRoot, GlobalParamId.ScaleType,
     ];
 
     private string _name = "INIT";
