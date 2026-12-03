@@ -82,7 +82,7 @@ public class PanelViewTests
     public void Sampling_panel_builds_and_every_control_has_a_tooltip()
     {
         using var h = new Host(() => new SamplingPanel());
-        Assert.Equal(3, h.Window.GetVisualDescendants().OfType<Knob>().Count());
+        Assert.Equal(4, h.Window.GetVisualDescendants().OfType<Knob>().Count());
         var bad = Untipped(h, 25);
         Assert.True(bad.Count == 0, string.Join("\n", bad));
         Assert.False(h.Vm.SamplingUi.IsInputOn);                          // opening the tab never starts the input

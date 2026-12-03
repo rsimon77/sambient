@@ -158,6 +158,7 @@ public partial class MainViewModel
         }
         finally { _applyingProject = false; }
         RefreshWaveNames(updateUi: true);       // the new project's user WAVE names
+        ApplyGrainPatchesFromProject();         // ... and its user GRAIN patches
         try { Seq.LoadPaletteNow(_settings.LastBank, _settings.LastSlot); }
         catch { Seq.LoadPaletteNow(0, 0); }
         AfterUiPaletteChange();

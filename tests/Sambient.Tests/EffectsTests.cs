@@ -130,6 +130,7 @@ public class EffectsTests
     [InlineData(ReverbType.InfinityL, 30.0, 1e9)]
     [InlineData(ReverbType.InfinityM, 30.0, 1e9)]
     [InlineData(ReverbType.InfinityH, 30.0, 1e9)]
+    [InlineData(ReverbType.Mirage, 8.0, 22.0)]
     public void Reverb_Rt60_InExpectedRange(ReverbType type, double lo, double hi)
     {
         int secs = type >= ReverbType.InfinityL ? 40 : 20;

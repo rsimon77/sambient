@@ -92,6 +92,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         new(ReverbType.Off, "OFF"), new(ReverbType.SmallL, "SMALL L"), new(ReverbType.SmallM, "SMALL M"), new(ReverbType.SmallH, "SMALL H"),
         new(ReverbType.LargeL, "LARGE L"), new(ReverbType.LargeM, "LARGE M"), new(ReverbType.LargeH, "LARGE H"),
         new(ReverbType.InfinityL, "INFINITY L"), new(ReverbType.InfinityM, "INFINITY M"), new(ReverbType.InfinityH, "INFINITY H"),
+        new(ReverbType.Mirage, "MIRAGE"),
     ];
     public IReadOnlyList<FxOption> FxTypes { get; } =
     [
@@ -194,7 +195,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _learn = new MidiLearn(_map);
 
         _params.Set(GlobalParamId.MasterTuneCents, _session.Project.Settings.MasterTuneCents);   // project setting, not part of a palette
-        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise);
+        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise, _grainBank);
         _callback.Engine = _engine;
         _router = new NoteRouter(() => Engine, _params);
         _midi = new MidiHub(new DryWetMidiPortFactory(), _settings.EnsureMidi(), _router, () => Engine, () => Volatile.Read(ref _seq), _map);
@@ -270,6 +271,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             AddStripKnob(strip, "PAN", ParamId.Pan, FormatPan, bipolar: true);
             AddStripKnob(strip, "REVERB", ParamId.ReverbSend, v => $"{v:0}");
             AddStripKnob(strip, "SHIMMER", ParamId.ShimmerSend, v => $"{v:0}");
+            AddStripKnob(strip, "GRAIN", ParamId.GrainSend, v => $"{v:0}");
             Strips.Add(strip);
         }
 
@@ -290,6 +292,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         FxSpeedKnob = AddGlobalKnob("SPEED", GlobalParamId.FxSpeed, v => $"{v:0}");
         FxAmountKnob = AddGlobalKnob("AMOUNT", GlobalParamId.FxAmount, v => $"{v:0}");
         ApplyFxLabels();
+        InitGrain();
 
         _bank.EnsureBuiltAsync(WavetableBank.FallbackIndex);
         for (int l = 0; l < ParameterStore.NoiseLayerIndex; l++) _bank.EnsureBuiltAsync((int)_params.GetBase(l, ParamId.Wave));
@@ -774,7 +777,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (rate != _engine.SampleRate)
             {
                 // New engine at the actual sample rate; parameters and wavetables are shared, so settings carry over.
-                var engine = new AudioEngine(rate, _params, _bank, _noise);
+                var engine = new AudioEngine(rate, _params, _bank, _noise, _grainBank);
                 Volatile.Write(ref _engine, engine);
                 AttachSequencer(engine);                 // new sequencer on the new engine; the palette model is carried over
                 _callback.Engine = engine;

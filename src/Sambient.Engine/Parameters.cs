@@ -96,6 +96,10 @@ public enum ParamId
     ChordVoicing,
     /// <summary>CHORD inversion 0..3 (the lowest note moves up an octave this many times).</summary>
     ChordInversion,
+
+    // ---- Grain send (appended; lockable like the other sends) ----
+    /// <summary>Send to the GRAIN bus 0..127 (post level, post pan; 0 = OFF).</summary>
+    GrainSend,
 }
 
 /// <summary>Global parameters.</summary>
@@ -105,7 +109,7 @@ public enum GlobalParamId
     MasterVolume,
     /// <summary>Pitch bend range in semitones (0..24).</summary>
     PitchBendRange,
-    /// <summary>Reverb algorithm, a <c>ReverbType</c> value (0 = Off .. 9).</summary>
+    /// <summary>Reverb algorithm, a <c>ReverbType</c> value (0 = Off .. 9, 10 = MIRAGE).</summary>
     ReverbType,
     /// <summary>Reverb wet return level 0..127.</summary>
     ReverbMix,
@@ -162,6 +166,24 @@ public enum GlobalParamId
     ScaleRoot,
     /// <summary>A <see cref="ScaleType"/> value (chord mode scale; ignored under a pure major / minor temperament).</summary>
     ScaleType,
+
+    // ---- GRAIN effect (see GrainFx) ----
+    /// <summary>LINE IN -> GRAIN send 0..127 (0 = OFF) of the direct line mix.</summary>
+    LineInGrainSend,
+    /// <summary>GRAIN patch 0..15 (the TYPE control).</summary>
+    GrainType,
+    /// <summary>GRAIN A macro 0..127 (63.5 = the patch as stored).</summary>
+    GrainA,
+    /// <summary>GRAIN B macro 0..127 (63.5 = the patch as stored).</summary>
+    GrainB,
+    /// <summary>GRAIN FREEZE: 1 = the capture buffer stops writing.</summary>
+    GrainFreeze,
+    /// <summary>GRAIN capture length: 0..3 = 1/8, 1/4, 1/2, 1 bar (tempo synced).</summary>
+    GrainSync,
+    /// <summary>GRAIN return level 0..127.</summary>
+    GrainMix,
+    /// <summary>GRAIN -> REVERB: how much of the grain output is also sent into the reverb, 0..127 (shimmer-like textures).</summary>
+    GrainToReverb,
 }
 
 /// <summary>Pattern temperaments: EQUA, PR.MJ, PR.MN, PY.SH, PY.FL, SLFG, CHKR, PLNT.</summary>
@@ -223,13 +245,14 @@ public static class ParamTable
         new(0, 16, 0, true),        // ChordStyle (OFF)
         new(0, 2, 0, true),         // ChordVoicing (CLOSE)
         new(0, 3, 0, true),         // ChordInversion
+        new(0, 127, 0, false),      // GrainSend (OFF)
     ];
 
     private static readonly ParamInfo[] Global =
     [
         new(0, 127, 63.5f, false),  // MasterVolume
         new(0, 24, 2, true),        // PitchBendRange
-        new(0, 9, 5, true),         // ReverbType (LargeM)
+        new(0, 10, 5, true),        // ReverbType (LargeM; 10 = MIRAGE)
         new(0, 127, 64, false),     // ReverbMix
         new(0, 6, 0, true),         // FxType (Off)
         new(0, 127, 64, false),     // FxSpeed
@@ -252,6 +275,14 @@ public static class ParamTable
         new(0, 1, 1, true),         // LineInFx (through the master FX)
         new(0, 11, 0, true),        // ScaleRoot (C)
         new(0, 6, 0, true),         // ScaleType (MAJOR)
+        new(0, 127, 0, false),      // LineInGrainSend (OFF)
+        new(0, 15, 0, true),        // GrainType (CLOUD)
+        new(0, 127, 63.5f, false),  // GrainA (centre)
+        new(0, 127, 63.5f, false),  // GrainB (centre)
+        new(0, 1, 0, true),         // GrainFreeze (off)
+        new(0, 3, 2, true),         // GrainSync (1/2 bar)
+        new(0, 127, 100, false),    // GrainMix
+        new(0, 127, 40, false),     // GrainToReverb
     ];
 
     public static ParamInfo Get(ParamId id) => Layer[(int)id];

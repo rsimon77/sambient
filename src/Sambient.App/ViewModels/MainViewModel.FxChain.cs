@@ -34,6 +34,10 @@ public partial class MainViewModel
             SelectedLayer = SelIdx,
             SendReverb = m.Peak(MeterId.SendReverb),
             SendShimmer = m.Peak(MeterId.SendShimmer),
+            SendGrain = m.Peak(MeterId.SendGrain),
+            GrainText = GrainChainText(),
+            GrainOff = !GrainSendActive(),
+            GrainLevel = m.Peak(MeterId.GrainOut),
             ReverbText = rt == 0 ? "OFF" : $"{SelectedReverb.Text} · {(int)_params.Get(GlobalParamId.ReverbMix)}",
             ReverbOff = rt == 0,
             ReverbLevel = m.Peak(MeterId.ReverbWet),
@@ -53,6 +57,13 @@ public partial class MainViewModel
         };
     }
 
+    /// <summary>True while a layer or the line input sends anything to the grain effect (or the grain tail is still sounding).</summary>
+    private bool GrainSendActive()
+    {
+        for (int i = 0; i < ParameterStore.MaxLayers; i++) if (_params.Get(i, ParamId.GrainSend) > 0.5f) return true;
+        return _params.Get(GlobalParamId.LineInGrainSend) > 0.5f || Engine.Meters.Peak(MeterId.GrainOut) > 0.001f;
+    }
+
     /// <summary>
     /// A click on a block of the chain strip. LAYERS selects the loudest layer's strip, LINE IN opens the SAMPLING drawer (line input
     /// settings); the other blocks are answered by the window, which flashes the matching controls (<see cref="FxChainFocus"/>).
@@ -64,6 +75,7 @@ public partial class MainViewModel
             case FxBlock.Layers: SelectLayer(FxChainLayout.LoudestLayer(FxChain)); return FxChainFocus.None;
             case FxBlock.Line: SelectDrawer(Array.IndexOf(DrawerKeys, "sampling")); return FxChainFocus.None;
             case FxBlock.Sends: case FxBlock.Reverb: return FxChainFocus.Reverb;
+            case FxBlock.Grain: return FxChainFocus.Grain;
             case FxBlock.MasterFx: return FxChainFocus.MasterFx;
             case FxBlock.PatternLevel: return FxChainFocus.Pattern;
             default: return FxChainFocus.None;
@@ -72,4 +84,4 @@ public partial class MainViewModel
 }
 
 /// <summary>Which section of the FX row a click on the chain strip should draw attention to.</summary>
-public enum FxChainFocus { None, Reverb, MasterFx, Pattern }
+public enum FxChainFocus { None, Reverb, Grain, MasterFx, Pattern }

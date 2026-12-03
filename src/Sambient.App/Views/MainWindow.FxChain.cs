@@ -18,6 +18,7 @@ public partial class MainWindow
         var target = vm.ClickFxBlock(block) switch
         {
             FxChainFocus.Reverb => FxReverbSection,
+            FxChainFocus.Grain => FxGrainSection,
             FxChainFocus.MasterFx => FxMasterSection,
             FxChainFocus.Pattern => FxPatternSection,
             _ => null,

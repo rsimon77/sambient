@@ -35,6 +35,7 @@ public sealed class AppSettings
     /// <summary>LINE IN to REVERB send 0..127 (0 = OFF).</summary>
     public int LineInReverbSend { get; set; }
     public int LineInShimmerSend { get; set; }
+    public int LineInGrainSend { get; set; }
     /// <summary>LINE IN passes through the master FX.</summary>
     public bool LineInFx { get; set; } = true;
     /// <summary>Name of the chosen input device (null = system default). Names are stable, device ids are not.</summary>
@@ -53,6 +54,7 @@ public sealed class AppSettings
         LineInGain = float.IsFinite(LineInGain) ? Math.Clamp(LineInGain, 0f, 127f) : 63.5f;
         LineInReverbSend = Math.Clamp(LineInReverbSend, 0, 127);
         LineInShimmerSend = Math.Clamp(LineInShimmerSend, 0, 127);
+        LineInGrainSend = Math.Clamp(LineInGrainSend, 0, 127);
         SamplingAutoRecDb = SamplingAutoRecDb == 0 ? 0 : Math.Clamp(SamplingAutoRecDb, -60, -20);
         SamplingCrossfade = Math.Clamp(SamplingCrossfade, 0, 4);
     }

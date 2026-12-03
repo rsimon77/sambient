@@ -217,6 +217,7 @@ public partial class MainViewModel
             TemperamentChoice.Load((int)_params.Get(GlobalParamId.Temperament));
             ScaleRootChoice.Load((int)_params.Get(GlobalParamId.ScaleRoot));
             ScaleTypeChoice.Load((int)_params.Get(GlobalParamId.ScaleType));
+            LoadGrainUi();
 
             foreach (var st in Strips)
             {

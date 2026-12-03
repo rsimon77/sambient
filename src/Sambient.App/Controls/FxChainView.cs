@@ -68,7 +68,7 @@ public sealed class FxChainView : Avalonia.Controls.Control
 
     private static string TopicOf(FxBlock b) => b switch
     {
-        FxBlock.Line => "chain.line", FxBlock.Layers => "chain.layers", FxBlock.Sends => "chain.sends", FxBlock.Reverb => "chain.reverb",
+        FxBlock.Line => "chain.line", FxBlock.Layers => "chain.layers", FxBlock.Sends => "chain.sends", FxBlock.Grain => "chain.grain", FxBlock.Reverb => "chain.reverb",
         FxBlock.MasterFx => "chain.fx", FxBlock.PatternLevel => "chain.ptn", FxBlock.Volume => "chain.vol", _ => "chain.out",
     };
 
@@ -139,7 +139,7 @@ public sealed class FxChainView : Avalonia.Controls.Control
 
     private static float SourceLevel(FxChainState s, FxBlock b) => b switch
     {
-        FxBlock.Layers => s.LayerLevels.Max(), FxBlock.Sends => Math.Max(s.SendReverb, s.SendShimmer), FxBlock.Reverb => s.ReverbLevel,
+        FxBlock.Layers => s.LayerLevels.Max(), FxBlock.Sends => Math.Max(Math.Max(s.SendReverb, s.SendShimmer), s.SendGrain), FxBlock.Grain => s.GrainLevel, FxBlock.Reverb => s.ReverbLevel,
         FxBlock.MasterFx => s.FxLevel, FxBlock.PatternLevel => s.PatternLevel, FxBlock.Volume => s.VolumeLevel, _ => 0f,
     };
 
@@ -188,7 +188,7 @@ public sealed class FxChainView : Avalonia.Controls.Control
 
     private void DrawBlock(DrawingContext ctx, FxChainState s, FxBlock b, Rect r)
     {
-        bool dim = b switch { FxBlock.MasterFx => s.FxOff, FxBlock.Reverb => s.ReverbOff, _ => false };
+        bool dim = b switch { FxBlock.MasterFx => s.FxOff, FxBlock.Reverb => s.ReverbOff, FxBlock.Grain => s.GrainOff, _ => false };
         var rr = new Rect(r.X + 0.5, r.Y + 0.5, r.Width - 1, r.Height - 1);
         using (ctx.PushOpacity(dim ? 0.5 : 1))
         {
@@ -199,6 +199,7 @@ public sealed class FxChainView : Avalonia.Controls.Control
                 FxBlock.Line => ("LINE IN", s.LineFx ? "→ FX" : "BYPASS FX"),
                 FxBlock.Layers => ("LAYERS", "L" + (s.SelectedLayer + 1)),
                 FxBlock.Sends => ("SENDS", ""),
+                FxBlock.Grain => ("GRAIN", s.GrainText),
                 FxBlock.Reverb => ("REVERB", s.ReverbText),
                 FxBlock.MasterFx => ("MASTER FX", s.FxText),
                 FxBlock.PatternLevel => ("PTN LVL", s.PatternText),
@@ -214,11 +215,14 @@ public sealed class FxChainView : Avalonia.Controls.Control
                     DrawLayerBars(ctx, s, r);
                     break;
                 case FxBlock.Sends:
-                    ctx.DrawText(Txt("R", 8, Silk, 3), new Point(x, r.Y + 11.5));
-                    ctx.DrawText(Txt("S", 8, Silk, 3), new Point(x, r.Y + 20.5));
-                    HBar(ctx, new Rect(x + 9, r.Y + 14, w - 9, 3), s.SendReverb);
-                    HBar(ctx, new Rect(x + 9, r.Y + 23, w - 9, 3), s.SendShimmer);
+                    ctx.DrawText(Txt("R", 8, Silk, 3), new Point(x, r.Y + 10.5));
+                    ctx.DrawText(Txt("S", 8, Silk, 3), new Point(x, r.Y + 18.5));
+                    ctx.DrawText(Txt("G", 8, Silk, 3), new Point(x, r.Y + 26.5));
+                    HBar(ctx, new Rect(x + 9, r.Y + 13, w - 9, 3), s.SendReverb);
+                    HBar(ctx, new Rect(x + 9, r.Y + 21, w - 9, 3), s.SendShimmer);
+                    HBar(ctx, new Rect(x + 9, r.Y + 29, w - 9, 3), s.SendGrain);
                     break;
+                case FxBlock.Grain: HBar(ctx, new Rect(x, barY, w, barH), s.GrainLevel); break;
                 case FxBlock.Reverb: HBar(ctx, new Rect(x, barY, w, barH), s.ReverbLevel); break;
                 case FxBlock.MasterFx: HBar(ctx, new Rect(x, barY, w, barH), s.FxLevel); break;
                 case FxBlock.PatternLevel: HBar(ctx, new Rect(x, barY, w, barH), s.PatternLevel); break;
