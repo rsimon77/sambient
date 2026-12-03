@@ -31,7 +31,7 @@ public static partial class HelpTexts
         Hu("scale.item", "Méret",
             "Ennyi százalékra nagyítja / kicsinyíti a felületet.");
         Hu("project.menu", "Projekt menü",
-            "New, Open, Recent (legutóbbi projektek), Save, Save As, Revert to Saved és a Sonicware Ambient preset importja. Ugyanezek a File menüben is megvannak, gyorsbillentyűkkel.");
+            "New, Open, Recent (legutóbbi projektek), Save, Save As, Revert to Saved és a Ambient Ø preset importja. Ugyanezek a File menüben is megvannak, gyorsbillentyűkkel.");
         Hu("stepper.prev", "Előző érték",
             "Az előző elem a listában (a lista közepére kattintva az egész lista kinyílik). Letiltott elemeket kihagy.");
         Hu("stepper.next", "Következő érték",

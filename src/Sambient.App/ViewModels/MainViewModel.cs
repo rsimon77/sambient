@@ -387,11 +387,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         && !(noise && v == (int)LfoAssign.Balance))
             .Select(v => new ChoiceOption(v, AssignNames[v], "assign." + v));
 
-    // PITCH: 1/20 semitone units. ATMOS2 shows a modulator RATIO instead; ASSUMPTION (display only): the -240..240 range is
-    // mapped linearly onto 0.50..15.99 as the hardware's displayed range, the engine uses its own mapping.
+    // PITCH: 1/20 semitone units. ATMOS2 shows the modulator RATIO the engine actually uses (ParamCurves.Atmos2Ratio:
+    // 0.50 .. 1.00 at the centre .. 15.99).
     private string PitchText(double v)
     {
-        if (IsAtmos2) return "x" + (0.50 + (v + 240.0) / 480.0 * (15.99 - 0.50)).ToString("0.00", CultureInfo.InvariantCulture);
+        if (IsAtmos2) return "x" + ParamCurves.Atmos2Ratio((float)v).ToString("0.00", CultureInfo.InvariantCulture);
         return (v / 20.0).ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) + " st";
     }
 

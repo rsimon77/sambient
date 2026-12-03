@@ -14,7 +14,7 @@ public sealed class ImportPlan
     public int OverwriteCount => Assignments.Count(a => a.Overwrites);
 }
 
-/// <summary>Slot selection for "Import Sonicware Ambient preset": next free user slots (INIT in banks 5-8) or a fixed start slot.</summary>
+/// <summary>Slot selection for "Import Ambient Ø preset": next free user slots (INIT in banks 5-8) or a fixed start slot.</summary>
 public static class AmbientImportPlanner
 {
     public const string InitName = "INIT";

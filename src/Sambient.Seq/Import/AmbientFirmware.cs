@@ -15,11 +15,11 @@ public sealed class AmbientFactoryPattern
 }
 
 /// <summary>
-/// Reader for the factory patterns inside a Sonicware LIVEN Ambient Ø firmware .syx. The firmware is a stream of SysEx messages
+/// Reader for the factory patterns inside a LIVEN Ambient Ø firmware .syx. The firmware is a stream of SysEx messages
 /// (<c>F0 00 48 04 00 00 0D 7F</c>, kind 0 = start with the u32 LE total length, kind 1 = data slices of 210 bytes, kind 2 = end),
 /// MSB-first 7-bit packed like the pattern exports. The unpacked image contains one "LMTR" container per factory pattern with the same
 /// chunks as an export, but with a COMPACT SQSD: only the first 4 x max(track length) step records are stored, the rest of the
-/// 4 x 64 array is implied empty. See docs/sonicware-ambient-pattern-format.md. The input is untrusted: nothing is executed, sizes are bounded.
+/// 4 x 64 array is implied empty. See docs/ambient-pattern-format.md. The input is untrusted: nothing is executed, sizes are bounded.
 /// </summary>
 public static class AmbientFirmware
 {
@@ -37,7 +37,7 @@ public static class AmbientFirmware
         var data = new List<byte>(file.Length / 8 * 7);
         foreach (var m in msgs)
         {
-            if (m.Length < 10 || !m.AsSpan(0, Prefix.Length).SequenceEqual(Prefix)) throw new AmbientFormatException("unexpected SysEx header (not a Sonicware Ambient firmware)");
+            if (m.Length < 10 || !m.AsSpan(0, Prefix.Length).SequenceEqual(Prefix)) throw new AmbientFormatException("unexpected SysEx header (not a Ambient Ø firmware)");
             if (m[8] == KindData) data.AddRange(AmbientSyxFraming.Unpack(m.AsSpan(9, m.Length - 10)));
             else if (m[8] == KindStart && AmbientSyxFraming.Unpack(m.AsSpan(9, m.Length - 10)) is { Length: >= 4 } st
                      && BinaryPrimitives.ReadUInt32LittleEndian(st) > MaxFirmwareBytes) throw new AmbientFormatException("firmware image too large");

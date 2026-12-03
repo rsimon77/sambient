@@ -48,7 +48,7 @@ public static partial class HelpTexts
             "Lejátszás közben a gombok (knobok) mozgatása az aktuális lépés P-lockjává válik: a lépés a rögzített paraméterértékkel szólal meg. A felvett zárak a lépés részletei között törölhetők.",
             shortcut: "N", midi: true);
         Hu("transport.metro", "METRO (metronóm)",
-            "Be/ki kapcsolja a metronómot. Jobb klikk: a metronóm hangereje (0–15) és az előszámlálás (pre-count, 0–8 ütem) a valós idejű REC előtt.",
+            "Be/ki kapcsolja a metronómot. Jobb klikk: a metronóm hangereje (0–15) és az előszámlálás (pre-count, OFF vagy 1–8 leütés) a valós idejű REC előtt.",
             shortcut: "M");
         Hu("transport.bpm", "BPM",
             "A tempó ütés per percben. Ez határozza meg a lépések hosszát, az arpeggiátor sebességét és a tempóhoz kötött effektek időzítését.",
@@ -74,7 +74,7 @@ public static partial class HelpTexts
     private static void AddHeader()
     {
         Hu("header.device", "Hangkimeneti eszköz",
-            "A hangkártya vagy kimenet, amelyen a Sambient játszik. Váltáskor az audio-stream újraindul az új eszközzel; a beállítás megjegyződik.");
+            "A hangkártya vagy kimenet, amelyen a Sambient játszik. Váltáskor az audio-stream újraindul az új eszközzel. A választás nem mentődik: induláskor a rendszer alapértelmezett kimenete szól.");
         Hu("header.audio", "Audio beállítások",
             "Megnyitja az audio beállításokat: a puffer méretét (késleltetés és megbízhatóság közti kompromisszum) és az állapotsort.");
         Hu("audio.buffer", "Pufferméret (frame)",

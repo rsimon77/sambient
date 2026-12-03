@@ -1,7 +1,7 @@
 # Sambient UI redesign — hardware-style compact panel (approved concept)
 
 Goal: the app looks and works like a real synthesizer front panel, compact enough to fit a ~1280×800 window at 100 % without
-page scrolling, with a user-selectable UI scale. Original design — no Sonicware trade dress (no copying of its panel graphics,
+page scrolling, with a user-selectable UI scale. Original design — no trade dress of the original hardware (no copying of its panel graphics,
 colours or layout proportions); Sambient's own look.
 
 ## Look

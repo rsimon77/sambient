@@ -1,4 +1,4 @@
-# Sonicware LIVEN Ambient Ø: pattern palette export format (.syx, "PT.EX")
+# LIVEN Ambient Ø: pattern palette export format (.syx, "PT.EX")
 
 Reverse-engineered notes for the Sambient importer (`src/Sambient.Seq/Import`). Nothing here comes from vendor documentation:
 it was derived from 10 single-pattern exports and from the 64 factory palettes found inside a firmware image (74 samples in all).
