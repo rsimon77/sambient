@@ -14,6 +14,8 @@ L1..L4 réteg → LEVEL → PAN ─┬─ dry ───────────�
                                                    → VOL → lágy limiter → OUT
 ```
 
+A rétegek **GRAIN send**-je a reverb előtt egy szemcsés effektbe is vezethet, amelynek kimenete a dry buszhoz adódik (és a →REV szerint a reverbbe is megy); lásd [20. fejezet](20-grain.md).
+
 A reverb tehát mindig a master FX *előtt* van; a reverb kimenete (wet) is átmegy a master FX-en és a pattern szinten.
 
 ## Shimmer-reverb
@@ -22,12 +24,12 @@ A reverb egyetlen közös busz. A rétegek **REVERB** és **SHIMMER** send-jei k
 
 | Vezérlő | Tartomány | Leírás |
 |---|---|---|
-| típus-választó | `OFF` + 9 típus | A reverb algoritmusa. `◀ név ▶` léptető; alapérték `LARGE M`. |
+| típus-választó | `OFF` + 9 típus + `MIRAGE` | A reverb algoritmusa. `◀ név ▶` léptető; alapérték `LARGE M`. |
 | `MIX` | 0 – 127 | A reverb visszatérő (wet) jelének szintje a mixben. Alapérték 64. |
 
 **A send-ek és a MIX viszonya:** a send-ek azt szabják meg, *mennyi* jel megy a reverbbe, a `MIX` pedig azt, hogy a reverb kimenetéből mennyit hallasz. Ha a típus `OFF`, a send-ek hatástalanok.
 
-### A 9 reverb típus
+### A 9 reverb típus és a MIRAGE
 
 Három méret és három hangszín kombinációja:
 
@@ -44,6 +46,8 @@ Három méret és három hangszín kombinációja:
 | **H** (high) | világos: fényes, levegős |
 
 A típusok: `SMALL L`, `SMALL M`, `SMALL H`, `LARGE L`, `LARGE M`, `LARGE H`, `INFINITY L`, `INFINITY M`, `INFINITY H`.
+
+**`MIRAGE`** a lista végén álló, tizedik típus (a régi típusok sorrendje és a régi projektek nem változnak). Modulált, diffúz, hosszú (kb. 12 – 16 s-os) lecsengés, amelynek farka **lassan, véletlenszerűen ingadozik a hangmagasságban**, mintha délibábként remegne. Belül a delay-vonalak hossza lassú véletlen bolyongással mozog, a kimeneten pedig egy rövid kórus (chorus) szélesíti a teret. Sötét, lebegő pad-ekhez és a GRAIN →REV küldéséhez különösen jó; ha stabil, tiszta hangmagasságú farkat szeretnél, válassz `LARGE`-ot.
 
 ### Shimmer
 
@@ -99,6 +103,7 @@ A REVERB / MASTER FX / PATTERN sor fölött egy keskeny sáv mutatja a jelutat b
 | `LINE IN` | a vonalbemenet, csak ha fut | megnyitja a SAMPLING fület |
 | `LAYERS` | a négy réteg szintje a némítás után, a send-ek előtt (halványabb oszlop = némított réteg, piros keret = kijelölt) | kijelöli a leghangosabb réteget |
 | `SENDS` | a reverb (R) és a shimmer (S) busz bemeneti szintje | a REVERB szakasz felvillan |
+| `GRAIN` | a patch neve (`*` = saját, `FRZ` = befagyasztva) és a visszatérő jel szintje. Send nélkül halvány | a GRAIN szakasz felvillan |
 | `REVERB` | a típus és a `MIX`; a sáv a wet jel szintje. `OFF` esetén halvány | a REVERB szakasz felvillan |
 | `PTN LVL` / `MASTER FX` | a pattern szint dB-ben; az effekt típusa és két értéke (`SPEED / AMOUNT`) | a PATTERN, ill. MASTER FX szakasz felvillan |
 | `VOL` | a master hangerő dB-ben; a sáv a hangerő utáni, a limiter előtti szintet mutatja | nincs |

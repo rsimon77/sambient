@@ -15,7 +15,7 @@ mintákat, preseteket).
 - **6 struktúra** (DRONE1/2, PAD1/2, ATMOS1/2: Yin/Yang oszcillátorpárok, ring mod, FM) saját MOD LFO-val.
 - **Szűrő és burkoló:** OFF/LPF/HPF/BPF szűrő, AR burkoló. Hangmódok: POLY, MONO, LEGATO, UNISON, ARP, valamint HOLD.
 - **Moduláció:** 2 LFO rétegenként, 24 formával és 17 céllal.
-- **Effektek:** shimmer reverb (9 típus), 6 master effekt PRE/POST routinggal, vizuális effektlánc élő szintjelzőkkel.
+- **Effektek:** shimmer reverb (9 típus + MIRAGE), GRAIN szemcsés send-effekt (16 patch, két makrógomb, FREEZE, tempóhoz kötött puffer),  6 master effekt PRE/POST routinggal, vizuális effektlánc élő szintjelzőkkel.
 - **Step szekvenszer:**
   - 4 sáv × 64 lépés, P-lockok, tie-ok, valószínűség, többféle felvételi mód;
   - FL Studio-szerű piano roll húzható lejátszófejjel.
@@ -98,7 +98,7 @@ Részletek: [Telepítés és első indítás](docs/hu/01-telepites.md).
 | M7 | magyar tooltipek minden kezelőelemen | ✅ |
 | M8 | Ambient Ø import, MIDI (clock, program change, MIDI out), line in és sampling, extrák | ✅ |
 | M9 | hardveres stílusú UI, UI méretezés, MIDI és SAMPLING panel, spektrumanalizátor, réteg-presetek, effektlánc | ✅ |
-| később | Launchkey MK3 DAW mód, pontosabb Ambient Ø dekódolás, akkord mód, grain FX, FLUX réteg | ⏳ |
+| később | Launchkey MK3 DAW mód, pontosabb Ambient Ø dekódolás, FLUX réteg | ⏳ |
 
 ## Projektszerkezet
 

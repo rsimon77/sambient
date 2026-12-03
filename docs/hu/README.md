@@ -21,6 +21,7 @@ felületen, a hangtervezésen, a szekvenszeren és a külső eszközök (MIDI, l
 8. [Réteg-presetek](08-presetek.md)
 9. [Hangolás](09-hangolas.md)
 19. [Akkordmód (CHORD)](19-akkordmod.md)
+20. [GRAIN (szemcsés effekt)](20-grain.md)
 
 ### Szekvenszer és projektek
 10. [Step szekvenszer](10-szekvencer.md)

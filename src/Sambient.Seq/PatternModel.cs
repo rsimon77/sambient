@@ -84,6 +84,8 @@ public sealed class PatternPalette
         GlobalParamId.Bpm, GlobalParamId.ReverbType, GlobalParamId.ReverbMix, GlobalParamId.FxType, GlobalParamId.FxSpeed,
         GlobalParamId.FxAmount, GlobalParamId.FxRouting, GlobalParamId.PatternLevel, GlobalParamId.Temperament,
         GlobalParamId.Transpose, GlobalParamId.RndSeq, GlobalParamId.ScaleRoot, GlobalParamId.ScaleType,
+        GlobalParamId.GrainType, GlobalParamId.GrainA, GlobalParamId.GrainB, GlobalParamId.GrainFreeze, GlobalParamId.GrainSync,
+        GlobalParamId.GrainMix, GlobalParamId.GrainToReverb,
     ];
 
     private string _name = "INIT";

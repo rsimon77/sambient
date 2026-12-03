@@ -173,10 +173,10 @@ public class EngineMixerTests
         e.StageTrace = s => trace.Add(s);
         e.SetGlobal(GlobalParamId.FxType, (float)MasterFxType.TapeDelay);
         Run(e, 256, 256);
-        Assert.Equal(new[] { "reverb", "fx", "master" }, trace);
+        Assert.Equal(new[] { "grain", "reverb", "fx", "master" }, trace);
         trace.Clear();
         Run(e, 256 * 2, 256 * 2);                         // one callback with two chunks? (512 < MaxBlock -> one chunk)
-        Assert.Equal(new[] { "reverb", "fx", "master" }, trace);
+        Assert.Equal(new[] { "grain", "reverb", "fx", "master" }, trace);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class EngineMixerTests
         e.StageTrace = s => trace.Add(s);
         e.NoteOn(0, 60, 100);
         var a = Run(e, AudioEngine.MaxBlock * 2 + 100, AudioEngine.MaxBlock * 2 + 100);
-        Assert.Equal(9, trace.Count);                      // 3 chunks x 3 stages
+        Assert.Equal(12, trace.Count);                     // 3 chunks x 4 stages
         Assert.True(Peak(a) > 0.01f);
         Assert.All(a, s => Assert.True(float.IsFinite(s)));
     }

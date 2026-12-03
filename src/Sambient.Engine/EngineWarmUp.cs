@@ -173,6 +173,19 @@ public static class EngineWarmUp
         }
         e.SetGlobal(GlobalParamId.ReverbType, (float)ReverbType.InfinityL); Render(2);
         e.SetGlobal(GlobalParamId.ReverbType, (float)ReverbType.SmallM); Render(2);
+        // ---- grain effect: every patch, freeze, sync lengths
+        for (int l = 0; l < AudioEngine.LayerCount; l++) e.SetParam(l, ParamId.GrainSend, 100);
+        e.SetGlobal(GlobalParamId.GrainToReverb, 80);
+        for (int gt = 0; gt < GrainPatches.Count; gt++)
+        {
+            e.SetGlobal(GlobalParamId.GrainType, gt); e.SetGlobal(GlobalParamId.GrainA, 20 + gt * 6); e.SetGlobal(GlobalParamId.GrainB, 110 - gt * 5);
+            e.SetGlobal(GlobalParamId.GrainSync, gt & 3); e.SetGlobal(GlobalParamId.GrainFreeze, gt & 1);
+            Render(3);
+        }
+        e.SetGlobal(GlobalParamId.GrainFreeze, 0);
+        for (int l = 0; l < AudioEngine.LayerCount; l++) e.SetParam(l, ParamId.GrainSend, 0);
+        e.SetGlobal(GlobalParamId.GrainType, 0); e.SetGlobal(GlobalParamId.GrainA, 63.5f); e.SetGlobal(GlobalParamId.GrainB, 63.5f); e.SetGlobal(GlobalParamId.GrainSync, 2);
+        Render(2);
         foreach (MasterFxType ft in Enum.GetValues<MasterFxType>())
         {
             e.SetGlobal(GlobalParamId.FxType, (float)ft);

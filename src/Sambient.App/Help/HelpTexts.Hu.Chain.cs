@@ -13,7 +13,7 @@ public static partial class HelpTexts
         Hu("chain.layers", "LAYERS",
             "A négy réteg szintje a némítás után, a send-ek előtt (a halványabb oszlop némított réteg, a piros keretes a kijelölt). Kattintás: a leghangosabb réteg kijelölése.");
         Hu("chain.sends", "SENDS",
-            "A reverb (R) és a shimmer (S) busz bemeneti szintje: a rétegek send-jei mennyit küldenek a közös shimmer-reverbbe. Kattintás: a REVERB szakasz felvillan.");
+            "A reverb (R), a shimmer (S) és a grain (G) busz bemeneti szintje: a rétegek send-jei mennyit küldenek a közös shimmer-reverbbe és a grain effektbe. Kattintás: a REVERB szakasz felvillan.");
         Hu("chain.reverb", "REVERB",
             "A reverb típusa és visszatérő szintje (MIX); a sáv a wet jel szintjét mutatja. OFF esetén a blokk halvány, a send-ek hatástalanok. Kattintás: a REVERB szakasz felvillan.");
         Hu("chain.fx", "MASTER FX",

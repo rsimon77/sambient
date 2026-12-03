@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     private bool _closeConfirmed;
     private NativeMenuItem? _recentMenuItem;
     private readonly List<NativeMenuItem> _scaleItems = new();
-    private const double BaseMinWidth = 1240, BaseMinHeight = 780;
+    private const double BaseMinWidth = 1240, BaseMinHeight = 840;
 
     static MainWindow()
     {

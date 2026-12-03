@@ -82,7 +82,7 @@ flowchart LR
 2. a szekvenszer `BeginBlock`; majd ciklusban: `ProcessDueEvents` → a blokk a következő szekvenszer-esemény előtt megszakad
    (`SamplesToNextEvent`) → `ApplyGlobals` → `RenderChunk` → `MixPost` → `Advance`;
 3. `RenderChunk`: 4 réteg (`ILayer.Render`, szint/pan után) → mute → **dry** busz + **reverb-send** busz + **shimmer-send** busz
-   (a küldések level és pan után) → line-in direkt mix → `ShimmerReverb.Process` → wet visszaadás;
+   (a küldések level és pan után) → line-in direkt mix → **`GrainFx.Process`** (a GRAIN send busz → szemcsefelhő; a visszatérés a dry buszhoz, és `GrainToReverb`-bel skálázva a reverb bemenetére is kerül) → `ShimmerReverb.Process` → wet visszaadás;
 4. **FX routing**: POST (alap) = `MasterFx` a pattern level (`PTN LVL`) után; PRE = a master FX előtte. Kapcsolásnál a master
    ~8 ms-ra lehalkul (duck), a sorrend a csendben cserélődik;
 5. line-in bypass rész, master VOL (`ParamCurves.LevelGain`, simítva), `SoftClip` (−3 dBFS térd, tanh), `MasterTap` írás.
@@ -132,7 +132,8 @@ Két fél, `src/Sambient.Seq`:
   (alapból KI; minden hiba, pl. megtagadott mikrofonengedély, a `Status`-ba kerül, a kimenetet nem érinti).
 - **`SpectrumTap`**: az audio szál mono gyűrűt tölt (16384 minta), a UI seqlock-stílusban olvassa, soha nem blokkolva az audio szálat;
   két példány van: `MasterTap` és `LayerTap` (a `SpectrumLayer` által kijelölt réteg). Az FFT a UI oldalon fut (`SpectrumModel`).
-- **`EngineMeters`**: 10 mérési pont (rétegek, küldések, reverb wet, FX-kimenet, pattern-kimenet, VOL) csúcsértékei lock-free,
+- **`GrainFx`** (`src/Sambient.Dsp/Effects/GrainFx.cs`, `GrainPatch.cs`): sztereó körpuffer (1/8 – 1 ütem), legfeljebb 32 szemcse előre lefoglalt készletből; a szemcseállapot a „puffer-író fejtől mért távolság" koordinátáiban él, így egy szemcse sosem keresztezi az írófejet. A paraméterek a szemcse indulásakor rögzülnek (patchváltás kattogásmentes). A 16 gyári patch a `GrainPatches` statikus táblában van; a projekt-szintű felülírásokat a `GrainPatchBank` (név szerint) és a `ProjectFile` `grainPatches` tömbje őrzi. A GRAIN A/B makrók `GrainMacroLink`-ek: a célparamétert normalizált értéken, a méretet és a sűrűséget logaritmikus skálán mozgatják.
+- **`EngineMeters`**: 12 mérési pont (rétegek, küldések, grain send, grain kimenet, reverb wet, FX-kimenet, pattern-kimenet, VOL) csúcsértékei lock-free,
   blokkonként publikálva, lassú lecsengéssel; az FX-lánc nézet 30 Hz-en olvassa.
 
 ## Az App (MVVM)

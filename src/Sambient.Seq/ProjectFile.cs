@@ -89,6 +89,21 @@ public static class ProjectFile
                 if (wn[i] != null) w.WriteString((i + 1).ToString(CultureInfo.InvariantCulture), wn[i]);
             w.WriteEndObject();
 
+            w.WriteStartArray("grainPatches");        // user GRAIN patches stored over factory patches (by factory name)
+            foreach (var kv in p.GetGrainPatches().OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                var g = kv.Value;
+                w.WriteStartObject();
+                w.WriteString("name", kv.Key);
+                w.WriteNumber("sizeMs", g.SizeMs); w.WriteNumber("density", g.Overlap); w.WriteNumber("position", g.Position);
+                w.WriteNumber("warp", g.Warp); w.WriteNumber("reverse", g.Reverse); w.WriteNumber("spread", g.Spread);
+                w.WriteNumber("pitch", g.PitchSemis); w.WriteNumber("pitchRand", g.PitchRand);
+                w.WriteString("pitchMode", g.PitchMode.ToString()); w.WriteString("shape", g.Shape.ToString());
+                w.WriteNumber("feedback", g.Feedback); w.WriteBoolean("freeze", g.Freeze);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+
             w.WriteStartArray("palettes");
             for (int i = 0; i < Project.SlotCount; i++)
             {
@@ -265,6 +280,17 @@ public static class ProjectFile
                     waveNames.Add(new(wi, pr.Value.GetString() ?? ""));
         proj.LoadWaveNames(waveNames);
 
+        var grain = new List<KeyValuePair<string, Sambient.Dsp.Effects.GrainParams>>();
+        if (root.TryGetProperty("grainPatches", out var gp) && gp.ValueKind == JsonValueKind.Array)
+            foreach (var ge in gp.EnumerateArray())
+                if (ge.ValueKind == JsonValueKind.Object && ge.TryGetProperty("name", out var gn) && gn.ValueKind == JsonValueKind.String)
+                {
+                    int gi = Sambient.Dsp.Effects.GrainPatches.IndexOf(gn.GetString());
+                    if (gi < 0) { warnings.Add($"Unknown GRAIN patch \"{gn.GetString()}\" ignored."); continue; }
+                    grain.Add(new(gn.GetString()!, ReadGrain(ge, Sambient.Dsp.Effects.GrainPatches.Factory[gi].Base)));
+                }
+        proj.LoadGrainPatches(grain);
+
         int bad = 0, seen = 0;
         if (root.TryGetProperty("palettes", out var ps) && ps.ValueKind == JsonValueKind.Array)
         {
@@ -338,6 +364,17 @@ public static class ProjectFile
             }
         }
         return new UserSample(Sambient.Dsp.Noise.SampleNames.Normalize(name), (int)rate, l, r);
+    }
+
+    private static Sambient.Dsp.Effects.GrainParams ReadGrain(JsonElement e, Sambient.Dsp.Effects.GrainParams d)
+    {
+        float F(string n, float def) => e.TryGetProperty(n, out var v) && Num(v, out double x) ? (float)x : def;
+        T En<T>(string n, T def) where T : struct, Enum
+            => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String && Enum.TryParse<T>(v.GetString(), true, out var r) && Enum.IsDefined(r) ? r : def;
+        bool fr = e.TryGetProperty("freeze", out var fv) && fv.ValueKind is JsonValueKind.True ? true : e.TryGetProperty("freeze", out var fv2) && fv2.ValueKind == JsonValueKind.False ? false : d.Freeze;
+        return new Sambient.Dsp.Effects.GrainParams(F("sizeMs", d.SizeMs), F("density", d.Overlap), F("position", d.Position), F("warp", d.Warp),
+            F("reverse", d.Reverse), F("spread", d.Spread), F("pitch", d.PitchSemis), F("pitchRand", d.PitchRand),
+            En("pitchMode", d.PitchMode), En("shape", d.Shape), F("feedback", d.Feedback), fr).Clamped();
     }
 
     private static int CountArray(JsonElement root, string prop)

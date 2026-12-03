@@ -54,6 +54,7 @@ public sealed partial class SamplingPanelViewModel : ObservableObject, IDisposab
     public ParamKnobViewModel GainKnob { get; }
     public ParamKnobViewModel ReverbSendKnob { get; }
     public ParamKnobViewModel ShimmerSendKnob { get; }
+    public ParamKnobViewModel GrainSendKnob { get; }
 
     public ObservableCollection<InputDeviceChoice> Devices { get; } = new();
     public IReadOnlyList<ChoiceOption> SlotOptions { get; }
@@ -119,6 +120,7 @@ public sealed partial class SamplingPanelViewModel : ObservableObject, IDisposab
         setGlobal(GlobalParamId.LineInMono, settings.LineInMono ? 1f : 0f);
         setGlobal(GlobalParamId.LineInReverbSend, settings.LineInReverbSend);
         setGlobal(GlobalParamId.LineInShimmerSend, settings.LineInShimmerSend);
+        setGlobal(GlobalParamId.LineInGrainSend, settings.LineInGrainSend);
         setGlobal(GlobalParamId.LineInFx, settings.LineInFx ? 1f : 0f);
         _lineMono = settings.LineInMono;
         _lineFx = settings.LineInFx;
@@ -127,7 +129,9 @@ public sealed partial class SamplingPanelViewModel : ObservableObject, IDisposab
         GainKnob = knobs("GAIN", GlobalParamId.LineInGain, GainText, v => { settings.LineInGain = (float)v; _save(); });
         ReverbSendKnob = knobs("→REV", GlobalParamId.LineInReverbSend, SendText, v => { settings.LineInReverbSend = (int)Math.Round(v); _save(); });
         ShimmerSendKnob = knobs("→SHIM", GlobalParamId.LineInShimmerSend, SendText, v => { settings.LineInShimmerSend = (int)Math.Round(v); _save(); });
-        GainKnob.HelpId = "sp.gain"; ReverbSendKnob.HelpId = "sp.rev"; ShimmerSendKnob.HelpId = "sp.shim";
+        GrainSendKnob = knobs("→GRAIN", GlobalParamId.LineInGrainSend, SendText, v => { settings.LineInGrainSend = (int)Math.Round(v); _save(); });
+        GainKnob.HelpId = "sp.gain"; ReverbSendKnob.HelpId = "sp.rev"; ShimmerSendKnob.HelpId = "sp.shim"; GrainSendKnob.HelpId = "sp.grain";
+        GrainSendKnob.Load(settings.LineInGrainSend);
         GainKnob.Load(settings.LineInGain);
         ReverbSendKnob.Load(settings.LineInReverbSend);
         ShimmerSendKnob.Load(settings.LineInShimmerSend);
@@ -437,6 +441,7 @@ public partial class MainViewModel
         SamplingUi.GainKnob.LatchEnabled = MidiLatch;
         SamplingUi.ReverbSendKnob.LatchEnabled = MidiLatch;
         SamplingUi.ShimmerSendKnob.LatchEnabled = MidiLatch;
+        SamplingUi.GrainSendKnob.LatchEnabled = MidiLatch;
     }
 
     private void TickSamplingPanel() => SamplingUi.Tick();

@@ -2,7 +2,7 @@ namespace Sambient.App.Tips;
 
 public static partial class HelpTexts
 {
-    public static readonly string[] ReverbNames = ["OFF", "SMALL L", "SMALL M", "SMALL H", "LARGE L", "LARGE M", "LARGE H", "INFINITY L", "INFINITY M", "INFINITY H"];
+    public static readonly string[] ReverbNames = ["OFF", "SMALL L", "SMALL M", "SMALL H", "LARGE L", "LARGE M", "LARGE H", "INFINITY L", "INFINITY M", "INFINITY H", "MIRAGE"];
     public static readonly string[] FxNames = ["OFF", "TAPE DLY", "REV DLY", "DRIVE", "CRUSH", "TILT", "CHORUS"];
 
     private static void AddFx()
@@ -22,6 +22,9 @@ public static partial class HelpTexts
                 Hu("reverb.type." + idx, "REVERB · " + ReverbNames[idx],
                     $"{char.ToUpper(size[s][0])}{size[s][1..]} ({rt[s]} lecsengés). Hangszín: {tone[t]}. A shimmer send a jelet +12 félhanggal (oktávval feljebb) vezeti a reverbbe, csillogó hatást adva.");
             }
+
+        Hu("reverb.type.10", "REVERB · MIRAGE",
+            "Hosszú, diffúz, kórusozott farok (kb. 14 s lecsengés): a késleltetővonalak lassú, véletlenszerű vándorlással modulálnak, ezért a farok enyhén „hullámzik” hangmagasságban, mintha délibáb lebegne. Sötétebb és lágyabb, mint az INFINITY. A shimmer send itt is +12 félhanggal vezeti a jelet a reverbbe.");
 
         Hu("fx.label", "MASTER FX", "A master effekt: egy insert effekt a teljes keverésen két makrógombbal (SPEED és AMOUNT), amelyek jelentése az effekt típusától függ.");
         string[] fxBody = [
