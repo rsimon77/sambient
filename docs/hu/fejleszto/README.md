@@ -42,7 +42,7 @@ dotnet run --project src/Sambient.App -- --list-audio-devices
 dotnet run --project tools/Sambient.MidiProbe -- --listen 10
 ```
 
-A további eszközök (WaveDump, NoiseDump) leírása a [tesztek-es-eszkozok.md](tesztek-es-eszkozok.md) fájlban van.
+A további eszközök (WaveDump, NoiseDump, PresetPack: a preset-csomag generátora és minőségi kapui, lásd a [21. fejezetet](../21-preset-csomagok.md)) leírása a [tesztek-es-eszkozok.md](tesztek-es-eszkozok.md) fájlban van.
 
 Megjegyzések indításhoz:
 

@@ -33,6 +33,7 @@ felületen, a hangtervezésen, a szekvenszeren és a külső eszközök (MIDI, l
 14. [MIDI és Launchkey MK3](14-midi-es-launchkey.md)
 15. [Sampling és line in](15-sampling-es-line-in.md)
 16. [LIVEN Ambient Ø pattern import](16-hardver-import.md)
+21. [Preset-csomagok (`.sambientpack`)](21-preset-csomagok.md)
 
 ### Referencia
 17. [Billentyűparancsok és beállítások](17-billentyuparancsok-es-beallitasok.md)
