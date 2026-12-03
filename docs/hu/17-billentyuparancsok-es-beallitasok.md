@@ -107,7 +107,7 @@ A program beállításai **nem külön ablakban** vannak: a kezelőelemeknél m�
 | Beállítás | Hol | Alapérték |
 |---|---|---|
 | **UI SCALE** (felület mérete) | AUDIO ▾ panel; `Cmd +`, `Cmd −`, `Cmd 0`; View menü | 100 % |
-| **OUTPUT DEVICE** (kimeneti eszköz) | AUDIO ▾ panel | a rendszer alapértelmezett kimenete |
+| **OUTPUT DEVICE** (kimeneti eszköz, név szerint megjegyzi) | AUDIO ▾ panel | a rendszer alapértelmezett kimenete |
 | **BUFFER SIZE** (128 / 256 / 512 / 1024 frame) | AUDIO ▾ panel | 512 |
 | **Classic polyphony budget** (34 megosztott oszcillátor) | AUDIO ▾ panel | ki |
 | Spektrum forrása (LAYER / MASTER) | Spektrumanalizátor kapcsolója | LAYER |
@@ -143,6 +143,7 @@ A fájl egyszerű, szerkeszthető JSON. A program tűri a hibás vagy hiányzó 
 |---|---|
 | `UiScale` | Felületméret százalékban (80, 90, 100, 110, 120, 135, 150) |
 | `AudioBufferFrames` | Puffer mérete (128 / 256 / 512 / 1024) |
+| `OutputDeviceName` | A kiválasztott kimeneti eszköz neve (üres = rendszer alapértelmezett) |
 | `ClassicBudget` | Klasszikus polifónia-keret |
 | `SpectrumMaster` | Spektrum forrása: igaz = MASTER |
 | `DrawerTab` | Fiókfül (`steps`, `roll`, `patterns`, `song`, `tuning`, `midi`, `sampling`, `keyboard`) |

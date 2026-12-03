@@ -4,7 +4,7 @@ using PAStream = PortAudioSharp.Stream;
 
 namespace Sambient.Audio;
 
-public sealed class PortAudioOutput : IAudioOutput
+public sealed class PortAudioOutput : IAudioOutput, IAudioDiagnostics
 {
     private PAStream? _stream;
     private IAudioCallback? _callback;
@@ -109,6 +109,9 @@ public sealed class PortAudioOutput : IAudioOutput
     {
         if (_stream == null) throw new InvalidOperationException("Stream is not open.");
         if (IsRunning) return;
+        // the first callback after a (re)start must not measure its gap against the previous stream's last callback
+        // (that would count every device / buffer change as a dropout)
+        _lastTs = 0;
         _stream.Start();
         IsRunning = true;
     }

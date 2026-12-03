@@ -14,6 +14,8 @@ public sealed class AppSettings
     public List<string> RecentProjects { get; set; } = new();
     /// <summary>Audio buffer size in frames (128/256/512/1024). Larger = more robust against dropouts (clicks), more latency.</summary>
     public int AudioBufferFrames { get; set; } = 512;
+    /// <summary>Name of the chosen output device (null = system default). Names are stable, device ids are not.</summary>
+    public string? OutputDeviceName { get; set; }
     /// <summary>Octave number of the first visible C on the on-screen keyboard (1..4; C3 = MIDI 48).</summary>
     public int KeyboardOctave { get; set; } = 3;
     /// <summary>Launchkey MIDI channel 1..4 plays layer 1..4 (default off: notes go to the selected layer).</summary>

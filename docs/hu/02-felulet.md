@@ -38,7 +38,7 @@ Egy sorban:
 - **PROJECT**: a projekt neve szerkeszthető mező. Írd át, és nyomj Entert az átnevezéshez.
 - A narancs **●** pont azt jelzi, hogy a projektnek vannak nem mentett változásai.
 - **FILE ▾**: a projekt menü (New, Open…, Recent, Save, Save As…, Revert to Saved, Import Ambient Ø preset…). Részletek a [13. fejezetben](13-projektek.md).
-- **AUDIO ▾**: kimeneti eszköz, pufferméret, UI-méret, a klasszikus polifónia-keret kapcsolója és az állapotsor (lásd az [1. fejezetet](01-telepites.md)).
+- **AUDIO ▾**: kimeneti eszköz, pufferméret, UI-méret, a klasszikus polifónia-keret kapcsolója, az állapotsor és a kiesésszámláló (DROPOUTS) (lásd az [1. fejezetet](01-telepites.md)).
 
 A sor alatt a projektfájl elérési útja látszik (vagy `not saved yet`, ha a projektet még nem mentetted).
 
@@ -128,7 +128,7 @@ A fiók alatt két sor van:
 
 ## 7. Állapotsor
 
-Legalul balra az audio állapota (mintavételi frekvencia, puffer, késleltetés), a Launchkey / MIDI állapota és az utolsó MIDI-üzenet. Jobbra a megszólaló hangok száma (`Voices n`; klasszikus polifónia-kerettel az oszcillátor-használat is) és a master kimenet bal / jobb szintjelzője.
+Legalul balra az audio állapota (mintavételi frekvencia, puffer, késleltetés), a Launchkey / MIDI állapota, az utolsó MIDI-üzenet, és ha a hangkimenet akadt, piros **⚠ n DROPOUTS** jelzés (részletek: [18. fejezet](18-hibaelharitas.md#a-kiesésszámláló)). Jobbra a megszólaló hangok száma (`Voices n`; klasszikus polifónia-kerettel az oszcillátor-használat is) és a master kimenet bal / jobb szintjelzője.
 
 ## UI-méret
 

@@ -52,7 +52,7 @@ A fejléc jobb oldalán van az **AUDIO ▾** gomb. Rákattintva legördül egy p
 - **Classic polyphony budget (34 shared oscillators)**: kapcsoló a hangszerhez hű, 34 oszcillátoros polifónia-keretre (a rétegek fejezetében részletezve).
 - Alatta az állapotsor (pl. `48000 Hz, 512 frames, latency … ms`) és egy rövid emlékeztető a pufferről.
 
-Tipp: indulás után a program az **alapértelmezett rendszer-kimenetet** nyitja meg. A kiválasztott eszköz neve nem kerül a beállításfájlba (a puffer mérete igen), ezért ha nem az alapértelmezett kimenetet használod, minden indítás után újra ki kell választanod az AUDIO panelen.
+Tipp: az első indításkor a program a **rendszer alapértelmezett kimenetét** nyitja meg. Ha az AUDIO panelen másik eszközt választasz, a program név szerint megjegyzi (a pufferméret mellé, a `settings.json`-ba), és a következő indításkor is azt nyitja meg. Ha az eszköz épp nincs csatlakoztatva, az alapértelmezett kimenet szól, az állapotsor ezt jelzi (`saved output "…" not found`), de a mentett választás megmarad: amint újra bedugod, a következő indításkor ismét azt használja.
 
 Ha az eszköz nem támogatja a 48 kHz-et, a program a saját natív mintavételi frekvenciájára esik vissza, és ezen újraépíti a hangmotort.
 

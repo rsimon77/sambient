@@ -6,7 +6,7 @@ Ha valami nem úgy működik, ahogy várod, itt a gyakori problémák tünetek s
 
 Menj végig a jelút mentén, kintről befelé:
 
-1. **Kimeneti eszköz.** Nyisd meg a fejléc **AUDIO ▾** panelét: az **OUTPUT DEVICE** a megfelelő hangkártya / fejhallgató-e? Az állapotsor (`48000 Hz, 512 frames, latency … ms`) azt mutatja, hogy a stream fut. Ha `No output device` vagy `Audio error: …` áll ott, a program nem tudta megnyitni az eszközt: válassz másikat a listából. A kimeneti eszköz választása indításkor mindig a rendszer alapértelmezett kimenetére áll vissza, ezért váltás után a következő indításnál újra be kell állítanod, ha nem az alapértelmezettet akarod.
+1. **Kimeneti eszköz.** Nyisd meg a fejléc **AUDIO ▾** panelét: az **OUTPUT DEVICE** a megfelelő hangkártya / fejhallgató-e? Az állapotsor (`48000 Hz, 512 frames, latency … ms`) azt mutatja, hogy a stream fut. Ha `No output device` vagy `Audio error: …` áll ott, a program nem tudta megnyitni az eszközt: válassz másikat a listából. A választott eszközt a program megjegyzi. Ha indításkor nincs csatlakoztatva, az alapértelmezett kimenet szól, és az állapotsor végén megjelenik: `saved output "…" not found, using …`. Csatlakoztasd az eszközt, és válaszd ki újra, vagy indítsd újra a programot.
 2. **A rendszer hangereje és az eszköz.** A macOS hangereje nincs lenémítva, és a megfelelő kimenetre megy-e a hang?
 3. **MASTER VOL.** A fejléc nagy gombja: 0 = néma, középállás = 0 dB. Ha lenn van, húzd fel.
 4. **Pattern szint (PTN LVL)** és a **reverb / FX**: ha a pattern szintje 0, semmi nem szól.
@@ -25,7 +25,21 @@ A leggyakoribb ok: a hangkártya puffere túl kicsi a géped aktuális terhelés
 * Csökkentsd a terhelést: kevesebb szólamú (UNISON, hosszú ARP) réteg, kisebb polifónia; a **Classic polyphony budget** bekapcsolása korlátozza az egyszerre szóló oszcillátorokat.
 * Fejhallgatós vagy USB-s hangkártyánál próbálj másik USB-portot, kerüld a hubokat.
 
-A hangkimenet belül számolja a kimaradásokat (underflow és késő callback), de ezeket a program **nem mutatja a felületen**, így a hiba okát a fenti módszerekkel kell keresni.
+### A kiesésszámláló
+
+A program számolja a hangkimenet akadásait:
+
+* Ha legalább egy előfordult, az állapotsorban piros **⚠ n DROPOUTS** jelzés jelenik meg.
+* Az **AUDIO ▾** panel **DROPOUTS** részén látod a részleteket:
+  * `late`: a hangkártya a vártnál később kérte a következő puffert;
+  * `underflow`: a meghajtó kifogyott a hangadatból;
+  * **Peak render**: a hangmotor leghosszabb számítási ideje egy pufferre, a puffer hosszához mérve.
+* A **RESET** gomb nullázza a számlálókat. Eszköz- vagy pufferváltáskor maguktól is nullázódnak.
+
+Így könnyen kipróbálhatod, segít-e egy nagyobb puffer.
+
+* Ha a **Peak render** 100 % közelében vagy fölötte van, a motor nem bír a terheléssel: csökkentsd a szólamszámot, vagy növeld a puffert.
+* Ha a Peak render alacsony, de mégis sok a `late`, a rendszer más része (másik program, energiatakarékosság, USB) akasztja meg a hangot.
 
 ## 3. A MIDI-eszköz nem található
 
