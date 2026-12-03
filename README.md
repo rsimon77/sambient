@@ -44,9 +44,18 @@ mintákat, preseteket).
 | [docs/launchkey-mk3-daw-protocol.md](docs/launchkey-mk3-daw-protocol.md) | Launchkey MK3 DAW mód protokoll (angol) |
 | [docs/ui-redesign.md](docs/ui-redesign.md) | a hardveres stílusú felület terve (angol) |
 
-## Gyors indulás
+## Letöltés és telepítés
 
-Szükséges hozzá egy Apple Silicon Mac és a .NET 11 SDK.
+A [Releases](https://github.com/rsimon77/sambient/releases) oldalon minden kiadáshoz van kész macOS-telepítő (DMG), .NET nélkül is fut:
+
+* `Sambient-<verzió>-macos-arm64.dmg`: Apple Silicon (M1 vagy újabb) Macre;
+* `Sambient-<verzió>-macos-x64.dmg`: Intel processzoros Macre.
+
+Nyisd meg a DMG-t, és húzd a **Sambient** ikont az **Applications** mappába. Az app nincs Apple-fejlesztői tanúsítvánnyal aláírva, ezért az első indításnál a macOS figyelmeztet; a részletek: [Telepítés és első indítás](docs/hu/01-telepites.md#telepítés-a-kész-dmg-ből).
+
+## Gyors indulás forrásból
+
+Szükséges hozzá egy Mac és a .NET 11 SDK.
 
 ```bash
 dotnet build Sambient.slnx
@@ -64,6 +73,12 @@ Az audioeszközök listája:
 
 ```bash
 dotnet run --project src/Sambient.App -- --list-audio-devices
+```
+
+Saját DMG készítése (az `artifacts/` mappába):
+
+```bash
+packaging/macos/package.sh 1.0.0 arm64 x64
 ```
 
 Részletek: [Telepítés és első indítás](docs/hu/01-telepites.md).

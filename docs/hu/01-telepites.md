@@ -4,11 +4,30 @@ A Sambient egy önálló (standalone) macOS ambient szintetizátor: nem plugin, 
 
 > A Sambient független, hobbi jellegű projekt. A négyrétegű ambient generátorok (pl. a LIVEN Ambient Ø) ihlették, de nincs kapcsolata a gyártójával, és nem tartalmaz tőle származó anyagot.
 
-## Követelmények
+## Telepítés a kész DMG-ből
+
+A legegyszerűbb a [GitHub Releases](https://github.com/rsimon77/sambient/releases) oldalról letölteni a kész telepítőt. Ehhez nem kell .NET SDK, a program mindent tartalmaz.
+
+1. Töltsd le a gépednek megfelelő fájlt: `…-macos-arm64.dmg` Apple Silicon (M1 vagy újabb) Macre, `…-macos-x64.dmg` Intel Macre (az  menü → **Erről a Macről** ablakban látod, melyik a tiéd).
+2. Nyisd meg a DMG-t, és húzd a **Sambient** ikont az **Applications** mappára.
+3. Az app ad-hoc aláírással készül (nincs Apple Developer ID-val aláírva és hitelesítve), ezért az első indításkor a macOS azt írja, hogy nem tudja ellenőrizni. Ilyenkor:
+   * macOS 15 vagy újabb: indítsd el egyszer, zárd be a figyelmeztetést, majd **Rendszerbeállítások → Adatvédelem és biztonság** alján kattints a **Megnyitás mindenképp** gombra;
+   * macOS 13–14: az **Applications** mappában a Sambient ikonján jobb klikk → **Megnyitás**, majd a párbeszédablakban **Megnyitás**;
+   * vagy Terminálból törölheted a letöltési karantén jelölést:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Sambient.app
+```
+
+4. Az első LINE IN vagy mintavételezés előtt a macOS engedélyt kér a mikrofon (hangbemenet) használatához; ezt engedélyezd, különben a bemenet néma marad.
+
+A beállítások és a projektek ugyanott vannak, mint a forrásból futtatott változatnál (lásd lent), így a két változat között szabadon válthatsz.
+
+## Követelmények (fordításhoz)
 
 | Mi | Részlet |
 |---|---|
-| Operációs rendszer | macOS, Apple Silicon (M1 vagy újabb) |
+| Operációs rendszer | macOS 13 vagy újabb, Apple Silicon (M1 vagy újabb) vagy Intel |
 | SDK | .NET 11 SDK (a projekt `net11.0`-ra fordul) |
 | Hangkimenet | bármelyik CoreAudio kimenet (beépített hangszóró, fejhallgató, USB hangkártya) |
 | Opcionális | MIDI-vezérlő (a program a Novation Launchkey MK3 49-hez készült, de bármelyik MIDI-billentyűzet használható), vonali / mikrofon bemenet a mintavételezéshez |

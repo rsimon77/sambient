@@ -142,3 +142,17 @@ dotnet run --project tools/Sambient.MidiProbe -- --listen 10    # 10 másodperci
 
 ---
 [Fejlesztői tartalom](README.md) · [Felhasználói kézikönyv](../README.md)
+
+## macOS-csomag (DMG) készítése
+
+A `packaging/macos/package.sh` önálló (self-contained) `Sambient.app`-ot és abból DMG-t készít architektúránként:
+
+```bash
+packaging/macos/package.sh 1.0.0 arm64 x64
+```
+
+* `dotnet publish -r osx-<arch> --self-contained` → `Contents/MacOS`, a `libportaudio.dylib` is bekerül;
+* az `Info.plist` a `packaging/macos/Info.plist.in` sablonból készül (verzió, bundle id, `NSMicrophoneUsageDescription` a LINE IN-hez);
+* ikon: `packaging/macos/Sambient.icns`, a `make_icon.py` rajzolja csak a Python standard könyvtárával (`python3 -I make_icon.py out.png`, majd `sips` + `iconutil`);
+* ad-hoc aláírás (`codesign --sign -`), mert nincs Developer ID; ezért nincs notarizáció sem, a felhasználónak első indításkor jóvá kell hagynia az appot;
+* a DMG az `artifacts/` mappába kerül (git-ignorált), mellette a SHA-256 kivonat a kimeneten.
