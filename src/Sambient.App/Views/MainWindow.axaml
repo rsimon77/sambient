@@ -231,8 +231,8 @@
           <!-- OSC + FILTER / ENV -->
           <Grid ColumnDefinitions="*,6,Auto">
             <Border Grid.Column="0" Classes="sub k80">
-              <Grid ColumnDefinitions="172,8,*">
-                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="3" Height="96">
+              <Grid ColumnDefinitions="Auto,8,*">
+                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="3" Height="96" MinWidth="172">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Text="WAVE" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <c:ChoiceStepper Grid.Column="1" ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}"
