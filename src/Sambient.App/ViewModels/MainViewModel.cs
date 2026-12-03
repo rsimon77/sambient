@@ -195,6 +195,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _noteTap = new NoteTap(this);
         _router.Listener = _noteTap;
         InitSettingsState();
+        InitUi();
         AttachSequencer(_engine);
 
         _synthWaves = Enumerable.Range(1, WavetableBank.MaxWaves)
@@ -265,6 +266,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             TuningLabels.TemperamentNames.Select((n, i) => new ChoiceOption(i, n)), v => Engine.SetGlobal(GlobalParamId.Temperament, v),
             v => "temperament." + v);
         TemperamentChoice.UserChanged += _ => RefreshTuningUi();
+        TrackTouch(TemperamentChoice);
         TuningKeyChoice = Choice("KEY", ParamId.TuningKey, TuningLabels.KeyLabels(Temperament.Equal));
         RndStepChoice = Choice("RND STEP", ParamId.RndStep, RndStepNames, _ => "rndstep.item");
         ReverbMixKnob = AddGlobalKnob("MIX", GlobalParamId.ReverbMix, v => $"{v:0}");
@@ -290,6 +292,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         warm.Start();
 
         InitExtras();
+        InitMidiPanel();
+        InitSamplingPanel();
         SelectLayer((int)_params.Get(GlobalParamId.SelectedLayer) - 1);
         LoadStartupPalette();
         LoadChainFromProject();
@@ -316,6 +320,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _patternBank.ProjectReplaced += OnProjectReplaced;
         _patternBank.ProjectReplaced += () => _sampleSync.Bind(_session.Project);
         RefreshProjectState();
+        RefreshLcd();
+        InitPresets();
     }
 
     private AudioEngine Engine => Volatile.Read(ref _engine);
@@ -354,17 +360,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static readonly string[] VoiceModeKeys = ["poly", "mono", "legato", "unison", "arp"];
 
     private ParamChoiceViewModel Choice(string label, ParamId id, IReadOnlyList<string> names, Func<int, string?>? helpId = null)
-        => new(label, names.Select((n, i) => new ChoiceOption(i, n)), v => ApplyLayerParam(SelIdx, id, v), helpId);
+    {
+        var c = new ParamChoiceViewModel(label, names.Select((n, i) => new ChoiceOption(i, n)), v => ApplyLayerParam(SelIdx, id, v), helpId);
+        TrackTouch(c);
+        return c;
+    }
 
     private LfoPanelViewModel CreateLfo(int n, ParamId shape, ParamId assign, ParamId trig, ParamId rate, ParamId depth)
     {
-        var assignChoice = new ParamChoiceViewModel("ASSIGN", AssignOptions(n, false), v => ApplyLayerParam(SelIdx, assign, v), v => "assign." + v);
+        var assignChoice = new ParamChoiceViewModel($"LFO{n} ASSIGN", AssignOptions(n, false), v => ApplyLayerParam(SelIdx, assign, v), v => "assign." + v);
+        TrackTouch(assignChoice);
         var rateKnob = AddSelKnob("RATE", rate, v => $"{v:0}");
         var depthKnob = AddSelKnob("DEPTH", depth, v => $"{v:0}");
         rateKnob.HelpId = "knob.lforate";
         depthKnob.HelpId = "knob.lfodepth";
-        return new LfoPanelViewModel($"LFO {n}", Choice("SHAPE", shape, LfoShapes.Names, v => "lfoshape." + v), assignChoice,
-            Choice("TRIG", trig, TrigNames, v => v == 0 ? "trig.off" : v == 9 ? "trig.inf" : "trig.cycles"),
+        return new LfoPanelViewModel($"LFO {n}", Choice($"LFO{n} SHAPE", shape, LfoShapes.Names, v => "lfoshape." + v), assignChoice,
+            Choice($"LFO{n} TRIG", trig, TrigNames, v => v == 0 ? "trig.off" : v == 9 ? "trig.inf" : "trig.cycles"),
             rateKnob, depthKnob);
     }
 
@@ -456,6 +467,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var k = new ParamKnobViewModel(label, id.ToString(), info.Min, info.Max, info.Default, bipolar, format,
             v => ApplyLayerParam(layer, id, (float)v), _params.GetBase(layer, id));
         WireMidiCommands(k);
+        k.Touched = kn => ParamTouched($"L{layer + 1} {kn.Label}", kn.DisplayText);
         strip.Knobs.Add(k);
     }
 
@@ -472,6 +484,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void WireMidiCommands(ParamKnobViewModel k)
     {
+        k.Touched = kn => ParamTouched(kn.Label, kn.DisplayText);
         k.UserChanged = kn => _midi?.NotifyKnobChanged(kn.MidiTarget, (kn.Value - kn.Minimum) / (kn.Maximum - kn.Minimum));   // TX.CC
         k.LearnCommand = new RelayCommand<string>(StartLearn);
         k.ClearMappingCommand = new RelayCommand<string>(ClearMapping);
@@ -594,40 +607,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_loading || value is not { IsAvailable: true }) return;
         ApplyLayerParam(SelIdx, ParamId.Wave, value.Index);   // also requests the build
+        ParamTouched("WAVE", value.Text);
     }
 
     partial void OnSelectedFilterChanged(FilterOption value)
     {
-        if (!_loading) ApplyLayerParam(SelIdx, ParamId.FilterType, (float)value.Type);
+        if (!_loading) { ApplyLayerParam(SelIdx, ParamId.FilterType, (float)value.Type); ParamTouched("FILTER", value.Text); }
         _knobsByTarget.GetValueOrDefault("Resonance")?.RefreshDisplay();
     }
 
     partial void OnSelectedPlayModeChanged(PlayModeOption value)
     {
-        if (!_loading && value != null) ApplyLayerParam(SelIdx, ParamId.NoisePlayMode, (float)value.Mode);
+        if (!_loading && value != null) { ApplyLayerParam(SelIdx, ParamId.NoisePlayMode, (float)value.Mode); ParamTouched("PLAY", value.Text); }
     }
 
     partial void OnOctaveChanged(int value)
     {
-        if (!_loading) ApplyLayerParam(SelIdx, ParamId.Octave, value);
+        if (!_loading) { ApplyLayerParam(SelIdx, ParamId.Octave, value); ParamTouched("OCTAVE", value == 0 ? "0" : $"{value:+0;-0}"); }
         OnPropertyChanged(nameof(OctaveText));
     }
 
     partial void OnSelectedReverbChanged(ReverbOption value)
     {
-        if (!_loading && value != null) Engine.SetGlobal(GlobalParamId.ReverbType, (float)value.Type);
+        if (!_loading && value != null) { Engine.SetGlobal(GlobalParamId.ReverbType, (float)value.Type); ParamTouched("REVERB", value.Text); }
     }
 
     partial void OnSelectedFxChanged(FxOption value)
     {
         if (value == null) return;
-        if (!_loading) Engine.SetGlobal(GlobalParamId.FxType, (float)value.Type);
+        if (!_loading) { Engine.SetGlobal(GlobalParamId.FxType, (float)value.Type); ParamTouched("MASTER FX", value.Text); }
         ApplyFxLabels();
     }
 
     partial void OnBpmChanged(decimal? value)
     {
-        if (!_loading && value is { } v) Engine.SetGlobal(GlobalParamId.Bpm, (float)v);
+        if (!_loading && value is { } v) { Engine.SetGlobal(GlobalParamId.Bpm, (float)v); ParamTouched("BPM", $"{v:0}"); }
     }
 
     partial void OnMidiChannelToLayerChanged(bool value)
@@ -757,6 +771,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         TickSequencer();
         TickExtras();
+        TickLcd();
+        TickSpectrum();
+        TickPresets();
+        TickFxChain();
+        TickMidiPanel();
+        TickSamplingPanel();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();
         foreach (var st in Strips)
         {
@@ -917,6 +937,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _timer.Stop();
         SaveSettingsNow();
         _session.ClearAutosave();           // reached on a confirmed close only: unsaved changes were saved or deliberately dropped
+        SamplingUi?.Dispose();
         _portWatcher?.Dispose();
         _midi?.Dispose();
         _audio.Dispose();

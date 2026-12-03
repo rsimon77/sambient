@@ -1,0 +1,358 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Sambient.App.Controls">
+  <!-- Sambient front panel: matte anthracite, silk-screen captions, thin printed section outlines, LED buttons, green LCD.
+       Original design (no copied panel graphics). Colours are used by name here only; the knob draws itself (Controls/Knob.cs). -->
+  <Styles.Resources>
+    <Color x:Key="PanelBgColor">#17191d</Color>
+    <SolidColorBrush x:Key="PanelBg" Color="#17191d" />
+    <SolidColorBrush x:Key="PanelFace" Color="#1f2226" />
+    <SolidColorBrush x:Key="PanelFaceHi" Color="#2a2e34" />
+    <SolidColorBrush x:Key="PanelOutline" Color="#3a3f47" />
+    <SolidColorBrush x:Key="Silk" Color="#9aa1ad" />
+    <SolidColorBrush x:Key="SilkBright" Color="#d5d9e0" />
+    <SolidColorBrush x:Key="LedOff" Color="#2d2224" />
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="#17191d" />
+    <Setter Property="FontFamily" Value="Inter, Helvetica Neue, sans-serif" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <!-- ====================================================================== text -->
+  <!-- silk-screen caption: small, letter-spaced, grey -->
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="9.5" />
+    <Setter Property="LetterSpacing" Value="0.7" />
+    <Setter Property="Foreground" Value="#9aa1ad" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.silk">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="#d5d9e0" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="Menlo, Consolas, monospace" />
+  </Style>
+
+  <!-- ====================================================================== sections / panels -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="#1f2226" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="BorderBrush" Value="#343840" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="10" />
+  </Style>
+  <!-- printed section outline -->
+  <Style Selector="Border.sec">
+    <Setter Property="Background" Value="#1c1f23" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderBrush" Value="#3a3f47" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,5,8,6" />
+  </Style>
+  <Style Selector="Border.sub">
+    <Setter Property="Background" Value="#1c1f23" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderBrush" Value="#343840" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+  <Style Selector="Border.strip">
+    <Setter Property="Background" Value="#202328" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderBrush" Value="#3a3f47" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="6,4" />
+  </Style>
+  <!-- the strip's left column (select, MUTE, WAVE and PRESET captions) must not be taller than its knobs -->
+  <Style Selector="Border.strip Button.led, Border.strip ToggleButton.led">
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <Style Selector="Border.strip.selected">
+    <Setter Property="BorderBrush" Value="#c23a30" />
+    <Setter Property="Background" Value="#25201f" />
+  </Style>
+  <!-- the dense knob rows use a smaller knob (descendant selector: the DataTemplate knobs carry no local Scale) -->
+  <Style Selector="Border.k80 c|Knob, StackPanel.k80 c|Knob, Grid.k80 c|Knob"><Setter Property="Scale" Value="0.8" /></Style>
+  <Style Selector="Border.k72 c|Knob, StackPanel.k72 c|Knob, Grid.k72 c|Knob"><Setter Property="Scale" Value="0.72" /></Style>
+
+  <!-- ====================================================================== LCD -->
+  <Style Selector="Border.lcd">
+    <Setter Property="Background" Value="#0b1a12" />
+    <Setter Property="BorderBrush" Value="#27402f" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="BoxShadow" Value="inset 0 0 10 2 #99000000" />
+  </Style>
+  <Style Selector="TextBlock.lcdtext">
+    <Setter Property="FontFamily" Value="Menlo, Consolas, monospace" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="#7dffa0" />
+  </Style>
+  <Style Selector="TextBlock.lcdtext.dim">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#4fbf75" />
+  </Style>
+  <Style Selector="TextBlock.lcdtext.touched">
+    <Setter Property="Foreground" Value="#ffe27a" />
+  </Style>
+
+  <!-- ====================================================================== plain buttons -->
+  <Style Selector="Button, ToggleButton">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="#2a2e34" />
+    <Setter Property="BorderBrush" Value="#3d424a" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.small, ToggleButton.small">
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="MinWidth" Value="28" />
+  </Style>
+  <!-- header controls: one common height / centre line (text box, FILE, AUDIO) -->
+  <Style Selector="Button.hdr">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinWidth" Value="64" />
+  </Style>
+  <Style Selector="Grid.hdrrow TextBox">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <Style Selector="TextBlock.presetrow.hdr">
+    <Setter Property="FontSize" Value="9.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="#7a828f" />
+  </Style>
+  <Style Selector="TextBlock.presetrow.cur"><Setter Property="Foreground" Value="#ff9a8f" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="TextBlock.preset"><Setter Property="Foreground" Value="#d9b38c" /></Style>
+  <Style Selector="Button.presetbox, Button.presetbtn"><Setter Property="MinHeight" Value="20" /><Setter Property="Height" Value="20" /><Setter Property="Padding" Value="6,0" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="ToggleButton.spec">
+    <Setter Property="MinHeight" Value="18" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="Padding" Value="5,1" />
+    <Setter Property="Background" Value="#cc20242a" />
+  </Style>
+  <Style Selector="Button.step">
+    <Setter Property="Padding" Value="5,2" />
+    <Setter Property="MinWidth" Value="22" />
+    <Setter Property="FontSize" Value="9" />
+  </Style>
+  <Style Selector="ToggleButton.hold:not(.led):checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#ffb454" />
+    <Setter Property="Foreground" Value="#16181d" />
+  </Style>
+
+  <!-- ====================================================================== LED buttons -->
+  <Style Selector="Button.led">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="Button">
+        <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                CornerRadius="3" Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Name="Led" Width="7" Height="7" CornerRadius="4" Background="#2d2224" BorderBrush="#0a0a0b" BorderThickness="0.8" />
+            <ContentPresenter Name="Label" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.led">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ToggleButton">
+        <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                CornerRadius="3" Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Name="Led" Width="7" Height="7" CornerRadius="4" Background="#2d2224" BorderBrush="#0a0a0b" BorderThickness="0.8" />
+            <ContentPresenter Name="Label" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.led:pointerover /template/ Border#Face, ToggleButton.led:pointerover /template/ Border#Face">
+    <Setter Property="Background" Value="#363b43" />
+  </Style>
+  <Style Selector="Button.led:pressed /template/ Border#Face, ToggleButton.led:pressed /template/ Border#Face">
+    <Setter Property="Background" Value="#20232a" />
+  </Style>
+  <Style Selector="Button.led:disabled, ToggleButton.led:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+  <!-- lit LED colours: green by default, per class otherwise -->
+  <Style Selector="ToggleButton.led:checked /template/ Border#Led">
+    <Setter Property="Background" Value="#7dffa0" /><Setter Property="BoxShadow" Value="0 0 7 2 #887dffa0" />
+  </Style>
+  <Style Selector="ToggleButton.led.rec:checked /template/ Border#Led">
+    <Setter Property="Background" Value="#ff4a3d" /><Setter Property="BoxShadow" Value="0 0 7 2 #99ff4a3d" />
+  </Style>
+  <Style Selector="ToggleButton.led.amber:checked /template/ Border#Led, ToggleButton.led.hold:checked /template/ Border#Led">
+    <Setter Property="Background" Value="#ffb454" /><Setter Property="BoxShadow" Value="0 0 7 2 #99ffb454" />
+  </Style>
+  <Style Selector="ToggleButton.led.blue:checked /template/ Border#Led">
+    <Setter Property="Background" Value="#5fb3ff" /><Setter Property="BoxShadow" Value="0 0 7 2 #885fb3ff" />
+  </Style>
+  <Style Selector="ToggleButton.led.mute:checked /template/ Border#Led">
+    <Setter Property="Background" Value="#ffb454" /><Setter Property="BoxShadow" Value="0 0 7 2 #99ffb454" />
+  </Style>
+  <Style Selector="Button.led.playing /template/ Border#Led">
+    <Setter Property="Background" Value="#7dffa0" /><Setter Property="BoxShadow" Value="0 0 7 2 #887dffa0" />
+  </Style>
+  <Style Selector="Button.led.selected /template/ Border#Led">
+    <Setter Property="Background" Value="#ff4a3d" /><Setter Property="BoxShadow" Value="0 0 7 2 #99ff4a3d" />
+  </Style>
+  <Style Selector="Button.select">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- ====================================================================== segmented selectors -->
+  <!-- Button.seg: bank tabs, step pages, roll tools ... (a lit LED underline marks the selection) -->
+  <Style Selector="Button.seg">
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="#262a30" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.seg.on /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#4a2522" />
+    <Setter Property="Foreground" Value="#ffd9d3" />
+    <Setter Property="BorderBrush" Value="#ff4a3d" />
+  </Style>
+  <!-- ListBox.seg: LED segment selector (a small LED in front of every entry) -->
+  <Style Selector="ListBox.seg">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="2" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.seg ListBoxItem">
+    <Setter Property="Padding" Value="7,3" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="#262a30" />
+    <Setter Property="IsEnabled" Value="{ReflectionBinding IsEnabled}" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ListBoxItem">
+        <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="#3d424a" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <Border Name="Led" Width="6" Height="6" CornerRadius="3" Background="#2d2224" BorderBrush="#0a0a0b" BorderThickness="0.8" VerticalAlignment="Center" />
+            <ContentPresenter Name="Label" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.seg.tight ListBoxItem"><Setter Property="Padding" Value="5,3" /></Style>
+  <Style Selector="Button.oct"><Setter Property="MinWidth" Value="24" /><Setter Property="Padding" Value="6,2" /></Style>
+  <Style Selector="ListBox.seg ListBoxItem:pointerover /template/ Border#Face"><Setter Property="Background" Value="#363b43" /></Style>
+  <Style Selector="ListBox.seg ListBoxItem:selected /template/ Border#Face"><Setter Property="Background" Value="#3a2a29" /><Setter Property="BorderBrush" Value="#7a2f29" /></Style>
+  <Style Selector="ListBox.seg ListBoxItem:selected /template/ Border#Led">
+    <Setter Property="Background" Value="#ff4a3d" /><Setter Property="BoxShadow" Value="0 0 6 1 #99ff4a3d" />
+  </Style>
+  <Style Selector="ListBox.seg ListBoxItem:selected /template/ ContentPresenter#Label"><Setter Property="Foreground" Value="#fff1ee" /></Style>
+  <Style Selector="ListBox.seg ListBoxItem:disabled"><Setter Property="Opacity" Value="0.4" /></Style>
+
+  <!-- ====================================================================== drawer tabs -->
+  <Style Selector="Button.tab">
+    <Setter Property="Background" Value="#202328" />
+    <Setter Property="BorderBrush" Value="#343840" />
+    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="#9aa1ad" />
+  </Style>
+  <Style Selector="Button.tab.on /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#2d3037" />
+    <Setter Property="Foreground" Value="#ffffff" />
+    <Setter Property="BorderBrush" Value="#ff4a3d" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+  </Style>
+
+  <!-- ====================================================================== inputs -->
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Background" Value="#262a30" />
+    <Setter Property="BorderBrush" Value="#3d424a" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="ComboBox.stepcombo">
+    <Setter Property="Margin" Value="2,0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="NumericUpDown PathIcon"><Setter Property="Width" Value="8" /><Setter Property="Height" Value="8" /></Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="CheckBox"><Setter Property="FontSize" Value="11.5" /></Style>
+
+  <!-- ====================================================================== step buttons (sequencer strip) -->
+  <Style Selector="Border.step">
+    <Setter Property="Background" Value="#262a30" />
+    <Setter Property="BorderBrush" Value="#3d424a" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Margin" Value="1.5,0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.step.on"><Setter Property="Background" Value="#26364a" /></Style>
+  <Style Selector="Border.step.play"><Setter Property="BorderBrush" Value="#7dffa0" /></Style>
+  <Style Selector="Border.step.sel"><Setter Property="BorderBrush" Value="#ffb454" /><Setter Property="BorderThickness" Value="2" /></Style>
+  <Style Selector="Border.step.off"><Setter Property="Opacity" Value="0.28" /></Style>
+  <Style Selector="Border.step Border.stepled">
+    <Setter Property="Height" Value="4" /><Setter Property="CornerRadius" Value="2" /><Setter Property="Background" Value="#2d2224" />
+  </Style>
+  <Style Selector="Border.step.on Border.stepled"><Setter Property="Background" Value="#5fb3ff" /><Setter Property="BoxShadow" Value="0 0 5 1 #885fb3ff" /></Style>
+  <Style Selector="Border.step.play Border.stepled"><Setter Property="Background" Value="#7dffa0" /><Setter Property="BoxShadow" Value="0 0 6 2 #997dffa0" /></Style>
+
+  <!-- pattern slot buttons -->
+  <Style Selector="Button.slot">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="#262a30" />
+    <Setter Property="BorderBrush" Value="#3d424a" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="Margin" Value="1.5" />
+    <Setter Property="Height" Value="42" />
+  </Style>
+  <Style Selector="Button.slot.user /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#2a3140" /></Style>
+  <Style Selector="Button.slot.cur /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#7a2822" /><Setter Property="Foreground" Value="White" /></Style>
+  <Style Selector="Button.slot.q /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="#ffb454" /><Setter Property="BorderThickness" Value="2" /></Style>
+</Styles>

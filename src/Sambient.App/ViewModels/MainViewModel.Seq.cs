@@ -190,6 +190,7 @@ public partial class MainViewModel
     private void RefreshAll()
     {
         _pendingRefresh = false;
+        ForgetLayerPresets();
         _roll?.History.Clear();                  // snapshots of the previous palette must not be restored into this one
         bool wasLoading = _loading;
         _loading = true;

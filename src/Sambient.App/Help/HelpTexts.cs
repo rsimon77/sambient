@@ -32,6 +32,10 @@ public static partial class HelpTexts
         AddWaves();
         AddImport();
         AddExtras();
+        AddUi();
+        AddPresets();
+        AddPanels();
+        AddChain();
     }
 
     /// <summary>Topic for the id in the active language (Hungarian fallback), or null when the id is unknown.</summary>

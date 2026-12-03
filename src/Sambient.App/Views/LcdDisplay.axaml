@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sambient.App.ViewModels"
+             xmlns:help="using:Sambient.App.Tips"
+             x:Class="Sambient.App.Views.LcdDisplay"
+             x:DataType="vm:MainViewModel">
+  <!-- green LCD: palette (B1-03 GLASSARP) and the selected layer / BPM; a touched parameter replaces the second line for ~2 s -->
+  <Border Classes="lcd" help:Help.Topic="lcd" Width="262" Height="58">
+    <StackPanel Spacing="3" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Classes="lcdtext" Text="{Binding PaletteText}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Classes="lcdtext dim" Foreground="#ffb454" Text="{Binding QueuedText}" VerticalAlignment="Center"
+                   Opacity="{Binding QueuedBlinkOn, Converter={x:Static vm:BlinkConverter.Instance}}" help:Help.Topic="transport.queued" />
+      </StackPanel>
+      <TextBlock Classes="lcdtext dim" Classes.touched="{Binding LcdTouched}" Text="{Binding LcdLine2}" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+  </Border>
+</UserControl>

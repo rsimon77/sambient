@@ -1,8 +1,12 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using System.Windows.Input;
 using Sambient.App.Controls;
+using Sambient.App.Settings;
+using Sambient.App.Tips;
 using Sambient.App.ViewModels;
 
 namespace Sambient.App.Views;
@@ -12,6 +16,8 @@ public partial class MainWindow : Window
     private ComputerKeyboard? _keys;
     private bool _closeConfirmed;
     private NativeMenuItem? _recentMenuItem;
+    private readonly List<NativeMenuItem> _scaleItems = new();
+    private const double BaseMinWidth = 1240, BaseMinHeight = 780;
 
     static MainWindow()
     {
@@ -73,8 +79,8 @@ public partial class MainWindow : Window
         BuildFileMenu(vm);
         vm.RecentChanged += () => RebuildRecentMenu(vm);
         RebuildRecentMenu(vm);
-        var recent = this.FindControl<Button>("RecentButton");
-        if (recent != null) recent.Click += (_, _) => ShowRecentFlyout(vm, recent);
+        var projectMenu = this.FindControl<Button>("ProjectMenuButton");
+        if (projectMenu != null) projectMenu.Flyout = BuildProjectFlyout(vm);
         var nameBox = this.FindControl<TextBox>("ProjectNameBox");
         if (nameBox != null)
         {
@@ -89,7 +95,39 @@ public partial class MainWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.KeyboardVisible) && !vm.KeyboardVisible) ReleaseAllNotes();
+            else if (e.PropertyName == nameof(MainViewModel.UiScale)) ApplyScale(vm);
+            else if (e.PropertyName == nameof(MainViewModel.DrawerOpen)) UpdateDrawerRows(vm);
         };
+        ApplyScale(vm);
+        UpdateDrawerRows(vm);
+    }
+
+    // ------------------------------------------------------------ UI scale / drawer rows
+
+    /// <summary>Scales the whole window content as a vector transform (crisp, not a bitmap zoom); the minimum window size scales with it.</summary>
+    private void ApplyScale(MainViewModel vm)
+    {
+        double f = vm.UiScaleFactor;
+        if (this.FindControl<LayoutTransformControl>("ScaleHost") is { } host) host.LayoutTransform = new ScaleTransform(f, f);
+        double minW = BaseMinWidth * f, minH = BaseMinHeight * f;
+        if (Screens?.ScreenFromWindow(this)?.WorkingArea is { Width: > 0 } wa)
+        {
+            double k = Screens.ScreenFromWindow(this)!.Scaling;
+            minW = Math.Min(minW, wa.Width / k);
+            minH = Math.Min(minH, wa.Height / k);
+        }
+        MinWidth = minW;
+        MinHeight = minH;
+        foreach (var item in _scaleItems) item.IsChecked = (int)item.CommandParameter! == vm.UiScale;
+    }
+
+    /// <summary>The drawer takes the free height; collapsed, a spacer row takes it instead.</summary>
+    private void UpdateDrawerRows(MainViewModel vm)
+    {
+        if (this.FindControl<Grid>("Root") is not { } root) return;
+        root.RowDefinitions[4].Height = vm.DrawerOpen ? GridLength.Star : GridLength.Auto;
+        root.RowDefinitions[4].MinHeight = vm.DrawerOpen ? 90 : 0;
+        root.RowDefinitions[6].Height = vm.DrawerOpen ? new GridLength(0) : GridLength.Star;
     }
 
     // ------------------------------------------------------------ File menu (system menu bar on macOS)
@@ -114,7 +152,8 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             new NativeMenuItem("Import Sonicware Ambient preset\u2026") { Command = vm.ImportAmbientCommand },
         };
-        var root = new NativeMenu { new NativeMenuItem("File") { Menu = file } };
+        var view = BuildViewMenu(vm, Item);
+        var root = new NativeMenu { new NativeMenuItem("File") { Menu = file }, new NativeMenuItem("View") { Menu = view } };
         NativeMenu.SetMenu(this, root);
 
         if (!OperatingSystem.IsMacOS())
@@ -124,7 +163,32 @@ public partial class MainWindow : Window
             KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.O, Cmd), Command = vm.OpenProjectCommand });
             KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, Cmd), Command = vm.SaveProjectCommand });
             KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, Cmd | KeyModifiers.Shift), Command = vm.SaveProjectAsCommand });
+            KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.OemPlus, Cmd), Command = vm.ZoomInCommand });
+            KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.OemMinus, Cmd), Command = vm.ZoomOutCommand });
+            KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.D0, Cmd), Command = vm.ZoomResetCommand });
         }
+    }
+
+    /// <summary>View menu: Zoom In / Zoom Out / Actual Size (Cmd + / Cmd − / Cmd 0) and the radio list of the scale steps.</summary>
+    private NativeMenu BuildViewMenu(MainViewModel vm, Func<string, ICommand, Key, KeyModifiers, NativeMenuItem> item)
+    {
+        var view = new NativeMenu
+        {
+            item("Zoom In", vm.ZoomInCommand, Key.OemPlus, KeyModifiers.None),
+            item("Zoom Out", vm.ZoomOutCommand, Key.OemMinus, KeyModifiers.None),
+            item("Actual Size", vm.ZoomResetCommand, Key.D0, KeyModifiers.None),
+            new NativeMenuItemSeparator(),
+        };
+        _scaleItems.Clear();
+        foreach (int step in AppSettings.UiScaleSteps)
+        {
+            int s = step;
+            var mi = new NativeMenuItem($"{s} %") { ToggleType = NativeMenuItemToggleType.Radio, IsChecked = s == vm.UiScale, CommandParameter = s };
+            mi.Click += (_, _) => vm.UiScale = s;
+            _scaleItems.Add(mi);
+            view.Items.Add(mi);
+        }
+        return view;
     }
 
     private void RebuildRecentMenu(MainViewModel vm)
@@ -141,19 +205,43 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowRecentFlyout(MainViewModel vm, Avalonia.Controls.Control anchor)
+    /// <summary>The compact project menu of the header (same entries as the File menu).</summary>
+    private MenuFlyout BuildProjectFlyout(MainViewModel vm)
     {
-        var flyout = new MenuFlyout();
-        if (vm.RecentFiles.Count == 0) flyout.Items.Add(new MenuItem { Header = "No recent projects", IsEnabled = false });
-        foreach (var path in vm.RecentFiles)
+        MenuItem Mi(string header, ICommand command, string topic)
         {
-            var p = path;
-            var mi = new MenuItem { Header = Path.GetFileNameWithoutExtension(p) };
-            ToolTip.SetTip(mi, p);
-            mi.Click += (_, _) => _ = vm.OpenRecentAsync(p);
-            flyout.Items.Add(mi);
+            var m = new MenuItem { Header = header, Command = command };
+            Help.SetTopic(m, topic);
+            return m;
         }
-        flyout.ShowAt(anchor);
+        var recent = new MenuItem { Header = "Recent" };
+        Help.SetTopic(recent, "project.recent");
+        void FillRecent()
+        {
+            recent.Items.Clear();
+            if (vm.RecentFiles.Count == 0) recent.Items.Add(new MenuItem { Header = "No recent projects", IsEnabled = false });
+            foreach (var path in vm.RecentFiles)
+            {
+                var p = path;
+                var mi = new MenuItem { Header = Path.GetFileNameWithoutExtension(p) };
+                ToolTip.SetTip(mi, p);
+                mi.Click += (_, _) => _ = vm.OpenRecentAsync(p);
+                recent.Items.Add(mi);
+            }
+        }
+        FillRecent();
+        vm.RecentChanged += FillRecent;
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(Mi("New", vm.NewProjectCommand, "project.new"));
+        flyout.Items.Add(Mi("Open\u2026", vm.OpenProjectCommand, "project.open"));
+        flyout.Items.Add(recent);
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(Mi("Save", vm.SaveProjectCommand, "project.save"));
+        flyout.Items.Add(Mi("Save As\u2026", vm.SaveProjectAsCommand, "project.saveas"));
+        flyout.Items.Add(Mi("Revert to Saved", vm.RevertProjectCommand, "project.revert"));
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(Mi("Import Sonicware Ambient preset\u2026", vm.ImportAmbientCommand, "project.import"));
+        return flyout;
     }
 
     // ------------------------------------------------------------ closing / startup

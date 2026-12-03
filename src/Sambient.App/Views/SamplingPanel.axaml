@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sambient.App.ViewModels"
+             xmlns:c="using:Sambient.App.Controls"
+             xmlns:help="using:Sambient.App.Tips"
+             x:Class="Sambient.App.Views.SamplingPanel"
+             x:DataType="vm:MainViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:ParamKnobViewModel">
+      <c:Knob Label="{Binding Label}" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}"
+              Maximum="{Binding Maximum}" DefaultValue="{Binding DefaultValue}" DisplayText="{Binding DisplayText}"
+              IsBipolar="{Binding IsBipolar}" IsLearning="{Binding IsLearning}" MidiTarget="{Binding MidiTarget}"
+              PickupDirection="{Binding PickupDirection}" PickupPosition="{Binding PickupPosition}"
+              IsEnabled="{Binding IsEnabled}" Opacity="{Binding Opacity}"
+              LearnCommand="{Binding LearnCommand}" ClearMappingCommand="{Binding ClearMappingCommand}" Margin="2,0"
+              help:Help.Topic="{Binding HelpId}" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <UserControl.Styles>
+    <Style Selector="Button.clipped /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#d32f2f" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </UserControl.Styles>
+  <!-- SAMPLING drawer tab: audio input + LINE IN mix, and the sampler for the NOISE slots. Plain controls + existing classes. -->
+  <WrapPanel>
+    <!-- ===== LINE IN ===== -->
+    <StackPanel Spacing="6" Margin="0,0,28,8" MinWidth="300">
+      <TextBlock Text="LINE IN" Classes="caption" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ComboBox ItemsSource="{Binding SamplingUi.Devices}" SelectedItem="{Binding SamplingUi.SelectedDevice}" MinWidth="200" MaxDropDownHeight="300"
+                  help:Help.Topic="sp.device" />
+        <Button Classes="small" Content="&#x27F3;" Command="{Binding SamplingUi.RefreshDevicesCommand}" help:Help.Topic="sp.devices.refresh" />
+        <Button Classes="small" Content="{Binding SamplingUi.InputButtonText}" Command="{Binding SamplingUi.ToggleInputCommand}"
+                Classes.playing="{Binding SamplingUi.IsInputOn}" help:Help.Topic="sp.input.toggle" />
+      </StackPanel>
+      <TextBlock Text="{Binding SamplingUi.InputStatusText}" Classes="caption" TextWrapping="Wrap" MaxWidth="420" help:Help.Topic="sp.status" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <StackPanel Spacing="3" VerticalAlignment="Center" help:Help.Topic="sp.meter">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="L" Classes="caption" Width="10" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding SamplingUi.MeterL}" Width="180" Height="8" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="R" Classes="caption" Width="10" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding SamplingUi.MeterR}" Width="180" Height="8" />
+          </StackPanel>
+        </StackPanel>
+        <Button Classes="small" Content="CLIP" Command="{Binding SamplingUi.ResetClipCommand}" Classes.clipped="{Binding SamplingUi.Clipped}"
+                VerticalAlignment="Center" help:Help.Topic="sp.clip" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <ContentControl Content="{Binding SamplingUi.GainKnob}" />
+        <ContentControl Content="{Binding SamplingUi.ReverbSendKnob}" />
+        <ContentControl Content="{Binding SamplingUi.ShimmerSendKnob}" />
+        <StackPanel Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
+          <ToggleButton Classes="small blue" Content="MONO" IsChecked="{Binding SamplingUi.LineMono}" help:Help.Topic="sp.mono" />
+          <ToggleButton Classes="small blue" Content="&#x2192;FX" IsChecked="{Binding SamplingUi.LineFx}" help:Help.Topic="sp.fx" />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="{Binding SamplingUi.LineInNote}" Classes="caption" TextWrapping="Wrap" MaxWidth="420" help:Help.Topic="sp.lnin" />
+    </StackPanel>
+
+    <!-- ===== SAMPLING ===== -->
+    <StackPanel Spacing="6" Margin="0,0,0,8" MinWidth="360">
+      <TextBlock Text="SAMPLING &#xB7; TARGET SLOT" Classes="caption" />
+      <ListBox Classes="seg" ItemsSource="{Binding SamplingUi.SlotOptions}" SelectedItem="{Binding SamplingUi.SelectedSlot}" />
+      <TextBlock Text="{Binding SamplingUi.SlotCaption}" help:Help.Topic="sp.slot.caption" />
+      <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding SamplingUi.CanEditSlot}">
+        <TextBox Text="{Binding SamplingUi.SlotNameInput}" MaxLength="8" Width="110" Watermark="NAME" FontFamily="Menlo, Consolas, monospace"
+                 help:Help.Topic="sp.slot.name" />
+        <Button Classes="small" Content="RENAME" Command="{Binding SamplingUi.RenameCommand}" help:Help.Topic="sp.rename" />
+        <Button Classes="small" Content="REVERT" Command="{Binding SamplingUi.RevertSlotCommand}" IsEnabled="{Binding SamplingUi.SlotIsUser}" help:Help.Topic="sp.revert" />
+        <Button x:Name="ImportButton" Classes="small" Content="IMPORT WAV&#x2026;" help:Help.Topic="sp.import" />
+        <Button x:Name="ExportButton" Classes="small" Content="EXPORT WAV&#x2026;" help:Help.Topic="sp.export" />
+      </StackPanel>
+      <TextBlock Text="{Binding SamplingUi.SlotStatus}" Classes="caption" TextWrapping="Wrap" MaxWidth="440" help:Help.Topic="sp.slot.status" />
+
+      <WrapPanel>
+        <StackPanel Spacing="2" Margin="0,0,14,4">
+          <TextBlock Text="AUTO-REC" Classes="caption" />
+          <ComboBox ItemsSource="{Binding SamplingUi.AutoRecOptions}" SelectedItem="{Binding SamplingUi.SelectedAutoRec}" MinWidth="90" MaxDropDownHeight="300"
+                    help:Help.Topic="sp.autorec" />
+        </StackPanel>
+        <StackPanel Spacing="2" Margin="0,0,14,4">
+          <TextBlock Text="LOOP XFADE" Classes="caption" />
+          <ListBox Classes="seg" ItemsSource="{Binding SamplingUi.CrossfadeOptions}" SelectedItem="{Binding SamplingUi.SelectedCrossfade}" />
+        </StackPanel>
+        <StackPanel Spacing="2" Margin="0,0,14,4">
+          <TextBlock Text="CURVE" Classes="caption" />
+          <ListBox Classes="seg" ItemsSource="{Binding SamplingUi.CurveOptions}" SelectedItem="{Binding SamplingUi.SelectedCurve}" />
+        </StackPanel>
+        <ToggleButton Classes="small blue" Content="NORM" IsChecked="{Binding SamplingUi.Normalize}" VerticalAlignment="Bottom" Margin="0,0,0,4" help:Help.Topic="sp.normalize" />
+      </WrapPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Classes="small" Content="ARM" Command="{Binding SamplingUi.ArmCommand}" IsEnabled="{Binding SamplingUi.CanArm}" help:Help.Topic="sp.arm" />
+        <Button Classes="small" Content="STOP" Command="{Binding SamplingUi.StopRecordingCommand}" IsEnabled="{Binding SamplingUi.CanStop}" help:Help.Topic="sp.stop" />
+        <Button Classes="small" Content="CANCEL" Command="{Binding SamplingUi.CancelRecordingCommand}" IsEnabled="{Binding SamplingUi.CanCancel}" help:Help.Topic="sp.cancel" />
+        <TextBlock Text="{Binding SamplingUi.RecorderStateText}" Classes="caption" VerticalAlignment="Center" help:Help.Topic="sp.state" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" help:Help.Topic="sp.progress">
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding SamplingUi.Progress}" Width="220" Height="8" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding SamplingUi.ProgressText}" Classes="caption" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding SamplingUi.ResultText}" TextWrapping="Wrap" MaxWidth="440" help:Help.Topic="sp.result" />
+    </StackPanel>
+  </WrapPanel>
+</UserControl>

@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sambient.App.ViewModels"
+             xmlns:help="using:Sambient.App.Tips"
+             x:Class="Sambient.App.Views.MidiPanel"
+             x:DataType="vm:MainViewModel">
+  <!-- MIDI drawer tab: ports, channels, flags, clock. Plain controls + existing classes so the hardware theme restyles them. -->
+  <StackPanel Spacing="8">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <TextBlock Text="{Binding LaunchkeyStatus}" VerticalAlignment="Center" help:Help.Topic="mp.status" />
+      <Button Classes="small" Content="RESCAN" Command="{Binding MidiUi.RescanCommand}" help:Help.Topic="mp.rescan" />
+    </StackPanel>
+
+    <WrapPanel>
+      <!-- PORTS -->
+      <StackPanel Spacing="2" Margin="0,0,24,8" MinWidth="200">
+        <TextBlock Text="INPUTS" Classes="caption" />
+        <ItemsControl ItemsSource="{Binding MidiUi.Inputs}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MidiPortItemViewModel">
+              <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" help:Help.Topic="mp.port.in">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding StateText}" Classes="caption" VerticalAlignment="Center" />
+                </StackPanel>
+              </CheckBox>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Spacing="2" Margin="0,0,24,8" MinWidth="200">
+        <TextBlock Text="OUTPUTS" Classes="caption" />
+        <ItemsControl ItemsSource="{Binding MidiUi.Outputs}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MidiPortItemViewModel">
+              <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" help:Help.Topic="mp.port.out">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding StateText}" Classes="caption" VerticalAlignment="Center" />
+                </StackPanel>
+              </CheckBox>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- CHANNELS -->
+      <StackPanel Spacing="6" Margin="0,0,24,8">
+        <TextBlock Text="RECEIVE CHANNELS" Classes="caption" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ItemsControl ItemsSource="{Binding MidiUi.LayerChannels}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MidiChannelChoiceViewModel">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Label}" Classes="caption" />
+                  <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" MinWidth="72" MaxDropDownHeight="300" help:Help.Topic="mp.ch.layer" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Spacing="2">
+            <TextBlock Text="AUTO" Classes="caption" />
+            <ComboBox ItemsSource="{Binding MidiUi.AutoChannel.Options}" SelectedItem="{Binding MidiUi.AutoChannel.Selected}" MinWidth="72" MaxDropDownHeight="300" help:Help.Topic="mp.ch.auto" />
+          </StackPanel>
+          <StackPanel Spacing="2">
+            <TextBlock Text="PT.CH" Classes="caption" />
+            <ComboBox ItemsSource="{Binding MidiUi.PatternChannel.Options}" SelectedItem="{Binding MidiUi.PatternChannel.Selected}" MinWidth="72" MaxDropDownHeight="300" help:Help.Topic="mp.ch.pt" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Text="TRANSMIT CHANNELS" Classes="caption" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ItemsControl ItemsSource="{Binding MidiUi.OutChannels}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MidiChannelChoiceViewModel">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Label, StringFormat='O.CH {0}'}" Classes="caption" />
+                  <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" MinWidth="72" MaxDropDownHeight="300" help:Help.Topic="mp.ch.out" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Spacing="2">
+            <TextBlock Text="PC.CH" Classes="caption" />
+            <ComboBox ItemsSource="{Binding MidiUi.ProgramChannel.Options}" SelectedItem="{Binding MidiUi.ProgramChannel.Selected}" MinWidth="72" MaxDropDownHeight="300" help:Help.Topic="mp.ch.pc" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </WrapPanel>
+
+    <WrapPanel>
+      <!-- FLAGS -->
+      <StackPanel Spacing="2" Margin="0,0,24,8">
+        <TextBlock Text="MESSAGES" Classes="caption" />
+        <WrapPanel>
+          <ToggleButton Classes="small blue" Content="RX.PC" IsChecked="{Binding MidiUi.RxProgramChange}" Margin="0,0,4,4" help:Help.Topic="mp.rxpc" />
+          <ToggleButton Classes="small blue" Content="TX.PC" IsChecked="{Binding MidiUi.TxProgramChange}" Margin="0,0,4,4" help:Help.Topic="mp.txpc" />
+          <ToggleButton Classes="small blue" Content="TX.CC" IsChecked="{Binding MidiUi.TxCc}" Margin="0,0,4,4" help:Help.Topic="mp.txcc" />
+          <ToggleButton Classes="small blue" Content="THRU" IsChecked="{Binding MidiUi.Thru}" Margin="0,0,4,4" help:Help.Topic="mp.thru" />
+          <ToggleButton Classes="small blue" Content="TX.AS" IsChecked="{Binding MidiUi.TxActiveSensing}" Margin="0,0,4,4" help:Help.Topic="mp.txas" />
+          <ToggleButton Classes="small blue" Content="RX.AS" IsChecked="{Binding MidiUi.RxActiveSensing}" Margin="0,0,4,4" help:Help.Topic="mp.rxas" />
+        </WrapPanel>
+      </StackPanel>
+
+      <!-- CLOCK -->
+      <StackPanel Spacing="2" Margin="0,0,24,8">
+        <TextBlock Text="CLOCK" Classes="caption" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ListBox Classes="seg" ItemsSource="{Binding MidiUi.ClockSources}" SelectedItem="{Binding MidiUi.SelectedClockSource}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding MidiUi.ClockInputs}" SelectedItem="{Binding MidiUi.SelectedClockInput}" MinWidth="140" MaxDropDownHeight="300"
+                    IsEnabled="{Binding MidiUi.IsExternalClock}" help:Help.Topic="mp.clock.port" />
+          <ToggleButton Classes="small blue" Content="TX.CK" IsChecked="{Binding MidiUi.TxClock}" VerticalAlignment="Center" help:Help.Topic="mp.txck" />
+          <TextBlock Text="{Binding MidiUi.ExternalBpmText}" VerticalAlignment="Center" help:Help.Topic="mp.clock.bpm" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- KNOBS -->
+      <StackPanel Spacing="2" Margin="0,0,24,8">
+        <TextBlock Text="CONTROLLER KNOBS" Classes="caption" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ToggleButton Classes="small amber" Content="LATCH" IsChecked="{Binding MidiLatch}" VerticalAlignment="Center" help:Help.Topic="mp.latch" />
+          <TextBlock Text="PITCH BEND" Classes="caption" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding PitchBendRangeValue}" Minimum="0" Maximum="24" Increment="1" FormatString="0" Width="100" help:Help.Topic="mp.pitchbend" />
+        </StackPanel>
+      </StackPanel>
+    </WrapPanel>
+
+    <StackPanel Spacing="2">
+      <TextBlock Text="MIDI learn: right-click a knob, then move a knob on your controller." Classes="caption" help:Help.Topic="mp.learn" />
+      <TextBlock Text="{Binding MidiLearnStatus}" Classes="caption" help:Help.Topic="mp.learn" />
+      <TextBlock Text="{Binding LastMidiEvent, StringFormat='LAST: {0}'}" Classes="caption" help:Help.Topic="mp.last" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

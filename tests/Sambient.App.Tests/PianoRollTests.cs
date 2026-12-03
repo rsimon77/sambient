@@ -25,6 +25,8 @@ internal sealed class FakeRollHost : IRollHost
     public TrackState Capture() => new(Data.Clone(), Length);
     public void Restore(TrackState s) { Data = s.Data.Clone(); Length = s.Length; }
     public void SelectStep(int step) => SelectedStep = step;
+    public List<double> Seeks = new();
+    public void SeekTo(double step) => Seeks.Add(step);
     public void Audition_(int n) { }
     void IRollHost.Audition(int note, bool on) => Audition.Add((on ? "on " : "off ") + note);
     public void AuditionTap(int note) => Audition.Add("tap " + note);

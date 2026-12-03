@@ -82,7 +82,11 @@ public sealed partial class ParamKnobViewModel : ObservableObject
         if (!_loading) _apply(value);
         DisplayText = _format(value);
         if (!_loading && !_fromMidi) UserChanged?.Invoke(this);
+        if (!_loading) Touched?.Invoke(this);
     }
+
+    /// <summary>Raised after any value change that is not a reload (UI or MIDI): the LCD shows the parameter name and value.</summary>
+    public Action<ParamKnobViewModel>? Touched { get; set; }
 
     private bool _fromMidi;
     /// <summary>Raised when the USER changed the value (not MIDI input, not a reload): drives TX.CC.</summary>
@@ -143,6 +147,8 @@ public sealed partial class ParamKnobViewModel : ObservableObject
 
 public sealed record WaveOption(int Index, string Name, bool IsAvailable, bool IsNoise = false)
 {
+    /// <summary>Greys the entry out in a stepper / segmented list.</summary>
+    public bool IsEnabled => IsAvailable;
     /// <summary>Tooltip topic: the WAVE recipe / noise texture description.</summary>
     public string HelpId => !IsAvailable ? "wave.na" : IsNoise ? $"noise.{Index}" : $"wave.{Index}";
     public string Text => IsAvailable ? $"{Index} {Name}" : $"{Index} (n/a)";
@@ -151,6 +157,8 @@ public sealed record WaveOption(int Index, string Name, bool IsAvailable, bool I
 
 public sealed record FilterOption(Sambient.Engine.FilterType Type, string Text)
 {
+    /// <summary>Greys the entry out in a stepper / segmented list.</summary>
+    public bool IsEnabled => true;
     public string HelpId => Type switch
     {
         Sambient.Engine.FilterType.LowPass => "filter.lpf",
@@ -162,15 +170,21 @@ public sealed record FilterOption(Sambient.Engine.FilterType Type, string Text)
 
 public sealed record PlayModeOption(Sambient.Dsp.Noise.SamplePlayMode Mode, string Text)
 {
+    /// <summary>Greys the entry out in a stepper / segmented list.</summary>
+    public bool IsEnabled => true;
     public string HelpId => Mode == Sambient.Dsp.Noise.SamplePlayMode.Loop ? "playmode.loop" : "playmode.shot";
 }
 
 public sealed record ReverbOption(Sambient.Dsp.Effects.ReverbType Type, string Text)
 {
+    /// <summary>Greys the entry out in a stepper / segmented list.</summary>
+    public bool IsEnabled => true;
     public string HelpId => $"reverb.type.{(int)Type}";
 }
 
 public sealed record FxOption(Sambient.Dsp.Effects.MasterFxType Type, string Text, string SpeedLabel, string AmountLabel)
 {
+    /// <summary>Greys the entry out in a stepper / segmented list.</summary>
+    public bool IsEnabled => true;
     public string HelpId => $"fx.type.{(int)Type}";
 }
