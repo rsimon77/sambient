@@ -303,8 +303,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             foreach (var d in _audio.GetOutputDevices()) Devices.Add(d);
             _opening = true;
-            SelectedDevice = Devices.FirstOrDefault(d => d.IsDefault) ?? Devices.FirstOrDefault();
+            SelectedDevice = AudioDevicePicker.Pick(Devices, _settings.OutputDeviceName, out bool savedMissing);
             _opening = false;
+            // the saved name is kept: when the device is connected again, the next launch picks it up again
+            _deviceNote = savedMissing ? $" · saved output \"{_settings.OutputDeviceName}\" not found, using {SelectedDevice?.Name ?? "none"}" : "";
             Status = "Preparing audio engine…";   // the stream is opened when the JIT warm-up has finished (see above)
         }
         catch (Exception ex)
@@ -588,7 +590,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedDeviceChanged(AudioDeviceInfo? value)
     {
-        if (!_opening && value != null) OpenStream();
+        if (_opening || value == null) return;
+        _settings.OutputDeviceName = value.Name;    // remembered by name (device ids change between launches)
+        MarkSettingsDirty();
+        _deviceNote = "";
+        OpenStream();
     }
 
     partial void OnSelectedBufferFramesChanged(int value)
@@ -755,8 +761,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Notes.Clear();
             }
 
+            _audio.ResetDiagnostics();               // the dropout counters describe the current device / buffer setting
             _audio.Start();
-            Status = $"{_audio.SampleRate} Hz, {_audio.FramesPerBuffer} frames, latency {_audio.OutputLatencyMs:0.0} ms";
+            Status = $"{_audio.SampleRate} Hz, {_audio.FramesPerBuffer} frames, latency {_audio.OutputLatencyMs:0.0} ms{_deviceNote}";
         }
         catch (Exception ex)
         {
@@ -777,6 +784,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TickFxChain();
         TickMidiPanel();
         TickSamplingPanel();
+        TickDropouts();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();
         foreach (var st in Strips)
         {

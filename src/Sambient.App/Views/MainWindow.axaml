@@ -113,6 +113,15 @@
                 </ComboBox>
                 <CheckBox help:Help.Topic="budget.classic" IsChecked="{Binding ClassicBudget}" Content="Classic polyphony budget (34 shared oscillators)" />
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#7be495" FontSize="12" />
+                <Grid ColumnDefinitions="*,Auto" help:Help.Topic="audio.dropouts">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="DROPOUTS" Classes="caption" />
+                    <TextBlock Text="{Binding Dropouts.SummaryText}" FontSize="12" Foreground="{Binding Dropouts.HasDropouts, Converter={x:Static c:DropoutBrush.Instance}}" />
+                    <TextBlock Text="{Binding Dropouts.LoadText}" Classes="caption" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="small" Content="RESET" VerticalAlignment="Center" Command="{Binding ResetDropoutsCommand}"
+                          help:Help.Topic="audio.dropouts.reset" />
+                </Grid>
                 <TextBlock Classes="caption" TextWrapping="Wrap"
                            Text="Larger buffers are more robust against clicks and dropouts but add latency. The stream restarts when you change it." />
               </StackPanel>
@@ -222,8 +231,8 @@
           <!-- OSC + FILTER / ENV -->
           <Grid ColumnDefinitions="*,6,Auto">
             <Border Grid.Column="0" Classes="sub k80">
-              <Grid ColumnDefinitions="172,8,*">
-                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="3" Height="96">
+              <Grid ColumnDefinitions="Auto,8,*">
+                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="3" Height="96" MinWidth="172">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Text="WAVE" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <c:ChoiceStepper Grid.Column="1" ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}"
@@ -458,6 +467,8 @@
           <TextBlock Text="{Binding Status}" Classes="caption" />
           <TextBlock Text="{Binding LaunchkeyStatus}" Classes="caption" />
           <TextBlock Text="{Binding LastMidiEvent}" Classes="caption" />
+          <TextBlock Text="{Binding Dropouts.BadgeText}" IsVisible="{Binding Dropouts.HasDropouts}" Foreground="#ff6b5b" FontSize="11"
+                     FontWeight="Bold" VerticalAlignment="Center" help:Help.Topic="status.dropouts" />
         </StackPanel>
         <TextBlock Grid.Column="1" Text="{Binding VoicesText}" Classes="caption" Margin="0,0,16,0" VerticalAlignment="Center" help:Help.Topic="status.voices" />
         <StackPanel Grid.Column="2" Spacing="2" Width="120" VerticalAlignment="Center" help:Help.Topic="status.meter">

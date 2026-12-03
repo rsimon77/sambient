@@ -42,7 +42,7 @@ hullámot játssza tovább, amíg az új nem épült meg.
   (`src/Sambient.Audio/PortAudioOutput.cs`), hogy a menedzselt audio szál rövid megakadása (GC, CPU-versengés) ne ürítse ki az eszköz pufferét.
   A kimenetre `StreamFlags.ClipOff` kerül, a vágást a motor `SoftClip`-je végzi.
 - Diagnosztika a callbackben (csak `Interlocked`): `Underflows`, `LateCallbacks` (a két callback közti rés > 1,5 puffer), `MaxRenderMs`,
-  `MaxCallbackGapMs`. A `PortAudioOutput` példányról olvashatók, a `ResetDiagnostics()` nullázza őket (az App jelenleg nem jeleníti meg őket).
+  `MaxCallbackGapMs`. Az `IAudioDiagnostics` interfészen olvashatók (`src/Sambient.Audio/AudioDiagnostics.cs`), a `ResetDiagnostics()` nullázza őket. Az App a UI-időzítőből fél másodpercenként lekérdezi őket (`DropoutMonitor`, `MainViewModel.Audio.cs`): AUDIO panel DROPOUTS sora, állapotsor-jelzés. Stream-indításkor a callback-rés mérése újraindul (`_lastTs = 0`), így egy eszköz- vagy pufferváltás nem számít kiesésnek.
 
 ### Alacsony prioritású háttérszál és JIT-bemelegítés
 
