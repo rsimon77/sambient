@@ -361,6 +361,13 @@ public class HelpCoverageTests
         vm.StructureChoice.Selected = vm.StructureChoice.Options[(int)Structure.Atmos2];
         rig.Layout();
         string? pitchAt2 = TopicOfKnob(rig, vm.PitchKnob), balAt2 = TopicOfKnob(rig, vm.BalanceKnob), modAt2 = TopicOfKnob(rig, vm.ModRateKnob);
+        // the ATMOS2 RATIO readout shows the ratio the engine uses (x1.00 at the centre, not a linear 0.50..15.99 spread)
+        foreach (var (pitch, text) in new[] { (0.0, "x1.00"), (240.0, "x15.99"), (-240.0, "x0.50") })
+        {
+            vm.PitchKnob.Value = pitch;
+            Assert.Equal(text, vm.PitchKnob.DisplayText);
+        }
+        vm.PitchKnob.Value = 0;
         vm.StructureChoice.Selected = vm.StructureChoice.Options[(int)Structure.Atmos1];
         rig.Layout();
         string? balAt1 = TopicOfKnob(rig, vm.BalanceKnob), modAt1 = TopicOfKnob(rig, vm.ModDepthKnob);

@@ -16,9 +16,9 @@ public sealed class AmbientFileResult
 }
 
 /// <summary>
-/// Reader / writer for Sonicware LIVEN Ambient pattern-palette exports (.syx). <see cref="Parse"/> validates the SysEx framing, the
+/// Reader / writer for LIVEN Ambient pattern-palette exports (.syx). <see cref="Parse"/> validates the SysEx framing, the
 /// declared length, the chunk layout and the CRC32, then decodes into an <see cref="AmbientPattern"/>; <see cref="AmbientConverter"/>
-/// turns that into a Sambient palette. The format was reverse-engineered from sample exports (see docs/sonicware-ambient-pattern-format.md).
+/// turns that into a Sambient palette. The format was reverse-engineered from sample exports (see docs/ambient-pattern-format.md).
 /// All input is untrusted: nothing is executed and every size is bounded.
 /// </summary>
 public static class AmbientSyx
@@ -42,7 +42,7 @@ public static class AmbientSyx
         var data = new List<byte>(PatternBytes);
         foreach (var m in msgs)
         {
-            if (m.Length < 10 || !m.AsSpan(0, 8).SequenceEqual(AmbientSyxFraming.Header)) throw new AmbientFormatException("unexpected SysEx header (not a Sonicware Ambient export)");
+            if (m.Length < 10 || !m.AsSpan(0, 8).SequenceEqual(AmbientSyxFraming.Header)) throw new AmbientFormatException("unexpected SysEx header (not a Ambient Ø export)");
             var payload = m.AsSpan(9, m.Length - 10);
             switch (m[8])
             {

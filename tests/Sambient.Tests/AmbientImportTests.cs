@@ -7,12 +7,12 @@ using Sambient.Seq.Import;
 namespace Sambient.Tests;
 
 /// <summary>
-/// Sonicware Ambient importer: framing, 7-bit packing, CRC, chunk walking, field decoding, value scaling, conversion, zip safety and slot
+/// Ambient Ø importer: framing, 7-bit packing, CRC, chunk walking, field decoding, value scaling, conversion, zip safety and slot
 /// planning. Every byte array here is synthetic (built by the encoder or poked by hand): the repository holds no device data.
 /// </summary>
 public class AmbientImportTests
 {
-    // fixed container layout for a 4-character name (see docs/sonicware-ambient-pattern-format.md)
+    // fixed container layout for a 4-character name (see docs/ambient-pattern-format.md)
     private const int OffSqps = 44, OffLayers = 80, OffTracks = 256, OffSteps = 320;
 
     private static AmbientPattern Sample(string name = "TEST")

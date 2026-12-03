@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Sambient.App.Tests;
 
-/// <summary>The File / Import Sonicware Ambient preset flow of the view model with a fake dialog layer (throw-away data folders, no audio, no transport).</summary>
+/// <summary>The File / Import Ambient Ø preset flow of the view model with a fake dialog layer (throw-away data folders, no audio, no transport).</summary>
 [Collection("headless-ui")]
 public class AmbientImportFlowTests
 {

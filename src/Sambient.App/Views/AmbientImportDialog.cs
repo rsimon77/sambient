@@ -10,7 +10,7 @@ using Sambient.Seq.Import;
 namespace Sambient.App.Views;
 
 /// <summary>
-/// "Import Sonicware Ambient preset": lists the patterns found in the chosen files (name, warnings) and lets the user choose the
+/// "Import Ambient Ø preset": lists the patterns found in the chosen files (name, warnings) and lets the user choose the
 /// target slots: the next free user slots (banks 5-8, INIT) or a fixed start bank / slot. Closes with an <see cref="ImportPlan"/> or null.
 /// Pure view over <see cref="AmbientImportPlanner"/>; nothing is written here.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class AmbientImportDialog : Window
     public AmbientImportDialog(Project project, IReadOnlyList<AmbientFileResult> files)
     {
         _project = project;
-        Title = "Import Sonicware Ambient preset";
+        Title = "Import Ambient Ø preset";
         CanResize = false;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -87,7 +87,7 @@ public sealed class AmbientImportDialog : Window
             Spacing = 6,
             Children =
             {
-                new TextBlock { Text = "Import Sonicware Ambient preset", FontSize = 16, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = "Import Ambient Ø preset", FontSize = 16, FontWeight = FontWeight.Bold },
                 new TextBlock { Text = $"{_rows.Count} pattern(s) found" + (errors > 0 ? $", {errors} file(s) could not be read" : ""), Foreground = dim },
                 scroll,
                 new TextBlock { Text = "Target", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) },

@@ -4,8 +4,8 @@ public static partial class HelpTexts
 {
     private static void AddImport()
     {
-        Hu("project.import", "Import… (Sonicware Ambient preset)",
-            "Sonicware LIVEN Ambient Ø pattern-palette exportok (.syx, vagy .syx fájlokat tartalmazó .zip) beolvasása. Több fájl is kijelölhető. Utána egy ablakban kiválasztható, melyik palette-ek kerüljenek a projektbe, és hová.");
+        Hu("project.import", "Import… (Ambient Ø preset)",
+            "LIVEN Ambient Ø pattern-palette exportok (.syx, vagy .syx fájlokat tartalmazó .zip) beolvasása. Több fájl is kijelölhető. Utána egy ablakban kiválasztható, melyik palette-ek kerüljenek a projektbe, és hová.");
         Hu("ambimp.list", "Talált palette-ek",
             "A kiválasztott fájlokban talált pattern palette-ek. A pipa nélküliek kimaradnak. A figyelmeztetések száma azt mutatja, hány dolgot nem sikerült hűen átvenni (a pontos lista a tooltipben látszik).");
         Hu("ambimp.warnings", "Figyelmeztetések",

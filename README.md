@@ -1,38 +1,104 @@
-# sambient
-Ambient Synth for Mac
+# Sambient
 
-A standalone macOS ambient synthesizer (C# / .NET 11, Avalonia), played with a Novation Launchkey MK3 49.
-Inspired by four-layer ambient generators: drone / pad / atmos wavetable layers plus a noise/sample layer,
-shimmer reverb and a step sequencer. See [PLAN.md](PLAN.md) for the full plan (in Hungarian).
+**Ambient szintetizátor macOS-re** — önálló, négyrétegű ambient hanggenerátor és step szekvenszer C# / .NET 11 + Avalonia alapon,
+a LIVEN Ambient Ø működése alapján, Novation Launchkey MK3 49 billentyűzettel való játékra.
 
-## Status
-- **M0** – solution skeleton, PortAudio output, Avalonia window, Launchkey MK3 port detection ✅
-- **M1** – BlendWave wavetable engine (FFT band-limited, 128-frame morph), first synth layer, on-screen keyboard ✅
-- **M2** – 4 layers (3 synth + noise), shimmer reverb (9 types), 6 master FX, all 32 WAVEs, 8 procedural noise textures ✅
-- **M3** – 6 structures (Yin/Yang, ring mod, FM), MOD + 2 LFOs (24 shapes, 17 destinations), POLY/MONO/LEGATO/UNISON/ARP, HOLD ✅
-- **M4** – step sequencer (64 steps, P-locks, ties, probability, recording), pattern palettes (8×16, chain, relaxation), tuning systems ✅
-- next: Launchkey MK3 DAW mode (pads = steps with LEDs) – protocol notes in [docs/launchkey-mk3-daw-protocol.md](docs/launchkey-mk3-daw-protocol.md); sampling / line in
+> *A standalone four-layer ambient synthesizer and step sequencer for macOS (C# / .NET 11, Avalonia), modelled on the workflow of the
+> LIVEN Ambient Ø. Documentation is in Hungarian: see [docs/hu](docs/hu/README.md).*
 
-## Build & run (Apple Silicon, .NET 11 SDK)
+Sambient független, személyes projekt; nem kapcsolódik az eredeti hardver gyártójához, és nem tartalmaz gyári adatot (firmware-t,
+mintákat, preseteket).
+
+## Fő funkciók
+
+- **4 réteg:** L1–L3 BlendWave wavetable szinti (32 WAVE × 128 HARMONIC pozíció, sávkorlátozott morfolás), L4 zaj- / minta- / line-in réteg.
+- **6 struktúra** (DRONE1/2, PAD1/2, ATMOS1/2: Yin/Yang oszcillátorpárok, ring mod, FM) saját MOD LFO-val.
+- **Szűrő és burkoló:** OFF/LPF/HPF/BPF szűrő, AR burkoló. Hangmódok: POLY, MONO, LEGATO, UNISON, ARP, valamint HOLD.
+- **Moduláció:** 2 LFO rétegenként, 24 formával és 17 céllal.
+- **Effektek:** shimmer reverb (9 típus), 6 master effekt PRE/POST routinggal, vizuális effektlánc élő szintjelzőkkel.
+- **Step szekvenszer:**
+  - 4 sáv × 64 lépés, P-lockok, tie-ok, valószínűség, többféle felvételi mód;
+  - FL Studio-szerű piano roll húzható lejátszófejjel.
+- **Pattern-paletták:** 8 bank × 16 pattern, láncolás, song mód, Relaxation mód.
+- **Hangolási rendszerek:** tiszta hangolások, Pythagoraszi hangolás, Solfeggio és más rendszerek; master tune.
+- **Projektek:** új, megnyitás, mentés, mentés másként, visszaállítás, automatikus mentés és összeomlás utáni helyreállítás.
+- **Réteg-presetek:** gyári és saját presetek, kereshető listával.
+- **MIDI:**
+  - bármilyen bemeneti port, rétegenkénti csatornák, MIDI out;
+  - clock master/slave, program change, knob pickup.
+- **Line in és sampling:** felvétel, WAV import/export; a minták a projektfájlba kerülnek.
+- **Ambient Ø import:** a saját LIVEN Ambient Ø pattern-exportjaidat (`.syx` / `.zip`) is be tudod tölteni.
+- **Hardveres stílusú, kompakt felület:**
+  - LCD kijelző, LED-es gombok, spektrumanalizátor;
+  - méretezhető felület (80–150 %), a gyorsbillentyűkről lásd a [17. fejezetet](docs/hu/17-billentyuparancsok-es-beallitasok.md);
+  - minden kezelőelemen részletes magyar tooltip.
+
+## Dokumentáció
+
+| | |
+|---|---|
+| [Felhasználói kézikönyv](docs/hu/README.md) | telepítéstől a hangtervezésen és a szekvenszeren át a hibaelhárításig |
+| [Fejlesztői dokumentáció](docs/hu/fejleszto/README.md) | architektúra, valós idejű audio szabályok, tesztek, eszközök, hozzájárulás |
+| [PLAN.md](PLAN.md) | az eredeti terv és mérföldkövek |
+| [docs/ambient-pattern-format.md](docs/ambient-pattern-format.md) | a Ambient Ø pattern-export formátum (angol) |
+| [docs/launchkey-mk3-daw-protocol.md](docs/launchkey-mk3-daw-protocol.md) | Launchkey MK3 DAW mód protokoll (angol) |
+| [docs/ui-redesign.md](docs/ui-redesign.md) | a hardveres stílusú felület terve (angol) |
+
+## Gyors indulás
+
+Szükséges hozzá egy Apple Silicon Mac és a .NET 11 SDK.
+
 ```bash
 dotnet build Sambient.slnx
-dotnet test Sambient.slnx
+```
+
+```bash
 dotnet run --project src/Sambient.App
 ```
 
-Tools:
 ```bash
-dotnet run --project src/Sambient.App -- --list-audio-devices
-dotnet run --project tools/Sambient.MidiProbe -- --listen 10
+dotnet test Sambient.slnx
 ```
 
-## Layout
-| Project | Purpose |
+Az audioeszközök listája:
+
+```bash
+dotnet run --project src/Sambient.App -- --list-audio-devices
+```
+
+Részletek: [Telepítés és első indítás](docs/hu/01-telepites.md).
+
+## Állapot
+
+| Mérföldkő | Tartalom | |
+|---|---|---|
+| M0 | projektváz, PortAudio kimenet, Avalonia ablak, Launchkey felismerés | ✅ |
+| M1 | BlendWave wavetable motor, első szinti réteg, képernyős billentyűzet | ✅ |
+| M2 | 4 réteg, shimmer reverb, 6 master FX, 32 WAVE, zajtextúrák | ✅ |
+| M3 | struktúrák, MOD LFO + 2 LFO, hangmódok, HOLD | ✅ |
+| M4 | step szekvenszer, P-lockok, pattern-paletták, hangolások | ✅ |
+| M5 | projektek, automatikus mentés, kattanásmentesítés | ✅ |
+| M6 | piano roll | ✅ |
+| M7 | magyar tooltipek minden kezelőelemen | ✅ |
+| M8 | Ambient Ø import, MIDI (clock, program change, MIDI out), line in és sampling, extrák | ✅ |
+| M9 | hardveres stílusú UI, UI méretezés, MIDI és SAMPLING panel, spektrumanalizátor, réteg-presetek, effektlánc | ✅ |
+| később | Launchkey MK3 DAW mód, pontosabb Ambient Ø dekódolás, akkord mód, grain FX, FLUX réteg | ⏳ |
+
+## Projektszerkezet
+
+| Projekt | Feladat |
 |---|---|
-| `src/Sambient.Dsp` | oscillators, filters, envelopes, effects |
-| `src/Sambient.Engine` | layers, voices, audio engine |
-| `src/Sambient.Seq` | step sequencer, pattern palettes |
-| `src/Sambient.Audio` | PortAudio (CoreAudio) output |
-| `src/Sambient.Control` | MIDI, Launchkey MK3 surface |
-| `src/Sambient.App` | Avalonia UI |
-| `tools/` | MIDI probe, WaveDump (wave/engine/fx/seq demos, preset loudness report), NoiseDump |
+| `src/Sambient.Dsp` | oszcillátorok, wavetable-ök, szűrők, burkolók, effektek, zajok |
+| `src/Sambient.Engine` | rétegek, hangok, audiomotor, moduláció, hangolás, mérők |
+| `src/Sambient.Seq` | szekvenszer, pattern-paletták, projektek, presetek, Ambient Ø import |
+| `src/Sambient.Audio` | PortAudio (CoreAudio) ki- és bemenet |
+| `src/Sambient.Control` | MIDI, Launchkey MK3, beállítások helye |
+| `src/Sambient.App` | Avalonia felület, MVVM, súgórendszer |
+| `tests/` | xUnit és fej nélküli (headless) Avalonia tesztek |
+| `tools/` | MidiProbe; WaveDump (renderelés, preset-hangerő, Ambient Ø dump); NoiseDump |
+
+## Licenc és jogok
+
+Személyes használatra készült projekt. A „LIVEN” és „Ambient Ø” nevek a jogtulajdonosuk védjegyei; csak a
+kompatibilitás leírására szerepelnek. A repó nem tartalmaz és nem is fogad el firmware-fájlt, gyári vagy felhasználói
+`.syx` exportot vagy hangfelvételt.

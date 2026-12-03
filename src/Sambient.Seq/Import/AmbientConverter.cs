@@ -11,7 +11,7 @@ public sealed class AmbientConversion
 
 /// <summary>
 /// Maps a decoded device pattern onto a Sambient <see cref="PatternPalette"/> (and, experimentally, back). Fields whose meaning is not
-/// known are left at the Sambient defaults and reported as warnings. Confidence per field: docs/sonicware-ambient-pattern-format.md.
+/// known are left at the Sambient defaults and reported as warnings. Confidence per field: docs/ambient-pattern-format.md.
 /// </summary>
 public static class AmbientConverter
 {

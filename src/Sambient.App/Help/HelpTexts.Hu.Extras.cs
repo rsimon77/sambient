@@ -13,7 +13,7 @@ public static partial class HelpTexts
             "A pitch bend kerék teljes kitérése félhangban (0 = ki, 2 = alap, legfeljebb 24 = két oktáv). Minden rétegre érvényes.",
             "0 – 24 félhang");
         Hu("budget.classic", "Klasszikus polifónia-keret",
-            "Bekapcsolva a hangszerhez hűen 34 oszcillátor oszlik meg az összes réteg között. Egy hang költsége a struktúra oszcillátorszáma (DRONE 2, PAD 3, ATMOS1 3, ATMOS2 2, NOISE 1), UNISON-ban négyszeres. Ha a keret betelik, a legalacsonyabb prioritású réteg (L4 → L1) hangjait némítja a program: előbb a lecsengőket, aztán a legrégebbieket. Kikapcsolva a polifónia korlátlan (amit a processzor bír).");
+            "Bekapcsolva a hangszerhez hűen 34 oszcillátor oszlik meg az összes réteg között. Egy hang költsége a struktúra oszcillátorszáma (DRONE 2, PAD 3, ATMOS1 3, ATMOS2 3, NOISE 1), UNISON-ban négyszeres. Ha a keret betelik, a legalacsonyabb prioritású réteg (L4 → L1) hangjait némítja a program: előbb a lecsengőket, aztán a legrégebbieket. Kikapcsolva a polifónia korlátlan (amit a processzor bír).");
         Hu("budget.osc", "Oszcillátor-használat",
             "Az éppen használt oszcillátorok száma a klasszikus 34-es kerethez képest. Kikapcsolt keretnél csak tájékoztató jellegű.");
         Hu("wave.rename", "WAVE átnevezése",

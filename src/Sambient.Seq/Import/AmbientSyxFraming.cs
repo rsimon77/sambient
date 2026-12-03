@@ -3,8 +3,8 @@ using System.Buffers.Binary;
 namespace Sambient.Seq.Import;
 
 /// <summary>
-/// The SysEx transport of a Sonicware LIVEN Ambient pattern-palette export ("PT.EX"): framing, 7-to-8 bit unpacking and CRC32.
-/// See docs/sonicware-ambient-pattern-format.md. Pure byte handling, no allocation tricks; input is treated as untrusted data.
+/// The SysEx transport of a LIVEN Ambient pattern-palette export ("PT.EX"): framing, 7-to-8 bit unpacking and CRC32.
+/// See docs/ambient-pattern-format.md. Pure byte handling, no allocation tricks; input is treated as untrusted data.
 /// </summary>
 public static class AmbientSyxFraming
 {

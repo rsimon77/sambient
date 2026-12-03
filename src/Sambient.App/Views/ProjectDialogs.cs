@@ -29,13 +29,13 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
 
     public async Task ShowMessageAsync(string title, string message) => await ChoiceDialog.Message(title, message).ShowAsync(_owner);
 
-    private static readonly FilePickerFileType AmbientType = new("Sonicware Ambient export") { Patterns = ["*.syx", "*.SYX", "*.zip", "*.ZIP"] };
+    private static readonly FilePickerFileType AmbientType = new("Ambient Ø export") { Patterns = ["*.syx", "*.SYX", "*.zip", "*.ZIP"] };
 
     public async Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory)
     {
         var files = await _owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Sonicware Ambient preset",
+            Title = "Import Ambient Ø preset",
             AllowMultiple = true,
             FileTypeFilter = [AmbientType],
             SuggestedStartLocation = await Folder(initialDirectory),

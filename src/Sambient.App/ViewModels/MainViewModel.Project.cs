@@ -255,7 +255,7 @@ public partial class MainViewModel
         RefreshProjectState();
     }
 
-    /// <summary>File / Import Sonicware Ambient preset: pick files, choose target slots, write the converted palettes into the project.</summary>
+    /// <summary>File / Import Ambient Ø preset: pick files, choose target slots, write the converted palettes into the project.</summary>
     [RelayCommand]
     private async Task ImportAmbient()
     {

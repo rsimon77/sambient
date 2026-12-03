@@ -14,7 +14,7 @@ public interface IProjectDialogs
     Task<string?> PickSavePathAsync(string initialDirectory, string suggestedFileName);
     /// <summary>"Restore unsaved changes?" after a crash.</summary>
     Task<bool> AskRestoreAsync(AutosaveInfo info);
-    /// <summary>File picker for Sonicware Ambient exports (.syx / .zip, multi-select); null when cancelled.</summary>
+    /// <summary>File picker for Ambient Ø exports (.syx / .zip, multi-select); null when cancelled.</summary>
     Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory);
     /// <summary>The import dialog: the patterns found and the target slots; null when cancelled.</summary>
     Task<ImportPlan?> ChooseAmbientImportAsync(Project project, IReadOnlyList<AmbientFileResult> files);
