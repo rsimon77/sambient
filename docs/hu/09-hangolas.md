@@ -67,12 +67,17 @@ A master tune a **projekt** beállítása (a projekttel mentődik, lásd [13. fe
 
 A `TUNE ALL` játék közbeni, simított (kattanásmentes) hangmagasság-csúsztatáshoz jó: lassan húzva a teljes hangzás „lecsúszik" vagy felemelkedik, mint egy szalagos gép. Ellentétben a `MASTER TUNE`-nal, ez egy élő előadás-gomb, ezért nem része a pattern palette-nek.
 
+## SCALE (CHORD)
+
+A `TUNING` fülön a `KEY` mellett két léptető, a `SCALE (CHORD)` választja ki az akkordmód skáláját (alaphang és típus). Tiszta dúr / moll temperamentumnál (`PR.MJ`, `PR.MN`) a réteg `KEY` értéke és a dúr / moll skála lép a helyébe, és a két léptető szürke. A részleteket a [19. fejezet](19-akkordmod.md) írja le.
+
 ## Mi hol mentődik?
 
 | Beállítás | Hol |
 |---|---|
 | `TEMPERAMENT` | a pattern palette-ben |
 | `KEY` | a réteg paramétereként a palette-ben (és a réteg-presetben) |
+| `SCALE (CHORD)` | a pattern palette-ben |
 | `MASTER TUNE` | a projektben |
 | `TUNE ALL` | nem része a palette-nek (élő vezérlő) |
 

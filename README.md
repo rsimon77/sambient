@@ -20,6 +20,7 @@ mintákat, preseteket).
   - 4 sáv × 64 lépés, P-lockok, tie-ok, valószínűség, többféle felvételi mód;
   - FL Studio-szerű piano roll húzható lejátszófejjel.
 - **Pattern-paletták:** 8 bank × 16 pattern, láncolás, song mód, Relaxation mód.
+- **Akkordmód:** egy billentyű = egy akkord rétegenként (8 diatonikus és 8 akkordpad-stílus, voicing, fordítás); együtt működik a HOLD-dal, az ARP-pal és a felvétellel, lásd a [19. fejezetet](docs/hu/19-akkordmod.md).
 - **Hangolási rendszerek:** tiszta hangolások, Pythagoraszi hangolás, Solfeggio és más rendszerek; master tune.
 - **Projektek:** új, megnyitás, mentés, mentés másként, visszaállítás, automatikus mentés és összeomlás utáni helyreállítás.
 - **Réteg-presetek:** gyári és saját presetek, kereshető listával.

@@ -63,6 +63,8 @@ A `VOICE` szakasz az alsó sor jobb oldalán a rétegen szólaló hangok kezelé
 
 A kiválasztott mód alatti terület mindig az adott módhoz tartozó vezérlőket mutatja; POLY-nál a `POLY: no voice adjustment` felirat áll.
 
+Az egyszerre megszólaló akkordokról (egy billentyű = egy akkord) a [19. fejezet](19-akkordmod.md) szól; az akkordmód a hangmódokkal együtt működik.
+
 A hangmód **rétegenként** állítható. Módváltáskor a réteg minden megszólaló hangját elengedi, majd a még lenyomva tartott (vagy HOLD-dal rögzített) billentyűket az új módba újra betáplálja.
 
 ### POLY
