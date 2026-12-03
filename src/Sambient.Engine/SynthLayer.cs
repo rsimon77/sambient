@@ -43,6 +43,7 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
     private float _modWheel;
     private float _bendTarget;
     private readonly VoiceModeController _ctl;
+    private readonly ChordMapper _chord;
 
     // per-block cached parameter values
     private FilterMode _filter;
@@ -65,6 +66,7 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
     {
         _index = index; _fs = sampleRate; _params = parameters; _bank = bank;
         _ctl = new VoiceModeController(parameters, index, sampleRate, this, unisonSupported: true);
+        _chord = new ChordMapper(parameters, index);
         _mod = new LayerModulation(index, sampleRate, parameters);
         for (int i = 0; i < VoiceCount; i++) { _voices[i] = new SynthVoice(sampleRate, index * VoiceCount + i); _voices[i].Tuning = _tuning; }
         _harm = new SmoothedValue(parameters.Get(index, ParamId.Harmonic), sampleRate, 15f);
@@ -83,25 +85,62 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
     // Note logic (voice modes, HOLD, sustain bookkeeping for the single-voice modes) lives in VoiceModeController; the
     // IVoiceSink methods below do the actual voice work.
 
+    /// <summary>Set by the engine: lets the chord mode respect the classic polyphony budget.</summary>
+    internal PolyphonyBudget? Budget { get; set; }
+
+    /// <summary>Played note (keyboard / MIDI): goes through the CHORD mapper (OFF = the note itself) in front of the voice modes.</summary>
     public void NoteOn(int note, int velocity)
+    {
+        if (velocity <= 0) velocity = (int)MathF.Round(_params.Get(_index, ParamId.Velocity));
+        _chord.NoteOn(note, velocity, ChordCap(), _ctl);
+    }
+
+    public void NoteOff(int note) => _chord.NoteOff(note, _ctl);
+
+    /// <summary>Sequencer note: bypasses the chord mapper (recorded chords are already stored as single notes).</summary>
+    public void SeqNoteOn(int note, int velocity)
     {
         if (velocity <= 0) velocity = (int)MathF.Round(_params.Get(_index, ParamId.Velocity));
         _ctl.NoteOn(note, velocity);
     }
 
-    public void NoteOff(int note) => _ctl.NoteOff(note);
+    public void SeqNoteOff(int note) => _ctl.NoteOff(note);
 
-    /// <summary>HOLD: latch the key, or release it when it is already latched.</summary>
+    /// <summary>
+    /// Most notes a chord may start now: all of them, except that in POLY / UNISON the classic budget (when on) leaves room only for the oscillators
+    /// not held by this layer and the higher-priority layers, and UNISON has four groups; the highest notes are dropped (the root always plays).
+    /// </summary>
+    private int ChordCap()
+    {
+        if (_params.Get(_index, ParamId.ChordStyle) < 0.5f) return ChordMapper.MaxNotes;
+        var mode = _ctl.Mode;
+        if (mode is not (VoiceMode.Poly or VoiceMode.Unison)) return ChordMapper.MaxNotes;
+        int voices = mode == VoiceMode.Unison ? UnisonGroups : VoiceCount;
+        int cap = Math.Min(ChordMapper.MaxNotes, voices);
+        var b = Budget;
+        if (b != null && b.Enabled)
+        {
+            int perNote = b.CostOfLayer(_index) * (mode == VoiceMode.Unison ? UnisonVoices : 1);
+            int room = PolyphonyBudget.Limit - b.HeldCostThrough(_index);
+            cap = Math.Min(cap, Math.Max(1, room / Math.Max(1, perNote)));
+        }
+        return cap;
+    }
+
+    /// <summary>HOLD: latch the key's chord, or release it when it is already latched.</summary>
     public void HoldToggle(int note, int velocity)
     {
         if (velocity <= 0) velocity = (int)MathF.Round(_params.Get(_index, ParamId.Velocity));
-        _ctl.HoldToggle(note, velocity);
+        _chord.HoldToggle(note, velocity, ChordCap(), _ctl);
     }
 
     /// <summary>Releases all latched (HOLD) keys of this layer.</summary>
-    public void ClearHolds() => _ctl.ClearHolds();
+    public void ClearHolds() { _ctl.ClearHolds(); _chord.ClearHolds(); }
 
-    public void AllNotesOff() => _ctl.AllNotesOff();
+    public void AllNotesOff() { _ctl.AllNotesOff(); _chord.Reset(); }
+
+    /// <summary>Test/diagnostic: the chord tracking of this layer.</summary>
+    internal ChordMapper Chord => _chord;
 
     /// <summary>Test/diagnostic: the note logic of this layer.</summary>
     public VoiceModeController Modes => _ctl;

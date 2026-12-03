@@ -119,6 +119,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         _layers[NoiseLayerIndex] = _noiseLayer;
 
         _budget = new PolyphonyBudget(_synthLayers, _noiseLayer, Parameters);
+        foreach (var sl in _synthLayers) sl.Budget = _budget;
         _reverb = new ShimmerReverb(sampleRate);
         _fx = new MasterFx(sampleRate);
         _fxPre = _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
@@ -201,13 +202,13 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     {
         if ((uint)layer >= (uint)_layers.Length) return;
         if (Parameters.Get(GlobalParamId.MuteMode) >= 0.5f && Parameters.Get(layer, ParamId.Mute) >= 0.5f) return;   // SEQ mute
-        _layers[layer].NoteOn(note, velocity);
+        _layers[layer].SeqNoteOn(note, velocity);
         _budget.Enforce();
     }
 
     void ISequencerHost.SeqNoteOff(int layer, int note)
     {
-        if ((uint)layer < (uint)_layers.Length) _layers[layer].NoteOff(note);
+        if ((uint)layer < (uint)_layers.Length) _layers[layer].SeqNoteOff(note);
     }
 
     void ISequencerHost.ReleaseAllNotes()

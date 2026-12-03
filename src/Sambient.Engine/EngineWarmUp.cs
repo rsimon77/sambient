@@ -141,6 +141,19 @@ public static class EngineWarmUp
         e.Sustain(false); e.PitchBend(0f); e.ModWheel(0f);
         Render();
 
+        // ---- chord mode: diatonic and chord-pad expansion, voicings, inversion, note-off tracking, HOLD
+        for (int style = 1; style < ChordMapper.StyleCount; style += 5)
+        {
+            e.SetParam(0, ParamId.ChordStyle, style); e.SetParam(0, ParamId.ChordVoicing, style % 3); e.SetParam(0, ParamId.ChordInversion, style % 4);
+            e.NoteOn(0, 60 + style, 90); e.NoteOn(0, 67, 90);
+            Render();
+            e.NoteOff(0, 60 + style); e.HoldToggle(0, 64, 90); e.NoteOff(0, 67);
+            Render();
+            e.ClearHolds(0);
+        }
+        e.SetParam(0, ParamId.ChordStyle, 0);
+        Render();
+
         // ---- tuning
         for (int t = 0; t <= (int)Temperament.Planetary; t++)
         {

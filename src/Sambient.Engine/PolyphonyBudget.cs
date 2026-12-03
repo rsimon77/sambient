@@ -53,6 +53,24 @@ public sealed class PolyphonyBudget
         return false;
     }
 
+    /// <summary>Oscillators one voice of the synth layer costs (its structure).</summary>
+    internal int CostOfLayer(int layer) => SynthCost(layer);
+
+    /// <summary>Oscillators held (sounding, not releasing, not being killed) by synth layers 0..<paramref name="layer"/>: what the layer and everything with higher priority keep.</summary>
+    internal int HeldCostThrough(int layer)
+    {
+        int total = 0;
+        for (int l = 0; l <= layer && l < _synth.Length; l++)
+        {
+            var vs = _synth[l].VoicesForTest;
+            int n = 0;
+            for (int i = 0; i < vs.Length; i++)
+                if (vs[i].Active && !vs[i].IsReleasing && !Dying(l, i, true, vs[i].Age)) n++;
+            total += n * SynthCost(l);
+        }
+        return total;
+    }
+
     /// <summary>Current oscillator cost of all voices that are not being killed.</summary>
     public int Count()
     {
