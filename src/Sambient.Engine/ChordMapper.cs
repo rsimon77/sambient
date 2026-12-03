@@ -33,7 +33,7 @@ public sealed class ChordMapper
     /// <summary>Short LCD names of the styles (index = style value).</summary>
     public static readonly string[] StyleNames =
         ["OFF", "TRIAD", "7TH", "9TH", "SUS2", "SUS4", "ADD9", "QUART", "POWER",
-         "P:1-6-4-5", "P:2-5-1", "P:LYDIA", "P:AEOL", "P:DORI", "P:SUS", "P:MIN2-5", "P:MIXO"];
+         "P:1645", "P:251", "P:LYD", "P:AEO", "P:DOR", "P:SUS", "P:M251", "P:MIX"];
 
     public static readonly string[] ScaleNames = ["MAJOR", "MINOR", "DORIAN", "LYDIAN", "MIXOLYD", "MAJ.PENT", "MIN.PENT"];
     public static readonly string[] VoicingNames = ["CLOSE", "OPEN", "SPREAD"];

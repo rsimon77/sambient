@@ -326,7 +326,7 @@
           </Grid>
 
           <!-- LFO 1 / LFO 2 / VOICE -->
-          <Grid ColumnDefinitions="*,6,*,6,*">
+          <Grid ColumnDefinitions="*,6,*,6,1.4*">
             <ContentControl Grid.Column="0" Content="{Binding Lfo1}" HorizontalContentAlignment="Stretch" />
             <ContentControl Grid.Column="2" Content="{Binding Lfo2}" HorizontalContentAlignment="Stretch" />
             <Border Grid.Column="4" Classes="sub k80">
@@ -356,6 +356,17 @@
                   </StackPanel>
                   <TextBlock Text="POLY: no voice adjustment" Classes="caption" IsVisible="{Binding IsVoiceAdjEmpty}" VerticalAlignment="Center" help:Help.Topic="voice.adj.none" />
                 </Grid>
+                <!-- CHORD: one key plays a chord (synth layers only) -->
+                <StackPanel x:Name="ChordRow" Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsSynthLayer}">
+                  <TextBlock Text="CHORD" Classes="silk" VerticalAlignment="Center" help:Help.Topic="chord.label" />
+                  <c:ChoiceStepper ItemsSource="{Binding ChordStyleChoice.Options}" SelectedItem="{Binding ChordStyleChoice.Selected}"
+                                   Topic="{Binding ChordStyleChoice.Selected.HelpId}" DropDownHeight="360" />
+                  <c:ChoiceStepper ItemsSource="{Binding ChordVoicingChoice.Options}" SelectedItem="{Binding ChordVoicingChoice.Selected}"
+                                   Topic="{Binding ChordVoicingChoice.Selected.HelpId}" />
+                  <TextBlock Text="INV" Classes="caption" VerticalAlignment="Center" help:Help.Topic="chord.inv" />
+                  <c:ChoiceStepper ItemsSource="{Binding ChordInversionChoice.Options}" SelectedItem="{Binding ChordInversionChoice.Selected}"
+                                   Topic="chord.inv" />
+                </StackPanel>
               </StackPanel>
             </Border>
           </Grid>

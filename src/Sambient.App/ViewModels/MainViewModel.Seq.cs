@@ -215,6 +215,8 @@ public partial class MainViewModel
             TransposeValue = (int)_params.Get(GlobalParamId.Transpose);
             MuteSeq = _params.Get(GlobalParamId.MuteMode) >= 0.5f;
             TemperamentChoice.Load((int)_params.Get(GlobalParamId.Temperament));
+            ScaleRootChoice.Load((int)_params.Get(GlobalParamId.ScaleRoot));
+            ScaleTypeChoice.Load((int)_params.Get(GlobalParamId.ScaleType));
 
             foreach (var st in Strips)
             {
