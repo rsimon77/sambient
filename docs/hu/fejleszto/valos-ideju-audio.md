@@ -73,6 +73,7 @@ Minden folytonos paraméter simítva változik, és minden szakadásra hajlamos 
 | LFO-alakváltás | ~15 ms-os keresztúsztatás | `src/Sambient.Dsp/Modulation/Lfo.cs` |
 | balance | 32 mintás alblokkonként rámpázott érték | `SynthVoice` (kommentár), `SynthLayer.SubBlock = 32` |
 | szűrőtípus-váltás | ~15 ms-os keresztúsztatás a régi és az új tap között (új hangnál azonnali) | `src/Sambient.Dsp/Filters/StateVariableFilter.cs` |
+| GRAIN patchváltás | a szemcsék paraméterei az induláskor rögzülnek: a régi szemcsék a régi beállítással szólnak le, az újak az újjal indulnak; a FREEZE kikapcsolásakor az írási átmenetet ~6 ms-os le- és felúsztatás simítja | `GrainFx.Process`, `GrainFx.BeginUnfreeze` |
 | FX routing PRE/POST | a master ~8 ms-ra lehalkul, a sorrend a csendben cserélődik | `AudioEngine.RenderChunk` (`_duck`) |
 | mip-szintek a wavetable-ben | két szint közti rövid keresztúsztatás (0,15 oktáv) | `WavetableOscillator` |
 | Stop (kill) | a Release felülírása ~5 ms-ra, nem hirtelen vágás | `SequencerCore.KillVoices` (`KillReleaseKnob`) |
@@ -128,7 +129,7 @@ alakítják. A leglényegesebbek:
 A callbackre vonatkozó szabályt tesztek védik, `GC.GetAllocatedBytesForCurrentThread()` különbségével, például:
 `EngineTests.Render_AllocatesNothing_AfterWarmup`, `EngineMixerTests.Render_AllocatesNothing_AllFourLayers_WithEffects`,
 `PatternTests.RenderDoesNotAllocateWhileTheSequencerPlaysPLocksAndAChainSwitches`, `VoiceModeTests.Arp_ZeroAllocationsInRender`,
-`FilterEnvelopeTests.Process_DoesNotAllocate`. Új, a callbackből hívott kódhoz érdemes hasonló tesztet írni.
+`FilterEnvelopeTests.Process_DoesNotAllocate`, `GrainFxTests.Process_AndAllSetters_NeverAllocate`, `GrainFxTests.Engine_Render_WithGrain_NeverAllocates`. Új, a callbackből hívott kódhoz érdemes hasonló tesztet írni.
 
 ---
 [Fejlesztői tartalom](README.md) · [Felhasználói kézikönyv](../README.md)
