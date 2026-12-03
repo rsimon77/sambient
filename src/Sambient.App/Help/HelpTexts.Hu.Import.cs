@@ -6,8 +6,10 @@ public static partial class HelpTexts
     {
         Hu("project.import", "Import… (Ambient Ø preset)",
             "LIVEN Ambient Ø pattern-palette exportok (.syx, vagy .syx fájlokat tartalmazó .zip) beolvasása. Több fájl is kijelölhető. Utána egy ablakban kiválasztható, melyik palette-ek kerüljenek a projektbe, és hová.");
+        Hu("project.importpack", "Import Preset Pack…",
+            "Natív Sambient preset-csomag (.sambientpack) beolvasása. A csomag kész palette-eket tartalmaz (név, kategória, leírás): ezek minden Sambient-funkciót hordozhatnak (akkord mód, GRAIN, MIRAGE, p-lock). Utána ugyanaz az ablak nyílik meg, mint a hardver-importnál: kiválaszthatod, melyik palette-ek kerüljenek a projektbe, és hová (alapból a következő szabad felhasználói helyekre).");
         Hu("ambimp.list", "Talált palette-ek",
-            "A kiválasztott fájlokban talált pattern palette-ek. A pipa nélküliek kimaradnak. A figyelmeztetések száma azt mutatja, hány dolgot nem sikerült hűen átvenni (a pontos lista a tooltipben látszik).");
+            "A kiválasztott fájlokban talált pattern palette-ek (preset-csomagnál a kategória és a leírás látszik, a tooltip a címkéket is mutatja). A pipa nélküliek kimaradnak. A figyelmeztetések száma azt mutatja, hány dolgot nem sikerült hűen átvenni (a pontos lista a tooltipben látszik).");
         Hu("ambimp.warnings", "Figyelmeztetések",
             "Az átvétel során talált eltérések: a készülék olyan beállításai, amelyeket a Sambient nem ismer vagy a formátumból még nem fejtettünk meg. Ezek alapértékkel kerülnek be.");
         Hu("ambimp.nextfree", "Következő szabad helyekre",

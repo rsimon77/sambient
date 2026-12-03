@@ -22,7 +22,8 @@ public class AmbientImportFlowTests
         public Task<ImportPlan?> ChooseAmbientImportAsync(Project project, IReadOnlyList<AmbientFileResult> files)
         {
             FilesSeen = files.Count;
-            var items = files.Where(f => f.Parsed != null).Select(f => AmbientConverter.ToPalette(f.Parsed!.Pattern)).ToList();
+            var items = files.Where(f => f.Parsed != null).Select(f => AmbientConverter.ToPalette(f.Parsed!.Pattern))
+                .Concat(files.Where(f => f.Pack != null).SelectMany(f => PresetPackImport.ToConversions(f.Pack!))).ToList();
             return Task.FromResult<ImportPlan?>(AmbientImportPlanner.Plan(project, items, Mode, Bank, Slot));
         }
         public Task<bool> AskRestoreAsync(AutosaveInfo info) => Task.FromResult(false);
@@ -101,5 +102,48 @@ public class AmbientImportFlowTests
             Assert.Equal(2, dlg.FilesSeen);
             Assert.Equal("GOOD", vm.Session.Project.GetName(4, 0).TrimEnd());
             Assert.Contains("1 file(s) could not be read", dlg.Message);
+        });
+
+    private static string WritePack(string dir, params string[] names)
+    {
+        var pack = new PresetPack { Name = "Test pack" };
+        foreach (var n in names)
+        {
+            var p = new PatternPalette(n);
+            p.SetGlobal(Sambient.Engine.GlobalParamId.ReverbType, 10); p.SetLayer(0, Sambient.Engine.ParamId.ChordStyle, 9);
+            p.Tracks[0].Steps[0].Notes.Add(StepNoteData.Make(55, 90, 2));
+            pack.Presets.Add(new PackPreset { Palette = p, Category = "RELAX", Description = "A test preset for the importer" });
+        }
+        var path = Path.Combine(dir, "t" + PresetPackFile.Extension);
+        PresetPackFile.Write(path, pack);
+        return path;
+    }
+
+    [Fact]
+    public async Task Preset_pack_import_writes_native_palettes_into_free_slots_with_all_sambient_features()
+        => await WithVm(async (vm, dlg, dir) =>
+        {
+            await vm.ImportAmbientPathsAsync([WritePack(dir, "PACKONE", "PACKTWO")]);
+            Assert.True(vm.Session.Project.IsDirty);
+            Assert.Equal("PACKONE", vm.Session.Project.GetName(4, 0).TrimEnd());
+            Assert.Equal("PACKTWO", vm.Session.Project.GetName(4, 1).TrimEnd());
+            var p = vm.Session.Project.GetPalette(4, 1);
+            Assert.Equal(10, p.GetGlobal(Sambient.Engine.GlobalParamId.ReverbType));
+            Assert.Equal(9, p.GetLayer(0, Sambient.Engine.ParamId.ChordStyle));
+            Assert.Equal(0, dlg.Confirms);
+            Assert.Contains("Imported 2", dlg.Message);
+            Assert.DoesNotContain("could not be read", dlg.Message);
+        });
+
+    [Fact]
+    public async Task A_broken_pack_is_reported_without_touching_the_project()
+        => await WithVm(async (vm, dlg, dir) =>
+        {
+            var bad = Path.Combine(dir, "bad" + PresetPackFile.Extension);
+            File.WriteAllText(bad, "{\"format\":\"sambient-preset-pack\",\"version\":99,\"presets\":[]}");
+            await vm.ImportAmbientPathsAsync([bad]);
+            Assert.Equal(1, dlg.FilesSeen);
+            Assert.False(vm.Session.Project.IsDirty);
+            Assert.Equal("INIT", vm.Session.Project.GetName(4, 0).TrimEnd());
         });
 }

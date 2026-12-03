@@ -13,6 +13,8 @@ public sealed class AmbientFileResult
     public string Source { get; init; } = "";
     public AmbientParsed? Parsed { get; init; }
     public string? Error { get; init; }
+    /// <summary>Set instead of <see cref="Parsed"/> for a native <c>.sambientpack</c> file (many palettes).</summary>
+    public PresetPack? Pack { get; init; }
 }
 
 /// <summary>

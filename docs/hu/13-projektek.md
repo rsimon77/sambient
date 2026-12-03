@@ -34,6 +34,7 @@ A fejléc **FILE ▾** gombja és a macOS menüsor **File** menüje ugyanazokat 
 | **Save As…** | `Cmd+Shift+S` | mentés új néven / helyre; az lesz az aktuális projekt |
 | **Revert to Saved** | | eldobja az összes nem mentett változást, és újratölti a mentett fájlt (megerősítést kér). Mentetlen projektnél nem elérhető |
 | **Import Ambient Ø preset…** | | hangszer-formátumú export importálása (lásd a [16. fejezetet](16-hardver-import.md)) |
+| **Import Preset Pack…** | | natív `.sambientpack` preset-csomag importálása (lásd a [21. fejezetet](21-preset-csomagok.md)) |
 
 A mentési ablak a `.sambient` kiterjesztést adja. Ha a projekt neve még `Untitled`, vagy a korábbi fájl nevével egyezett, mentéskor a projekt a fájl nevét veszi fel. A projekt neve a fejléc **PROJECT** mezőjében is átírható (Enter vagy a fókusz elvesztése).
 

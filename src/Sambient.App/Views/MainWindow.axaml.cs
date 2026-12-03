@@ -151,6 +151,7 @@ public partial class MainWindow : Window
             new NativeMenuItem("Revert to Saved") { Command = vm.RevertProjectCommand },
             new NativeMenuItemSeparator(),
             new NativeMenuItem("Import Ambient Ø preset\u2026") { Command = vm.ImportAmbientCommand },
+            new NativeMenuItem("Import Preset Pack\u2026") { Command = vm.ImportPresetPackCommand },
         };
         var view = BuildViewMenu(vm, Item);
         var root = new NativeMenu { new NativeMenuItem("File") { Menu = file }, new NativeMenuItem("View") { Menu = view } };
@@ -241,6 +242,7 @@ public partial class MainWindow : Window
         flyout.Items.Add(Mi("Revert to Saved", vm.RevertProjectCommand, "project.revert"));
         flyout.Items.Add(new Separator());
         flyout.Items.Add(Mi("Import Ambient Ø preset\u2026", vm.ImportAmbientCommand, "project.import"));
+        flyout.Items.Add(Mi("Import Preset Pack\u2026", vm.ImportPresetPackCommand, "project.importpack"));
         return flyout;
     }
 
