@@ -43,7 +43,7 @@ public static class AmbientConverter
         w.Add("temperament / tuning key are not decoded: EQUA is assumed");
 
         // ---- layers + tracks
-        int droppedLocks = 0, oddNoteFields = 0, tooLoud = 0;
+        int droppedLocks = 0, oddNoteFields = 0, tooLoud = 0, octaveBaked = 0;
         for (int l = 0; l < 4; l++)
         {
             bool noise = l == 3;
@@ -69,7 +69,11 @@ public static class AmbientConverter
             Set(ParamId.Release, b.Release);
             Set(ParamId.ReverbSend, b.ReverbSend);
             Set(ParamId.ShimmerSend, b.ShimmerSend);
-            Set(ParamId.Octave, Math.Clamp(b.Octave, -3, 3));
+            // The hardware's OCTAVE (byte 31) shifts the keyboard input only: the step notes are stored already shifted (mean stored note
+            // follows the octave by ~12 semitones per step over all 64 factory patterns) and sound at exactly the stored pitch.
+            // Sambient applies OCTAVE to sequenced notes too, so the imported layer gets 0 (see docs, section 12).
+            Set(ParamId.Octave, 0);
+            if (b.Octave != 0) octaveBaked++;
             int vm = Math.Min(4, b.VoiceMode);
             Set(ParamId.VoiceMode, vm);
             if (vm is 1 or 2) Set(ParamId.Glide, b.GlideOrDetune);
@@ -114,6 +118,7 @@ public static class AmbientConverter
                 }
             }
         }
+        if (octaveBaked > 0) w.Add($"{octaveBaked} layer(s) have an OCTAVE offset: on the hardware it only shifts the keyboard, the stored notes already sound at their written pitch, so OCTAVE is set to 0");
         w.Add("step probability (DICE) is not decoded: every step plays with 100% probability");
         if (droppedLocks > 0) w.Add($"{droppedLocks} parameter lock(s) of not-yet-identified parameters dropped");
         if (tooLoud > 0) w.Add($"{tooLoud} note velocity value(s) outside 1-127 clamped");
@@ -232,9 +237,10 @@ public static class AmbientConverter
             for (int s = 0; s < 64; s++)
             {
                 var src = pal.Tracks[l].Steps[s]; var dst = p.StepData[l][s];
+                // the device stores the notes already shifted by the layer's OCTAVE (see ToPalette), so bake it in
                 foreach (var n in src.Notes.Take(AmbientStep.NoteSlots))
                     for (int k = 0; k < Math.Max(1, n.Tie) && s + k < 64; k++)
-                        PutNote(p.StepData[l][s + k], n.Note, n.Velocity, n.Tie <= 1 ? TieNone : k == 0 ? TieStart : k == n.Tie - 1 ? TieEnd : TieHold);
+                        PutNote(p.StepData[l][s + k], Math.Clamp(n.Note + 12 * b.Octave, 0, 127), n.Velocity, n.Tie <= 1 ? TieNone : k == 0 ? TieStart : k == n.Tie - 1 ? TieEnd : TieHold);
                 foreach (var (slotNo, id) in LockSlots)
                     if (src.Locks.TryGetValue(id, out var v)) dst.SetLock(slotNo, (int)Math.Round(v));
             }
