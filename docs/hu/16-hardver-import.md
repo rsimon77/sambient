@@ -62,7 +62,8 @@ Az alábbi táblázat a tényleges viselkedést írja le. A „megbízhatóság"
 |---|---|
 | **PITCH**, **STRUCTURE**, **WAVE**, **HARMONIC** | Átvéve (jó megbízhatóság). NOISE rétegnél a WAVE a Sambient saját 1–8 mintahelyére képződik. |
 | **Szűrő**: típus, CUTOFF, RESONANCE | Átvéve (a típus és a vágási frekvencia jó, a rezonancia közepes). |
-| **Hangmód** (POLY / MONO / LEGATO / UNISON / ARP), **oktáv** | Átvéve (jó megbízhatóság); a GLIDE, illetve UNISON DETUNE közepes. |
+| **Hangmód** (POLY / MONO / LEGATO / UNISON / ARP) | Átvéve (jó megbízhatóság); a GLIDE, illetve UNISON DETUNE közepes. |
+| **Oktáv** (OCTAVE) | **Az importált réteg OCTAVE értéke 0.** A készüléken az OCTAVE csak a billentyűzet bemenetét tolja el: a lépések hangjai már eltolva tárolódnak, és pontosan a tárolt magasságon szólnak (a felvételeken a DRONE basszus is a leírt hangon szól, pl. A1 = 55 Hz). Ezért a Sambient nem alkalmazza újra az oktávot a szekvenált hangokra; ha eltolt oktávú réteget importálsz, figyelmeztetés jelzi (jó megbízhatóság). |
 | **ATTACK**, **RELEASE** | Átvéve (közepes megbízhatóság). |
 | **LFO 1 és 2**: cél, alak, trigger, mélység, sebesség | Átvéve; a cél, az alak és a trigger megbízható, a mélység / sebesség sorrendje közepes. Érvénytelen LFO-cél (Sambient-ben nem létező) OFF-ra áll, figyelmeztetéssel. |
 | **MOD SHAPE** | Átvéve (közepes). |
@@ -91,6 +92,7 @@ Minden importált palette-hez a program figyelmeztetéseket gyűjt arról, amit 
 * `N parameter lock(s) of not-yet-identified parameters dropped`
 * `tempo … rounded to a whole BPM`
 * `pattern TUNE ALL offset … is not applied`
+* `N layer(s) have an OCTAVE offset: …` (az OCTAVE 0-ra áll, a hangok a tárolt magasságon szólnak)
 * `L4: sample slot N unknown, clamped to 8`
 * `checksum message missing` (a fájl vége hiányzik, de a palette-et betöltöttük)
 
@@ -102,7 +104,8 @@ Még tökéletes paraméter-átvétel esetén is eltér a hang a hardveres hangt
 * a bizonytalanul dekódolt paraméterek (MOD / DETUNE / BALANCE, GLIDE, a küldések) hibás értéket kaphatnak;
 * a hangolás mindig EQUA, a valószínűség mindig 100%, a legtöbb P-lock hiányzik;
 * a hangerő-leképezés (LEVEL, PATTERN LEVEL) közelítés: a hardveres felvételekhez képest a hangerőviszonyok eltérhetnek;
-* a DRONE struktúrák a hardveres felvételeken a leírt hangmagasságon szólnak, a Sambient viszont két oktávval mélyebben rendereli őket (ez a fejlesztők által is ismert eltérés); ha zavar, az oktáv-beállítással igazíthatod.
+* a hardveres felvételeken az **ATTACK** magas értékeinél (kb. 110–127) a hang már fél–egy másodpercen belül teljes erejű, a Sambient attack-görbéje viszont ezen az értéken ~6–10 másodperces felfutást ad, ezért a lassú pad- és drone-hangok az importnál halkabban, később "nyílnak ki" (a mérés megvan, de a helyes görbe még nem ismert, ezért nem módosítottuk; ha zavar, csökkentsd az ATTACK-ot);
+* a világosság (a szűrő CUTOFF leképezése) a felvételekhez képest nem mutat egyirányú eltérést (egyes patternek sötétebbek, mások világosabbak), ezért ezt nem korrigáltuk.
 
 **Tipp:** az import után hallgasd végig a palette-et, és fülre igazítsd a legfontosabb paramétereket (szűrő, burkoló, szintek, küldések). Az átvett hangok, ritmusok és kötések viszont jellemzően pontosak.
 
