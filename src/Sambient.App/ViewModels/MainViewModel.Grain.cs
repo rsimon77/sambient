@@ -14,6 +14,9 @@ namespace Sambient.App.ViewModels;
 public partial class MainViewModel
 {
     private readonly GrainPatchBank _grainBank = new();
+    /// <summary>FLUXY sources: the 12 factory sources load on the background builder at startup; shared by every engine instance.</summary>
+    private readonly Sambient.Dsp.Flux.FluxBank _fluxBank = CreateFluxBank();
+    private static Sambient.Dsp.Flux.FluxBank CreateFluxBank() { var b = new Sambient.Dsp.Flux.FluxBank(); _ = b.LoadFactoryAsync(); return b; }
 
     public ParamChoiceViewModel GrainTypeChoice { get; private set; } = null!;
     public ParamChoiceViewModel GrainSyncChoice { get; private set; } = null!;

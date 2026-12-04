@@ -195,7 +195,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _learn = new MidiLearn(_map);
 
         _params.Set(GlobalParamId.MasterTuneCents, _session.Project.Settings.MasterTuneCents);   // project setting, not part of a palette
-        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise, _grainBank);
+        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise, _grainBank, _fluxBank);
         _callback.Engine = _engine;
         _router = new NoteRouter(() => Engine, _params);
         _midi = new MidiHub(new DryWetMidiPortFactory(), _settings.EnsureMidi(), _router, () => Engine, () => Volatile.Read(ref _seq), _map);
@@ -777,7 +777,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (rate != _engine.SampleRate)
             {
                 // New engine at the actual sample rate; parameters and wavetables are shared, so settings carry over.
-                var engine = new AudioEngine(rate, _params, _bank, _noise, _grainBank);
+                var engine = new AudioEngine(rate, _params, _bank, _noise, _grainBank, _fluxBank);
                 Volatile.Write(ref _engine, engine);
                 AttachSequencer(engine);                 // new sequencer on the new engine; the palette model is carried over
                 _callback.Engine = engine;
