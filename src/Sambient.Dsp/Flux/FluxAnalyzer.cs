@@ -1,17 +1,20 @@
 namespace Sambient.Dsp.Flux;
 
 /// <summary>
-/// Offline analysis that turns a mono recording into a <see cref="FluxSource"/> (docs/flux-layer-design.md section 4.2).
-/// Runs on a worker thread at load time, never on the audio thread; deterministic (same input, same source), a few tens of
-/// milliseconds for an 8 s source at 32 kHz.
+/// Offline analysis that turns a mono recording into a <see cref="FluxSource"/> (docs/flux-layer-design.md section 4.2 and 18).
+/// Runs on a worker thread at load time, never on the audio thread; deterministic (same input, same source), about 60 ms for a 5 s
+/// source at 32 kHz.
 ///
 /// Steps: (1) region trim to where the short-time RMS exceeds -50 dBFS (at most 8 s, at least 0.25 s) | (2) YIN pitch detection
 /// on the loudest second (parabola-free: the lag is refined with a Hermite-interpolated difference function, a few hundredths
 /// of a cent on clean tones) | (3) 256 slices spread evenly over the usable start range | (4) every slice start moves to the
-/// nearest rising zero crossing within half a period (2 ms when unpitched); the loop length is a whole number of periods
-/// (at least 4, at least 20 ms), unpitched loops pick the end that correlates best with the start | (5) per-slice loudness
-/// gains (median-referenced, clamped 0.25..4, smoothed over 3 neighbours, global gain puts the loudest slice at -3 dBFS peak)
-/// | (6) mip levels 1..3 (half-band decimation, 127-tap Kaiser FIR with about 90 dB stop band, brought back to the full rate) | (7) validation (finite data, at least 16 non-silent slices).
+/// nearest rising zero crossing within half a period (2 ms when unpitched); THREE loop tables share the slice starts: SHORT (a whole
+/// number of periods, at least 4 and 20 ms; unpitched 80 ms with a correlation-chosen end), MED (about 150 ms) and LONG (about 420 ms),
+/// where pitched loops are the nearest whole number of periods trimmed by up to half a period to the best seam and unpitched ones pick the
+/// best correlating end within +-10 ms; MED / LONG loops of the last slices shrink to what is left of the region | (5) per-table slice
+/// loudness gains (median-referenced, clamped 0.25..4, smoothed over 3 neighbours, global gain puts the loudest slice at -3 dBFS peak)
+/// | (6) mip levels 1..3 (half-band decimation, 127-tap Kaiser FIR with about 90 dB stop band, brought back to the full rate) | (7) natural
+/// onset hold / end (80 ms + 120 ms, clamped for short regions) | (8) validation (finite data, at least 16 non-silent slices).
 /// </summary>
 public static class FluxAnalyzer
 {
@@ -20,8 +23,10 @@ public static class FluxAnalyzer
     private const double MinLoopSeconds = 0.020;
     private const double UnpitchedLoopSeconds = 0.080;
     private const double MaxLoopSeconds = 0.100;
-    private const int UnpitchedSearch = 96;      // +-3 ms at 32 kHz: loop-end correlation search
-    private const double TargetPeak = 0.70710678;   // -3 dBFS
+    private const int UnpitchedSearch = 96;      // +-3 ms at 32 kHz: loop-end correlation search (SHORT)
+    private const int UnpitchedSearchLong = 320; // +-10 ms (MED / LONG)
+    private const double TargetRms = 0.45;          // typical slice loudness: about the RMS of a full-scale wavetable (the sub oscillator)
+    private const double PeakCap = 2.0;             // but no slice peak above +6 dBFS (natural sources are peaky; the voice runs in float)
     private const int MinActiveSlices = 16;
 
     /// <summary>
@@ -53,22 +58,35 @@ public static class FluxAnalyzer
         double period = pitched ? sampleRate / hz : 0.0;
         float root = rootMidi ?? (pitched ? (float)(69.0 + 12.0 * Math.Log2(hz / 440.0)) : 60f);
 
-        // ---- 3./4. slices
+        // ---- 3./4. slices and the three loop tables
         int fadeMax = (int)Math.Ceiling(FluxSource.MaxFadeSeconds * sampleRate);
-        double loopBase;
+        const int Sets = FluxSource.LoopSets;
+        var loopBase = new double[Sets];
         if (pitched)
         {
-            int n = Math.Max(4, (int)Math.Ceiling(MinLoopSeconds * sampleRate / period));
-            while (n > 2 && n * period > MaxLoopSeconds * sampleRate) n--;
-            loopBase = n * period;
+            int n0 = Math.Max(4, (int)Math.Ceiling(MinLoopSeconds * sampleRate / period));
+            while (n0 > 2 && n0 * period > MaxLoopSeconds * sampleRate) n0--;
+            loopBase[0] = n0 * period;
+            for (int t = 1; t < Sets; t++)
+            {
+                loopBase[t] = Math.Max(n0, (int)Math.Round(FluxSource.LoopSeconds[t] * sampleRate / period)) * period;
+            }
         }
-        else loopBase = Math.Round(UnpitchedLoopSeconds * sampleRate);
-        int needed = (int)Math.Ceiling(loopBase) + fadeMax + (pitched ? 0 : UnpitchedSearch) + 8;
+        else
+        {
+            loopBase[0] = Math.Round(UnpitchedLoopSeconds * sampleRate);
+            for (int t = 1; t < Sets; t++)
+                loopBase[t] = Math.Max(loopBase[t - 1], Math.Round(FluxSource.LoopSeconds[t] * sampleRate));
+        }
+        // Only the SHORT loop (plus the longest fade) has to fit behind every slice start; MED / LONG loops of the last slices shrink to
+        // what is left of the region (so a long loop never shortens the scan range). Seam search: SHORT keeps the exact whole periods
+        // (unpitched: +-3 ms), MED / LONG trim by up to half a period (unpitched: +-10 ms).
+        int searchLong = pitched ? (int)Math.Ceiling(period * 0.5) + 1 : UnpitchedSearchLong;
+        int needed = (int)Math.Ceiling(loopBase[0]) + fadeMax + (pitched ? 0 : UnpitchedSearch) + 8;
         int usable = frames - needed;
         if (usable < FluxSource.SliceCount) { error = "the audio is too short to be sliced"; return false; }
 
         var starts = new int[FluxSource.SliceCount + 1];
-        var loops = new double[FluxSource.SliceCount];
         int radius = pitched ? Math.Max(1, (int)(period * 0.5)) : Math.Max(1, (int)(0.002 * sampleRate));
         int lastStart = regionEnd - needed;
         for (int i = 0; i < FluxSource.SliceCount; i++)
@@ -78,15 +96,48 @@ public static class FluxAnalyzer
             if (i > 0 && s <= starts[i - 1]) s = starts[i - 1] + 1;
             if (s > lastStart) s = lastStart;
             starts[i] = s;
-            loops[i] = pitched ? loopBase : BestLoopLength(d0, s, (int)loopBase, sampleRate);
         }
         starts[FluxSource.SliceCount] = regionEnd;
         // the last clamps may have collapsed neighbours on very short material: keep the starts non-decreasing and unique if possible
         for (int i = FluxSource.SliceCount - 1; i > 0; i--)
             if (starts[i] <= starts[i - 1] && starts[i - 1] > regionStart) starts[i - 1] = starts[i] - 1;
 
-        // ---- 5. gains
-        var gains = ComputeGains(d0, starts, loops, out int active);
+        var loopTables = new double[Sets][];
+        for (int t = 0; t < Sets; t++)
+        {
+            var loops = loopTables[t] = new double[FluxSource.SliceCount];
+            for (int i = 0; i < FluxSource.SliceCount; i++)
+            {
+                int s = starts[i];
+                if (t == 0) loops[i] = pitched ? loopBase[0] : BestLoopLength(d0, s, (int)loopBase[0], UnpitchedSearch, 2, 256);
+                else
+                {
+                    // what is left behind this slice start: the loop, its fade, the seam search reach and the correlation window must fit
+                    double room = regionEnd - s - fadeMax - searchLong - 768 - 8;
+                    if (pitched)
+                    {
+                        int n0 = Math.Max(2, (int)Math.Round(loopBase[0] / period));
+                        int n = Math.Max(n0, (int)Math.Floor(Math.Min(loopBase[t], room) / period + 1e-9));
+                        int w = Math.Clamp((int)(2 * period), 384, 768), r = Math.Max(1, (int)Math.Floor(period * 0.5));
+                        loops[i] = BestLoopLength(d0, s, (int)Math.Round(n * period), r, r > 160 ? 2 : 1, w);
+                    }
+                    else
+                    {
+                        int nom = (int)Math.Max(loopBase[0], Math.Min(loopBase[t], room));
+                        loops[i] = BestLoopLength(d0, s, nom, UnpitchedSearchLong, 2, 512);
+                    }
+                }
+            }
+        }
+
+        // ---- 5. gains (one set per loop table: a 400 ms loop of a decaying pluck is quieter than its first 20 ms)
+        var gainTables = new float[Sets][];
+        int active = 0;
+        for (int t = 0; t < Sets; t++)
+        {
+            gainTables[t] = ComputeGains(d0, starts, loopTables[t], out int act);
+            if (t == 0) active = act;
+        }
         if (active < MinActiveSlices) { error = "the audio is too quiet or too sparse to be sliced"; return false; }
 
         // ---- 6. mips, overview
@@ -104,7 +155,9 @@ public static class FluxAnalyzer
         }
         var overview = BuildOverview(d0, regionStart, frames);
 
-        source = new FluxSource(id, name, sampleRate, root, pitched, period, frames, mips, starts, loops, gains, overview);
+        double onsetHold = Math.Min(FluxSource.OnsetHoldSeconds * sampleRate, 0.15 * frames);
+        double onsetEnd = Math.Min(onsetHold + FluxSource.OnsetFadeSeconds * sampleRate, 0.35 * frames);
+        source = new FluxSource(id, name, sampleRate, root, pitched, period, frames, mips, starts, loopTables, gainTables, overview, onsetHold, onsetEnd);
         return true;
     }
 
@@ -144,17 +197,19 @@ public static class FluxAnalyzer
         return start;
     }
 
-    /// <summary>Loop length near <paramref name="nominal"/> whose end (the tail that is crossfaded into the head) correlates best with the start.</summary>
-    private static double BestLoopLength(float[] x, int s, int nominal, int sr)
+    /// <summary>
+    /// Loop length within +-<paramref name="radius"/> of <paramref name="nominal"/> (step <paramref name="step"/>) whose end (the tail that is
+    /// crossfaded into the head) correlates best with the start over a window of <paramref name="w"/> frames.
+    /// </summary>
+    private static double BestLoopLength(float[] x, int s, int nominal, int radius, int step, int w)
     {
-        const int W = 256;
         double best = double.NegativeInfinity; int bestLen = nominal;
         double eHead = 0;
-        for (int q = 0; q < W; q++) eHead += (double)x[s + q] * x[s + q];
-        for (int len = nominal - UnpitchedSearch; len <= nominal + UnpitchedSearch; len += 2)
+        for (int q = 0; q < w; q++) eHead += (double)x[s + q] * x[s + q];
+        for (int len = nominal - radius; len <= nominal + radius; len += step)
         {
             double c = 0, eTail = 0;
-            for (int q = 0; q < W; q++) { float t = x[s + len + q]; c += (double)x[s + q] * t; eTail += (double)t * t; }
+            for (int q = 0; q < w; q++) { float t = x[s + len + q]; c += (double)x[s + q] * t; eTail += (double)t * t; }
             double n = c / Math.Sqrt(eHead * eTail + 1e-18);
             if (n > best) { best = n; bestLen = len; }
         }
@@ -187,11 +242,10 @@ public static class FluxAnalyzer
         var sm = new double[n];
         for (int i = 0; i < n; i++)
             sm[i] = 0.25 * g[Math.Max(0, i - 1)] + 0.5 * g[i] + 0.25 * g[Math.Min(n - 1, i + 1)];
-        double maxPeak = 1e-9;
-        for (int i = 0; i < n; i++) maxPeak = Math.Max(maxPeak, peak[i] * sm[i]);
-        double global = TargetPeak / maxPeak;
+        // loudness, not peak, sets the level: a peak-normalised natural source sat 8-24 dB below the sub oscillator
+        double global = TargetRms / target;
         var res = new float[n];
-        for (int i = 0; i < n; i++) res[i] = (float)(sm[i] * global);
+        for (int i = 0; i < n; i++) res[i] = (float)Math.Min(sm[i] * global, PeakCap / Math.Max(peak[i], 1e-9));   // per-slice peak limit
         return res;
     }
 

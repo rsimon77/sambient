@@ -22,6 +22,7 @@ public sealed partial class MainViewModel
     public ParamChoiceViewModel FluxLoopChoice { get; private set; } = null!;
     /// <summary>SUB OCT: -2..+2 octaves (stored as -2..+2).</summary>
     public ParamChoiceViewModel FluxSubOctChoice { get; private set; } = null!;
+    public ParamChoiceViewModel FluxOnsetChoice { get; private set; } = null!;
     /// <summary>ROOT: the note at which the selected user source plays unchanged (MIDI 0..127).</summary>
     public ParamChoiceViewModel FluxRootChoice { get; private set; } = null!;
 
@@ -52,6 +53,9 @@ public sealed partial class MainViewModel
             Enumerable.Range(-2, 5).Select(o => new ChoiceOption(o, o == 0 ? "0" : o.ToString("+0;-0", CultureInfo.InvariantCulture))),
             v => ApplyLayerParam(SelIdx, ParamId.FluxSubOct, v), _ => "flux.subocct");
         TrackTouch(FluxSubOctChoice);
+        FluxOnsetChoice = new ParamChoiceViewModel("ONSET",
+            new[] { "OFF", "ON" }.Select((n, i) => new ChoiceOption(i, n)), v => ApplyLayerParam(SelIdx, ParamId.FluxOnset, v), v => "flux.onset." + v);
+        TrackTouch(FluxOnsetChoice);
         FluxRootChoice = new ParamChoiceViewModel("ROOT", Enumerable.Range(0, 128).Select(n => new ChoiceOption(n, NoteName(n))), OnFluxRootPicked, _ => "flux.root");
 
         _fluxLib = new FluxUserLibrary(_fluxBank);
@@ -93,6 +97,7 @@ public sealed partial class MainViewModel
             FluxSourceChoice.Load(FluxSelectedSlot);
             FluxLoopChoice.Load((int)_params.GetBase(SelIdx, ParamId.FluxLoop));
             FluxSubOctChoice.Load((int)_params.GetBase(SelIdx, ParamId.FluxSubOct));
+            FluxOnsetChoice.Load((int)_params.GetBase(SelIdx, ParamId.FluxOnset));
             int u = FluxSelectedUserSlot;
             var stored = u > 0 ? _session.Project.GetUserFlux(u) : null;
             if (stored != null) FluxRootChoice.Load((int)Math.Round(stored.RootMidi));

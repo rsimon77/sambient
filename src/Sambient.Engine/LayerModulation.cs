@@ -77,7 +77,7 @@ internal sealed class LayerModulation
     // ---- parameter snapshot (refreshed by Update) ----
     public Structure Structure;
     /// <summary>FLUXY only: LOOP crossfade 0 = SHORT, 1 = MED, 2 = LONG, and SUB OCT -2..+2 (snapshot; the voice smooths the sub pitch move).</summary>
-    public int FluxLoop, FluxSubOct;
+    public int FluxLoop, FluxSubOct, FluxOnset;
     /// <summary>Smoothed PITCH / DETUNE / BALANCE / MOD DEPTH knob values (updated per sub-block).</summary>
     public float PitchUnits, DetuneKnob, BalanceKnob, ModDepthKnob;
     public float ModRateKnob;
@@ -143,6 +143,7 @@ internal sealed class LayerModulation
         Structure = (Structure)(int)Math.Clamp(p.Get(i, ParamId.Structure), 0f, StructureInfo.MaxIndex);
         FluxLoop = Math.Clamp((int)MathF.Round(p.Get(i, ParamId.FluxLoop)), 0, 2);
         FluxSubOct = Math.Clamp((int)MathF.Round(p.Get(i, ParamId.FluxSubOct)), -2, 2);
+        FluxOnset = Math.Clamp((int)MathF.Round(p.Get(i, ParamId.FluxOnset)), 0, 1);
         ModRateKnob = p.Get(i, ParamId.ModRate);
         ModShape = (LfoWave)(int)p.Get(i, ParamId.ModShape);
         L1Shape = (LfoWave)(int)p.Get(i, ParamId.Lfo1Shape);

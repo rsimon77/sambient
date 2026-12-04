@@ -91,7 +91,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -141,7 +142,8 @@
       "GrainSend": 50,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -191,7 +193,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -241,7 +244,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -504,7 +508,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -554,7 +559,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -604,7 +610,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -654,7 +661,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -873,7 +881,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 17,
@@ -923,7 +932,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -973,7 +983,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -1023,7 +1034,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -1261,7 +1273,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -1311,7 +1324,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -1361,7 +1375,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -1411,7 +1426,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -1628,7 +1644,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -1678,7 +1695,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -1728,7 +1746,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -1778,7 +1797,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -2019,7 +2039,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -2069,7 +2090,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -2119,7 +2141,8 @@
       "GrainSend": 45,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -2169,7 +2192,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -2413,7 +2437,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -2463,7 +2488,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -2513,7 +2539,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -2563,7 +2590,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -2771,7 +2799,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 20,
@@ -2821,7 +2850,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -2871,7 +2901,8 @@
       "GrainSend": 30,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -2921,7 +2952,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -3162,7 +3194,8 @@
       "GrainSend": 30,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -3212,7 +3245,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -3262,7 +3296,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -3312,7 +3347,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -3619,7 +3655,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -3669,7 +3706,8 @@
       "GrainSend": 35,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -3719,7 +3757,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -3769,7 +3808,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -4067,7 +4107,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -4117,7 +4158,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -4167,7 +4209,8 @@
       "GrainSend": 80,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -4217,7 +4260,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -4458,7 +4502,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -4508,7 +4553,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -4558,7 +4604,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -4608,7 +4655,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -4904,7 +4952,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -4954,7 +5003,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -5004,7 +5054,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 7,
@@ -5054,7 +5105,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -5416,7 +5468,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -5466,7 +5519,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -5516,7 +5570,8 @@
       "GrainSend": 30,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 2,
@@ -5566,7 +5621,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -5862,7 +5918,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -5912,7 +5969,8 @@
       "GrainSend": 25,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -5962,7 +6020,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -6012,7 +6071,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -6286,7 +6346,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -6336,7 +6397,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -6386,7 +6448,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 5,
@@ -6436,7 +6499,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -6743,7 +6807,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -6793,7 +6858,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 26,
@@ -6843,7 +6909,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 1,
@@ -6893,7 +6960,8 @@
       "GrainSend": 45,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -7219,7 +7287,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 21,
@@ -7269,7 +7338,8 @@
       "GrainSend": 30,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -7319,7 +7389,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 5,
@@ -7369,7 +7440,8 @@
       "GrainSend": 30,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -7599,7 +7671,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -7649,7 +7722,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -7699,7 +7773,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 6,
@@ -7749,7 +7824,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -8023,7 +8099,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -8073,7 +8150,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -8123,7 +8201,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 2,
@@ -8173,7 +8252,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -8436,7 +8516,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 21,
@@ -8486,7 +8567,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -8536,7 +8618,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 7,
@@ -8586,7 +8669,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -8891,7 +8975,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -8941,7 +9026,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -8991,7 +9077,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -9041,7 +9128,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -9546,7 +9634,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -9596,7 +9685,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -9646,7 +9736,8 @@
       "GrainSend": 25,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -9696,7 +9787,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -10315,7 +10407,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 17,
@@ -10365,7 +10458,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -10415,7 +10509,8 @@
       "GrainSend": 20,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -10465,7 +10560,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -11094,7 +11190,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -11144,7 +11241,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -11194,7 +11292,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -11244,7 +11343,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -12187,7 +12287,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -12237,7 +12338,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -12287,7 +12389,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -12337,7 +12440,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -13035,7 +13139,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -13085,7 +13190,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -13135,7 +13241,8 @@
       "GrainSend": 50,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -13185,7 +13292,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -13505,7 +13613,8 @@
       "GrainSend": 60,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -13555,7 +13664,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 4,
@@ -13605,7 +13715,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 5,
@@ -13655,7 +13766,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -13896,7 +14008,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -13946,7 +14059,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 3,
@@ -13996,7 +14110,8 @@
       "GrainSend": 40,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 1,
@@ -14046,7 +14161,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [
@@ -14309,7 +14425,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 22,
@@ -14359,7 +14476,8 @@
       "GrainSend": 35,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 25,
@@ -14409,7 +14527,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     },
     {
       "Wave": 8,
@@ -14459,7 +14578,8 @@
       "GrainSend": 0,
       "FluxSource": 1,
       "FluxLoop": 1,
-      "FluxSubOct": 0
+      "FluxSubOct": 0,
+      "FluxOnset": 1
     }
   ],
   "tracks": [

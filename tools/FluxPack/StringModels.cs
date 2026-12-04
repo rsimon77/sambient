@@ -5,6 +5,8 @@ public sealed record BowParams
 {
     public double Midi = 57, Seconds = 4.0;
     public double Beta = 0.127;            // bow position as a fraction of the string length (bridge side)
+    public double BetaEnd = -1;            // >0: the bow glides from Beta to BetaEnd over the source (bright sul ponticello -> mellow)
+    public double Hiss = 0;                // audible bow hiss: band-passed noise (about 3.5 kHz) scaled by the bow speed, relative to the string output
     public double Pressure = 0.82;         // 0..1 bow force (>= 0.7 keeps the Helmholtz regime; low force at high speed gives a surface-sound octave) (friction table slope = 5 - 4 * pressure)
     public double MaxVel = 0.20;           // bow speed at full swell
     public double VelDrift = 0.08;         // relative slow wander of the bow speed
@@ -55,7 +57,8 @@ public static class StringModels
             if (p.SpeedNoise > 0) vel *= 1.0 + p.SpeedNoise * wSpeed.Tick();
             double slope = slopeBase - p.PressureSwell * (swell - 1.0);
 
-            double Lb = Math.Max(1.5, total * p.Beta * scaleLen), Ln = Math.Max(1.5, total * (1 - p.Beta) * scaleLen);
+            double beta = p.BetaEnd > 0 ? p.Beta + (p.BetaEnd - p.Beta) * Math.Clamp(t / (p.Seconds - startDelay), 0, 1) : p.Beta;
+            double Lb = Math.Max(1.5, total * beta * scaleLen), Ln = Math.Max(1.5, total * (1 - beta) * scaleLen);
             bridgeOut = bridge.Read(Lb);
             neckOut = neck.Read(Ln);
             double bridgeRefl = -p.BridgeGain * bridgeLp.Tick(bridgeOut);
@@ -68,6 +71,18 @@ public static class StringModels
             neck.Write(bridgeRefl + newVel);
             bridge.Write(nutRefl + newVel);
             y[i] = bridgeOut;
+        }
+        if (p.Hiss > 0)
+        {
+            // hiss follows the bow speed envelope (relative to the string output level)
+            var hb = Biquad.BandPass(Kit.Rate, 3500, 0.9); var hn = new Rng(p.Seed + 55);
+            double rms = Math.Sqrt(y.Skip(n / 4).Select(q => q * q).Average());
+            for (int i = 0; i < n; i++)
+            {
+                double t = i / (double)Kit.Rate - startDelay;
+                double env = Kit.Ramp(t, 0, p.Attack) * (1.0 - Kit.Ramp(t, p.Seconds - startDelay - p.Release, p.Seconds - startDelay));
+                y[i] += p.Hiss * rms * 2.0 * env * hb.Tick(hn.Signed());
+            }
         }
         return Body(y, p);
     }
@@ -100,6 +115,11 @@ public sealed record PluckParams
     public double BoardMix = 0.3;
     public double OutLp = 7000;
     public double Pre = 0.0;               // seconds of lead-in silence before the pluck
+    public double PickShape = 0;           // 0 = pure noise burst excitation, 1 = pure triangular initial displacement (strong, clean fundamental)
+    /// <summary>Further plucks of the vibrating string: time (s), pick position, excitation pole (higher = softer), amplitude.</summary>
+    public (double T, double Pos, double Bright, double Amp)[] Replucks = [];
+    /// <summary>Sympathetic resonances (the other strings of an instrument): frequency (Hz), gain, T60 (s); driven by the string signal.</summary>
+    public (double Hz, double Gain, double T60)[] Sympathetic = [];
     public ulong Seed = 5;
 }
 
@@ -120,12 +140,20 @@ public static class PluckModels
         var rng = new Rng(p.Seed);
         double[] a = String(p, f0, 1.0, 1.0, p.T60, rng, n);
         double[] b = String(p, f0 * Math.Pow(2, p.SecondDetuneCents / 1200.0), p.SecondGain, 0.7, p.T60 * p.SecondT60Scale, rng, n);
+        double ra = 0; for (int i = 0; i < n; i++) ra = Math.Max(ra, Math.Abs(a[i]));
         var y = new double[n];
         for (int i = 0; i < n; i++) y[i] = a[i] + b[i];
         if (p.Noise > 0)
         {
             var bp = Biquad.BandPass(Kit.Rate, 2400, 1.2); var tn = new Rng(p.Seed + 99);
             for (int i = 0; i < (int)(0.012 * Kit.Rate) && i < n; i++) y[i] += p.Noise * bp.Tick(tn.Signed()) * Math.Exp(-i / (0.003 * Kit.Rate));
+        }
+        // sympathetic strings: high-Q resonances excited by the playing string (continuous tonal shimmer that outlasts the pluck)
+        if (p.Sympathetic.Length > 0)
+        {
+            var sy = p.Sympathetic.Select(q => (R: new Resonator(Kit.Rate, q.Hz, q.T60), G: q.Gain)).ToArray();
+            double yr = 0; for (int i = 0; i < n; i++) yr = Math.Max(yr, Math.Abs(y[i]));
+            for (int i = 0; i < n; i++) { double acc = 0; foreach (var r in sy) acc += r.G * r.R.Tick(y[i] / Math.Max(yr, 1e-9)); y[i] += acc * ra * 0.5; }
         }
         // soundboard resonators ring from the string signal
         var res = p.Soundboard.Select(s => (R: new Resonator(Kit.Rate, s.Fc, s.T60), G: Kit.Db(s.Db) * 0.02)).ToArray();
@@ -151,16 +179,33 @@ public static class PluckModels
         var line = new double[nInt]; int w = 0;
         var damp = new OnePole(p.Damp); var stiff = new Ap1(p.Stiff); var frac = new Ap1(c);
 
-        // excitation: low-passed noise burst through the pick-position comb, one period long
-        var e = new double[nInt + 1];
-        var pick = new OnePole(p.PickBright * (2.0 - bright) * 0.5 + 0.0);
-        for (int i = 0; i < nInt; i++) e[i] = pick.Tick(rng.Signed());
-        int m = Math.Max(1, (int)Math.Round(p.PickPos * nInt));
-        var ec = new double[nInt + 1];
-        for (int i = 0; i < nInt; i++) ec[i] = e[i] - (i >= m ? e[i - m] : 0.0);
-        double ep = 0; for (int i = 0; i < nInt; i++) ep = Math.Max(ep, Math.Abs(ec[i]));
-        // triangular shape (pluck displacement is largest at the pick point)
-        for (int i = 0; i < nInt; i++) ec[i] *= amp / Math.Max(ep, 1e-9) * (0.4 + 0.6 * (1.0 - Math.Abs(2.0 * i / nInt - 1.0)));
+        // excitation: low-passed noise burst through the pick-position comb, one period long (one per pluck)
+        double[] Excite(double pickPos, double pickBright, double a)
+        {
+            var e = new double[nInt + 1];
+            var pick = new OnePole(pickBright * (2.0 - bright) * 0.5 + 0.0);
+            for (int i = 0; i < nInt; i++) e[i] = pick.Tick(rng.Signed());
+            int m = Math.Max(1, (int)Math.Round(pickPos * nInt));
+            var ec = new double[nInt + 1];
+            for (int i = 0; i < nInt; i++) ec[i] = e[i] - (i >= m ? e[i - m] : 0.0);
+            double ep = 0; for (int i = 0; i < nInt; i++) ep = Math.Max(ep, Math.Abs(ec[i]));
+            // triangular shape (pluck displacement is largest at the pick point)
+            for (int i = 0; i < nInt; i++) ec[i] *= a / Math.Max(ep, 1e-9) * (0.4 + 0.6 * (1.0 - Math.Abs(2.0 * i / nInt - 1.0)));
+            if (p.PickShape > 0)
+            {
+                // deterministic part: the plucked string's initial triangular displacement (peak at the pick point, mean removed), which
+                // gives the fundamental and the first partials a smooth 1/k^2 backbone that the noise excitation alone does not guarantee
+                int pk = Math.Max(1, (int)Math.Round(pickPos * nInt)); double mean = 0;
+                var tri = new double[nInt + 1];
+                for (int i = 0; i < nInt; i++) { tri[i] = i < pk ? (double)i / pk : (double)(nInt - i) / (nInt - pk); mean += tri[i]; }
+                mean /= nInt; double tp = 0;
+                for (int i = 0; i < nInt; i++) { tri[i] -= mean; tp = Math.Max(tp, Math.Abs(tri[i])); }
+                for (int i = 0; i < nInt; i++) ec[i] = (1.0 - p.PickShape) * ec[i] + p.PickShape * a * tri[i] / Math.Max(tp, 1e-9);
+            }
+            return ec;
+        }
+        var ec = Excite(p.PickPos, p.PickBright, amp);
+        var more = p.Replucks.Select(r => (Start: (int)(r.T * Kit.Rate), Ex: Excite(r.Pos, r.Bright, amp * r.Amp))).ToArray();
 
         var y = new double[n];
         int lead = (int)(p.Pre * Kit.Rate);
@@ -172,6 +217,7 @@ public static class PluckModels
             v = stiff.Tick(v); v = frac.Tick(v);
             int k = i - lead;
             if (k >= 0 && k < nInt) v += ec[k];
+            foreach (var r in more) { int kk = i - r.Start; if (kk >= 0 && kk < nInt) v += r.Ex[kk]; }
             line[w] = v; w++; if (w >= nInt) w = 0;
         }
         return y;

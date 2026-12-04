@@ -5,6 +5,8 @@ public sealed record Formants(double[] Fc, double[] Bw, double[] Gain)
 {
     public static readonly Formants Ah = new([730, 1090, 2440, 3300, 4500], [85, 100, 130, 180, 250], [1.0, 0.55, 0.28, 0.18, 0.07]);
     public static readonly Formants Oh = new([570, 840, 2410, 3300, 4500], [75, 90, 130, 180, 250], [1.0, 0.45, 0.20, 0.14, 0.06]);
+    public static readonly Formants Ee = new([270, 2290, 3010, 3500, 4500], [60, 100, 150, 200, 250], [1.0, 0.95, 0.55, 0.25, 0.10]);
+    public static readonly Formants Eh = new([530, 1840, 2480, 3300, 4500], [70, 100, 140, 190, 250], [1.0, 0.55, 0.30, 0.16, 0.07]);
     public static readonly Formants Oo = new([300, 870, 2240, 3300, 4500], [60, 90, 120, 180, 250], [1.0, 0.18, 0.10, 0.10, 0.05]);
 
     public static Formants Lerp(Formants a, Formants b, double t)
@@ -39,6 +41,7 @@ public sealed record VoiceParams
     public double Jitter = 0.0010, Drift = 0.0012, Shimmer = 0.05;
     public double Breath = 0.035;
     public double TiltHz = 650;
+    public double Brilliance = 0;          // extra gain above 2.8 kHz (choral "singer's formant" / air)
     public Func<double, Formants> Vowel = _ => Formants.Ah;   // formants over time (s)
     public ulong Seed = 71;
 }
@@ -82,7 +85,7 @@ public static class VoiceModels
                 {
                     double fk = k * fi;
                     double tilt = 1.0 / (1.0 + (fk / p.TiltHz) * (fk / p.TiltHz));
-                    dst[k] = tilt * form.Magnitude(fk, p.FormantShift[v]) * (fk > 0.38 * Kit.Rate ? Math.Max(0, (0.46 * Kit.Rate - fk) / (0.08 * Kit.Rate)) : 1.0);
+                    dst[k] = tilt * form.Magnitude(fk, p.FormantShift[v]) * (1.0 + (fk > 2800 ? p.Brilliance : 0.0)) * (fk > 0.38 * Kit.Rate ? Math.Max(0, (0.46 * Kit.Rate - fk) / (0.08 * Kit.Rate)) : 1.0);
                 }
             }
             Targets(0, f0, amps);
@@ -123,18 +126,21 @@ public static class VoiceModels
         return y;
     }
 
-    /// <summary>The sung-like vowel morph: three singers, formants gliding a -> o -> u along the source.</summary>
+    /// <summary>The sung-like vowel morph: a duet whose formants glide ee -> eh -> ah -> oh -> oo along the source (every scan position is a different vowel).</summary>
     public static double[] VowelMorph(ulong seed = 81)
     {
         Formants F(double t)
         {
-            double s1 = Kit.Ramp(t, 1.0, 1.9), s2 = Kit.Ramp(t, 2.4, 3.3);
-            return Formants.Lerp(Formants.Lerp(Formants.Ah, Formants.Oh, s1), Formants.Oo, s2);
+            var f = Formants.Ee;
+            f = Formants.Lerp(f, Formants.Eh, Kit.Ramp(t, 0.9, 1.5));
+            f = Formants.Lerp(f, Formants.Ah, Kit.Ramp(t, 1.9, 2.5));
+            f = Formants.Lerp(f, Formants.Oh, Kit.Ramp(t, 2.9, 3.5));
+            return Formants.Lerp(f, Formants.Oo, Kit.Ramp(t, 3.9, 4.5));
         }
         return Choir(new VoiceParams
         {
-            Midi = 52, Seconds = 4.0, DetuneCents = [-6, 0, 7], Onset = [0.0, 0.06, 0.12], FormantShift = [0.96, 1.0, 1.035],
-            Attack = 0.45, Release = 0.6, VibHz = 5.0, VibDepth = 0.004, Vowel = F, Seed = seed,
+            Midi = 52, Seconds = 5.0, DetuneCents = [-5, 6], Onset = [0.0, 0.09], FormantShift = [0.98, 1.03],
+            Attack = 0.35, Release = 0.6, VibHz = 5.6, VibDepth = 0.0075, VibOnset = 0.5, TiltHz = 1500, Breath = 0.02, Vowel = F, Seed = seed,
         });
     }
 }
