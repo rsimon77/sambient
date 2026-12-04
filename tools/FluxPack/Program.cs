@@ -7,7 +7,8 @@ using Sambient.FluxTool;
 //   FluxPack                      write factory.bin next to the Dsp sources (reproducible byte for byte)
 //   FluxPack --out FILE           write the pack to FILE
 //   FluxPack --report [--only N]  print level / pitch / analyser metrics per source (does not write the pack)
-//   FluxPack --demo DIR           render a 6.5 s C3-C5 phrase per source through the FLUXY voice (slow scan) to DIR/NN-NAME.wav
+//   FluxPack --demo DIR           render a C3-C5 phrase (NN-NAME.wav) and a held chord (NN-NAME-chord.wav) per source through the FLUXY voice (LOOP MED, natural onset, slow scan)
+//   FluxPack --distinct [--pack FILE] [--gate] [--matrix] [--levels]   distinctness of the sources as played through the engine (see Distinct.cs)
 //   FluxPack --wav DIR            additionally dump each source as WAV for listening (use a temp dir: WAVs are never committed)
 var inv = CultureInfo.InvariantCulture;
 string? Opt(string name) { int i = Array.IndexOf(args, "--" + name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
@@ -18,6 +19,43 @@ string RepoRoot()
     var d = new DirectoryInfo(AppContext.BaseDirectory);
     while (d != null && !File.Exists(Path.Combine(d.FullName, "Sambient.slnx"))) d = d.Parent;
     return d?.FullName ?? Directory.GetCurrentDirectory();
+}
+
+if (Flag("distinct"))
+{
+    // distinctness of the sources as played through the engine; --pack FILE scores any pack, default = the generator's output
+    byte[] bytes = Opt("pack") is { } pf ? File.ReadAllBytes(pf) : FluxFactory.BuildPack();
+    var bank = Distinct.LoadBank(bytes);
+    var (lev, rich) = Distinct.Measure(bank);
+    var nn = Distinct.NearestNeighbours(lev);
+    Console.WriteLine("source   nearest(dB)  neighbour  condition  | richness % per condition (" + string.Join(", ", Distinct.Conds.Select(c => c.Name)) + ")");
+    for (int s = 0; s < nn.Length; s++)
+        Console.WriteLine($"{FluxBank.IdOf(s + 1)![2..],-8} {nn[s].Min,9:F1}    {FluxBank.IdOf(nn[s].Other + 1)![2..],-9} {nn[s].Cond,-9}  | " +
+            string.Join("  ", Enumerable.Range(0, Distinct.Conds.Length).Select(c => (100 * rich[c][s]).ToString("F1", inv).PadLeft(6))));
+    Console.WriteLine("scan evolution (distance early vs mid scan position, dB):  C3 / C4");
+    for (int s = 0; s < nn.Length; s++)
+        Console.WriteLine($"{FluxBank.IdOf(s + 1)![2..],-8} {Distinct.Distance(lev[0][s], lev[1][s]),6:F1} {Distinct.Distance(lev[2][s], lev[3][s]),6:F1}");
+    if (Flag("gate"))
+    {
+        var v = Distinct.Violations(bank);
+        Console.WriteLine($"gate (pair >= {Distinct.MinPairDb} dB, richness >= {Distinct.MinRichnessPercent} %, evolution >= {Distinct.MinEvolutionDb} dB): " + (v.Count == 0 ? "PASS" : $"FAIL, {v.Count} violations"));
+        foreach (var x in v) Console.WriteLine("  " + x);
+    }
+    if (Flag("levels"))
+        for (int c = 0; c < Distinct.Conds.Length; c++)
+        {
+            Console.WriteLine("band levels (dB, mean removed), " + Distinct.Conds[c].Name + "; bands " + string.Join(" ", Enumerable.Range(0, Distinct.Bands).Select(b => ((int)Distinct.BandCentre(b)).ToString())));
+            for (int a = 0; a < nn.Length; a++)
+                Console.WriteLine($"{FluxBank.IdOf(a + 1)![2..],-7}" + string.Join("", lev[c][a].Select(v => ((int)Math.Round(v)).ToString().PadLeft(4))));
+        }
+    if (Flag("matrix"))
+        for (int c = 0; c < Distinct.Conds.Length; c++)
+        {
+            Console.WriteLine("pairwise distances, " + Distinct.Conds[c].Name);
+            for (int a = 0; a < nn.Length; a++)
+                Console.WriteLine($"{FluxBank.IdOf(a + 1)![2..],-7}" + string.Join(" ", Enumerable.Range(0, nn.Length).Select(b => Distinct.Distance(lev[c][a], lev[c][b]).ToString("F1", inv).PadLeft(5))));
+        }
+    return 0;
 }
 
 var sw = Stopwatch.StartNew();
@@ -38,8 +76,10 @@ if (Opt("demo") is { } demoDir)
     var lines = new string[12];
     Parallel.For(1, 13, slot =>
     {
-        var (pk, rm) = Demo.Render(bank, slot, Path.Combine(demoDir, $"{slot:00}-{FluxBank.IdOf(slot)![2..]}.wav"));
-        lines[slot - 1] = $"{slot:00}-{FluxBank.IdOf(slot)![2..],-7} peak {pk,6:F1} dBFS  rms {rm,6:F1} dBFS";
+        string n = $"{slot:00}-{FluxBank.IdOf(slot)![2..]}";
+        var (pk, rm) = Demo.RenderPhrase(bank, slot, Path.Combine(demoDir, n + ".wav"));
+        var (pk2, rm2) = Demo.RenderChord(bank, slot, Path.Combine(demoDir, n + "-chord.wav"));
+        lines[slot - 1] = $"{n,-9} phrase peak {pk,6:F1} rms {rm,6:F1} dBFS | chord peak {pk2,6:F1} rms {rm2,6:F1} dBFS";
     });
     foreach (var l in lines) Console.WriteLine(l);
     Console.WriteLine("demos -> " + demoDir);
