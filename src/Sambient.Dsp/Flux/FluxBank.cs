@@ -50,6 +50,24 @@ public sealed class FluxBank : IFluxSourceProvider
         return 0;
     }
 
+    /// <summary>
+    /// Stable id of any slot 1..20 as stored in project files: <c>F:BOW1</c> for factory slots, <c>U:1</c>..<c>U:8</c> for user slots
+    /// (the same id the analysed <see cref="FluxSource.Id"/> carries). Null outside 1..20.
+    /// </summary>
+    public static string? SlotId(int index)
+        => index >= 1 && index <= FactoryCount ? FactoryIds[index - 1]
+         : index > FactoryCount && index <= SlotCount ? "U:" + (index - FactoryCount).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    /// <summary>Slot 1..20 of a stored id (<c>F:...</c> or <c>U:1</c>..<c>U:8</c>), or 0 when the id is unknown (a newer project in an older app).</summary>
+    public static int SlotOfId(string? id)
+    {
+        if (id == null) return 0;
+        if (id.StartsWith("U:", StringComparison.Ordinal))
+            return int.TryParse(id.AsSpan(2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int u) && u >= 1 && u <= UserSlots
+                ? FactoryCount + u : 0;
+        return IndexOf(id);
+    }
+
     /// <inheritdoc />
     public FluxSource? Get(int index) => (uint)(index - 1) < (uint)SlotCount ? Volatile.Read(ref _slots[index - 1]) : null;
 
