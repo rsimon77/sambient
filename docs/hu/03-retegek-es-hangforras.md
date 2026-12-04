@@ -221,6 +221,7 @@ Egy megszólaló hang költsége a struktúrától függ:
 | PAD1, PAD2 | 3 |
 | ATMOS1 | 3 |
 | ATMOS2 | 3 |
+| FLUXY | 3 |
 | NOISE réteg | 1 |
 
 UNISON módban egy hang négy hangot használ, így a költség négyszeres.

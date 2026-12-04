@@ -1,14 +1,14 @@
 # 4. Struktúrák
 
-A szintetizátor-rétegek (L1–L3) hangmotorja, a **BlendWave** hat különböző **struktúrával** (STRUCTURE) működhet. A struktúra azt dönti el, hány oszcillátor szól hangonként, hogyan viszonyulnak egymáshoz, és mit mozgat az a saját LFO, amit **MOD**-nak hívunk. Ugyanaz a wave más struktúrában egészen más karaktert kap, ezért a struktúra a réteg hangjának egyik legfontosabb döntése.
+A szintetizátor-rétegek (L1–L3) hangmotorja, a **BlendWave** hét különböző **struktúrával** (STRUCTURE) működhet. A struktúra azt dönti el, hány oszcillátor szól hangonként, hogyan viszonyulnak egymáshoz, és mit mozgat az a saját LFO, amit **MOD**-nak hívunk. Ugyanaz a wave más struktúrában egészen más karaktert kap, ezért a struktúra a réteg hangjának egyik legfontosabb döntése.
 
 A NOISE rétegnek (L4) nincs struktúrája; az ott használt vezérlőket a [3. fejezet](03-retegek-es-hangforras.md#a-noise-réteg) írja le.
 
 ## Kiválasztás
 
-Az OSC szakasz tetején a `STRUCTURE` felirat mellett hat szegmens-gomb áll:
+Az OSC szakasz tetején a `STRUCTURE` felirat mellett hét szegmens-gomb áll:
 
-`DRN1` · `DRN2` · `PAD1` · `PAD2` · `ATM1` · `ATM2`
+`DRN1` · `DRN2` · `PAD1` · `PAD2` · `ATM1` · `ATM2` · `FLXY`
 
 A mellettük lévő kis **Yin–Yang ábra** az aktuális struktúra oszcillátorait mutatja: a fehér és fekete pontok a Yang és a Yin szerepű oszcillátorokat jelölik.
 
@@ -33,6 +33,7 @@ Ha egy struktúrában mindkét fajta van (DRONE2, PAD1, PAD2), a MOD-dal a két 
 | **PAD2** | 2 Yang + 1 Yin | `HARMONIC` | a 3. (Yin) osc. hangmagassága | a Yin finomhangolása | 1–2. osc. ↔ 3. osc. |
 | **ATMOS1** | 1 Yang | a kimenet gyűrűmodulációja | az osc. hangmagassága | az osc. finomhangolása | nincs (szürke) |
 | **ATMOS2** | FM-pár (vivő + szinuszos modulátor) | a modulátor aránya | `RATIO` | `FEEDBK` | `FM AMT` |
+| **FLUXY** | szeletelt minta + al-oszcillátor | a szeletek söprése (`SCAN`) | a minta hangmagassága | `SUB DET` (a sub finomhangolása) | `SMP<>SUB` |
 
 A `PITCH` tartománya általában −12 … +12 félhang, 5 centes lépésekben; a `DETUNE` ±50 cent (négyzetes görbe, a közepe körül finom); a `BALANCE` egyenlő teljesítményű keverés, ahol a gomb közepe `CNTR`, a két szélén csak az egyik oszcillátor szól (`OSC1 63` … `OSC2 63`).
 
@@ -89,6 +90,10 @@ A MOD a ratio-t söpri **±1 oktávnyit**. Egész arányok harmonikus, tört ar�
 
 Az ATMOS2 az indulási hangolásban a harang-szerű, FM-es L3 réteg (kb. 3,5-ös ratio, kis feedbackkel).
 
+### FLUXY
+
+Szeletelt mintás oszcillátor: egy rövid hangszerfelvétel (12 gyári forrás vagy saját WAV) 256 szeletre vágva, szeletenként végtelenül ismétlődve. Itt a gombok átnevezik magukat: a `HARMONIC` a `POSITION` (a szelet helye a felvételben), a MOD a `SCAN RATE` / `SCAN WIDTH` (a szeletek söprése), a `DETUNE` a `SUB DET`, a `BALANCE` az `SMP<>SUB` (minta ↔ al-oszcillátor), a `WAVE` pedig az al-oszcillátor hullámformája (`SUB WAVE`). A `WAVE` alatt új vezérlők jelennek meg: `SRC` (forrás), `LOAD…`, `CLR`, `LOOP`, `SUB OCT` és saját forrásnál `ROOT`. Részletesen a [22. fejezetben](22-fluxy.md).
+
 ## A MOD LFO
 
 Minden synth rétegnek van egy struktúra-függő **MOD LFO**-ja, amely a fenti táblázat szerinti célt mozgatja. Ez független a két általános LFO-tól (LFO1, LFO2, lásd [6. fejezet](06-modulacio.md)), de azok is képesek a MOD sebességét és mélységét modulálni (`MD.RT`, `MD.DP` célok).
@@ -113,6 +118,7 @@ A MOD SHAPE fölött egy kék felirat mutatja, hogy az aktuális struktúrán mi
 | `MOD → HARMONIC` | DRONE2, PAD1, PAD2 |
 | `MOD → RING` | ATMOS1 |
 | `MOD → RATIO` | ATMOS2 |
+| `MOD → SCAN` | FLUXY (a szeletek söprése) |
 | `MOD → PITCH` | NOISE réteg (vibrato a minta hangmagasságán) |
 
 ## Kontextusfüggő feliratok
@@ -124,6 +130,7 @@ A `PITCH`, `DETUNE` és `BALANCE` gombok jelentése a struktúrától függ, ez�
 | DRONE1, DRONE2, PAD1, PAD2 | `PITCH`, pl. `+7.00 st` | `DETUNE`, pl. `+12` | `BALANCE`, pl. `CNTR`, `OSC2 20` |
 | ATMOS1 | `PITCH`, pl. `+7.00 st` | `DETUNE` | `BALANCE`, inaktív (`—`) |
 | ATMOS2 | `RATIO` (`x…` kijelzés) | `FEEDBK`, 0 – 127 | `FM AMT`, 0 – 127 |
+| FLUXY | `PITCH` (a minta hangmagassága) | `SUB DET` (az al-oszcillátor finomhangolása) | `SMP<>SUB` (minta ↔ sub) |
 | NOISE réteg | `PITCH` (a minta sebessége) | `DETUNE` | inaktív (`—`) |
 
 (Az ATMOS2 `RATIO` gombja alatti `x…` szám a tényleges modulátor-arány: exponenciális görbén ×0,50-től a gomb közepén pontosan ×1,00-n át ×15,99-ig. Egész számú arányoknál (×2,00, ×3,00 …) harmonikus, köztük inharmonikus, harangszerű hangot kapsz. A DETUNE kijelzése a gomb közepétől mért eltérést mutatja −63 … +63 egységben; a tényleges eltérés cent-ben ennél nagyobb mértékben nő a szélek felé, mert a görbe négyzetes.)

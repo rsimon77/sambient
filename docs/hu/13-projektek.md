@@ -8,6 +8,7 @@ A **projekt** minden, amit a Sambientben összeállítasz, egyetlen fájlban: mi
 |---|---|
 | **128 palette** (8 bank × 16 slot) | rétegek hangja, sequencer-sávok, effektek, tempó (lásd a [12. fejezetet](12-patternek-es-song.md)). A gyári alapértékkel megegyező slotok is bekerülnek a fájlba |
 | **SONG-lánc** | a palette-ek sorrendje, LOOP, REPEATS, RELAXATION, FADE |
+| **Saját FLUXY-források** | a FLUXY struktúra U1–U8 helyeire betöltött WAV-ok (monó, 32 kHz, legfeljebb 8 s, 16 bites) az alaphanggal együtt; csak a betöltött helyek szerepelnek a fájlban (lásd a [22. fejezetet](22-fluxy.md)) |
 | **Saját minták** | a NOISE-réteg 1–8. slotjába vett felvételek és importált WAV-ok (lásd a [15. fejezetet](15-sampling-es-line-in.md)); csak a felülírt slotok kerülnek a fájlba, a többi a gyári textúrát használja |
 | **WAVE-nevek** | a saját, átnevezett WAVE-nevek (4–8 karakter) |
 | **Projekt-beállítások** | BPM-mód (PTN / GLBL), R.RST, MUTE: SEQ / SND, metronóm hangereje, előszámlálás, MASTER TUNE |

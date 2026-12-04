@@ -29,13 +29,14 @@ A • jel élőben követi a változtatásokat: ha egy gombot elmozdítasz, megj
 A név-mezőre kattintva egy lista nyílik meg, felül egy szűrő-mezővel (`Filter presets…`). Gépelj egy részletet a névből: a lista azonnal szűkül, a kis- és nagybetűk között nem tesz különbséget. A listát két csoport alkotja:
 
 - **USER**: a saját presetjeid (ha van ilyen; a lista tetején áll),
-- **FACTORY**: a gyári presetek.
+- **FACTORY**: a gyári presetek,
+- **FLUXY**: a nyolc gyári FLUXY preset (csak synth rétegen, lásd a [22. fejezetet](22-fluxy.md#gyári-fluxy-presetek)).
 
 A csoportfejlécek nem választhatók. Egy preset kattintásra azonnal betöltődik a kiválasztott rétegre; az aktuális preset kiemelve látszik. A `◀ ▶` léptetés sorrendje a lista fordítottja: előbb a gyári, utána a saját presetek jönnek.
 
 ### Gyári presetek
 
-A gyári presetek a program 64 gyári pattern palette-jéből származnak: minden palette minden rétegéből egy preset lesz `PALETTENÉV · L1` (… `L4`) elnevezéssel. A program kihagyja a teljesen alapállapotú (INIT) rétegeket és az egymással hangban azonos duplikátumokat. A gyári presetek nem módosíthatók, nem nevezhetők át és nem törölhetők; ha át akarod alakítani, töltsd be, módosítsd, és mentsd saját presetként.
+A gyári presetek a program 64 gyári pattern palette-jéből származnak: minden palette minden rétegéből egy preset lesz `PALETTENÉV · L1` (… `L4`) elnevezéssel. A program kihagyja a teljesen alapállapotú (INIT) rétegeket és az egymással hangban azonos duplikátumokat. A FLUXY presetek külön listát alkotnak a FACTORY után (a 64 palette nem változott). A gyári presetek nem módosíthatók, nem nevezhetők át és nem törölhetők; ha át akarod alakítani, töltsd be, módosítsd, és mentsd saját presetként.
 
 ## A ⋯ menü
 
@@ -60,7 +61,7 @@ A preset **minden projekt számára** elérhető lesz. Ha már van azonos nevű 
 
 A preset a réteg **hang-paramétereit** tárolja:
 
-- wave, `HARMONIC`, struktúra, `PITCH`, `DETUNE`, `BALANCE`, MOD (rate, depth, shape),
+- wave, `HARMONIC`, struktúra, `PITCH`, `DETUNE`, `BALANCE`, MOD (rate, depth, shape), FLUXY-nál a forrás, a `LOOP` és a `SUB OCT` (a saját U-hely tartalma nem: az a projekthez tartozik),
 - szűrő (típus, `CUTOFF`, `RESO`), `ATTACK`, `RELEASE`, `VELO`, oktáv,
 - LFO 1 és LFO 2 teljes beállítása,
 - hangmód (és `GLIDE`, `UNISON DETUNE`, ARP `TYPE`, `DICE`),

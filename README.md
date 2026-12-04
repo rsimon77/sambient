@@ -12,7 +12,7 @@ mintákat, preseteket).
 ## Fő funkciók
 
 - **4 réteg:** L1–L3 BlendWave wavetable szinti (32 WAVE × 128 HARMONIC pozíció, sávkorlátozott morfolás), L4 zaj- / minta- / line-in réteg.
-- **6 struktúra** (DRONE1/2, PAD1/2, ATMOS1/2: Yin/Yang oszcillátorpárok, ring mod, FM) saját MOD LFO-val.
+- **7 struktúra** (DRONE1/2, PAD1/2, ATMOS1/2: Yin/Yang oszcillátorpárok, ring mod, FM) saját MOD LFO-val; a hetedik a **FLUXY**: szeletelt mintás oszcillátor 12 gyári (kódból szintetizált) forrással és 8 saját WAV-hellyel, lásd a [22. fejezetet](docs/hu/22-fluxy.md).
 - **Szűrő és burkoló:** OFF/LPF/HPF/BPF szűrő, AR burkoló. Hangmódok: POLY, MONO, LEGATO, UNISON, ARP, valamint HOLD.
 - **Moduláció:** 2 LFO rétegenként, 24 formával és 17 céllal.
 - **Effektek:** shimmer reverb (9 típus + MIRAGE), GRAIN szemcsés send-effekt (16 patch, két makrógomb, FREEZE, tempóhoz kötött puffer),  6 master effekt PRE/POST routinggal, vizuális effektlánc élő szintjelzőkkel.
@@ -23,11 +23,11 @@ mintákat, preseteket).
 - **Akkordmód:** egy billentyű = egy akkord rétegenként (8 diatonikus és 8 akkordpad-stílus, voicing, fordítás); együtt működik a HOLD-dal, az ARP-pal és a felvétellel, lásd a [19. fejezetet](docs/hu/19-akkordmod.md).
 - **Hangolási rendszerek:** tiszta hangolások, Pythagoraszi hangolás, Solfeggio és más rendszerek; master tune.
 - **Projektek:** új, megnyitás, mentés, mentés másként, visszaállítás, automatikus mentés és összeomlás utáni helyreállítás.
-- **Réteg-presetek:** gyári és saját presetek, kereshető listával.
+- **Réteg-presetek:** gyári (köztük 8 FLUXY) és saját presetek, kereshető listával.
 - **MIDI:**
   - bármilyen bemeneti port, rétegenkénti csatornák, MIDI out;
   - clock master/slave, program change, knob pickup.
-- **Line in és sampling:** felvétel, WAV import/export; a minták a projektfájlba kerülnek.
+- **Line in és sampling:** felvétel, WAV import/export; a minták (és a FLUXY saját forrásai) a projektfájlba kerülnek.
 - **Preset-csomagok:** a `File → Import Preset Pack…` a natív `.sambientpack` fájlokat tölti be; a repóban van egy 30 presetes csomag (`presets/Sambient-Presets-Vol1.sambientpack`), lásd a [21. fejezetet](docs/hu/21-preset-csomagok.md).
 - **Ambient Ø import:** a saját LIVEN Ambient Ø pattern-exportjaidat (`.syx` / `.zip`) is be tudod tölteni.
 - **Hardveres stílusú, kompakt felület:**
@@ -99,7 +99,8 @@ Részletek: [Telepítés és első indítás](docs/hu/01-telepites.md).
 | M7 | magyar tooltipek minden kezelőelemen | ✅ |
 | M8 | Ambient Ø import, MIDI (clock, program change, MIDI out), line in és sampling, extrák | ✅ |
 | M9 | hardveres stílusú UI, UI méretezés, MIDI és SAMPLING panel, spektrumanalizátor, réteg-presetek, effektlánc | ✅ |
-| később | Launchkey MK3 DAW mód, pontosabb Ambient Ø dekódolás, FLUX réteg | ⏳ |
+| M10 | FLUXY: szeletelt mintás struktúra, 12 gyári forrás, saját WAV-források, gyári FLUXY presetek | ✅ |
+| később | Launchkey MK3 DAW mód, pontosabb Ambient Ø dekódolás | ⏳ |
 
 ## Projektszerkezet
 
