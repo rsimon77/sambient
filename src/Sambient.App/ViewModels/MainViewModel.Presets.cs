@@ -78,6 +78,12 @@ public partial class MainViewModel
             PresetRows.Add(new PresetRow("FACTORY", null));
             foreach (var p in fac) PresetRows.Add(new PresetRow(p.Name, p) { IsCurrent = p == cur });
         }
+        var flux = LayerPresetLibrary.FactoryFluxy.Where(p => p.IsCompatible(layer) && Hit(p)).ToList();
+        if (flux.Count > 0)
+        {
+            PresetRows.Add(new PresetRow("FLUXY", null));
+            foreach (var p in flux) PresetRows.Add(new PresetRow(p.Name, p) { IsCurrent = p == cur });
+        }
     }
 
     private void RefreshPresetTexts()

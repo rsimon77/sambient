@@ -234,7 +234,7 @@
               <Grid ColumnDefinitions="Auto,8,*">
                 <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="3" Height="96" MinWidth="172">
                   <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Text="WAVE" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding WaveCaption}" Classes="caption" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <c:ChoiceStepper Grid.Column="1" ItemsSource="{Binding Waves}" SelectedItem="{Binding SelectedWave}"
                                      Topic="{Binding SelectedWave.HelpId}" DropDownHeight="420">
                       <c:ChoiceStepper.ContextMenu>
@@ -250,8 +250,32 @@
                       </c:ChoiceStepper.ItemTemplate>
                     </c:ChoiceStepper>
                   </Grid>
-                  <c:WavePreview Grid.Row="1" help:Help.Topic="{Binding WavePreviewHelpId}" Table="{Binding PreviewTable}" Harmonic="{Binding PreviewHarmonic}"
+                  <c:WavePreview Grid.Row="1" IsVisible="{Binding !IsFluxLayer}" help:Help.Topic="{Binding WavePreviewHelpId}" Table="{Binding PreviewTable}" Harmonic="{Binding PreviewHarmonic}"
                                  Sample="{Binding PreviewSample}" IsSampleMode="{Binding IsNoiseLayer}" IsBuilding="{Binding PreviewBuilding}" />
+                  <!-- FLUXY: SRC / LOAD / CLR, LOOP + SUB OCT, source info + ROOT (replaces the sub-wave preview) -->
+                  <StackPanel x:Name="FluxPanel" Grid.Row="1" Grid.RowSpan="2" Spacing="3" IsVisible="{Binding IsFluxLayer}">
+                    <Grid ColumnDefinitions="34,*,Auto,Auto" ColumnSpacing="4">
+                      <TextBlock Text="SRC" Classes="caption" VerticalAlignment="Center" help:Help.Topic="flux.src" />
+                      <c:ChoiceStepper Grid.Column="1" ItemsSource="{Binding FluxSourceChoice.Options}" SelectedItem="{Binding FluxSourceChoice.Selected}"
+                                       Topic="{Binding FluxSourceChoice.Selected.HelpId}" DropDownHeight="420" />
+                      <Button Grid.Column="2" Classes="small" Content="LOAD…" Click="OnFluxLoadClick" help:Help.Topic="flux.load" />
+                      <Button Grid.Column="3" Classes="small" Content="CLR" Command="{Binding ClearFluxSourceCommand}" IsEnabled="{Binding FluxUserFilled}" help:Help.Topic="flux.clear" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock Text="LOOP" Classes="caption" VerticalAlignment="Center" Width="34" help:Help.Topic="flux.loop.label" />
+                      <c:ChoiceStepper Width="108" ItemsSource="{Binding FluxLoopChoice.Options}" SelectedItem="{Binding FluxLoopChoice.Selected}"
+                                       Topic="{Binding FluxLoopChoice.Selected.HelpId}" />
+                      <TextBlock Text="SUB OCT" Classes="caption" VerticalAlignment="Center" Margin="6,0,0,0" help:Help.Topic="flux.subocct.label" />
+                      <c:ChoiceStepper Width="108" ItemsSource="{Binding FluxSubOctChoice.Options}" SelectedItem="{Binding FluxSubOctChoice.Selected}"
+                                       Topic="flux.subocct" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4" Height="22">
+                      <TextBlock Text="{Binding FluxInfo}" Classes="caption" VerticalAlignment="Center" help:Help.Topic="flux.info" />
+                      <TextBlock Text="ROOT" Classes="caption" VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding FluxUserFilled}" help:Help.Topic="flux.root" />
+                      <c:ChoiceStepper Width="108" IsVisible="{Binding FluxUserFilled}" ItemsSource="{Binding FluxRootChoice.Options}"
+                                       SelectedItem="{Binding FluxRootChoice.Selected}" Topic="flux.root" DropDownHeight="360" />
+                    </StackPanel>
+                  </StackPanel>
                   <StackPanel Grid.Row="2" IsVisible="{Binding IsNoiseLayer}" Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="PLAY" Classes="caption" VerticalAlignment="Center" />
                     <ListBox Classes="seg" ItemsSource="{Binding PlayModes}" SelectedItem="{Binding SelectedPlayMode}">
@@ -288,7 +312,7 @@
                   </StackPanel>
                 </StackPanel>
                 <!-- spectrum analyzer (layer output or master), LAYER | MASTER switch in its corner -->
-                <Grid Grid.Column="2" MinWidth="120" MaxWidth="380">
+                <Grid Grid.Column="2" MinWidth="120" MaxWidth="380" IsVisible="{Binding !IsFluxLayer}">
                   <c:SpectrumAnalyzer Model="{Binding Spectrum}" Frame="{Binding SpectrumFrame}" IsActive="{Binding SpectrumActive}"
                                       help:Help.Topic="spectrum" />
                   <ToggleButton Classes="led blue small spec" Content="{Binding SpectrumSourceText}" IsChecked="{Binding SpectrumMaster}"

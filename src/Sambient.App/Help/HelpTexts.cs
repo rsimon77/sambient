@@ -38,6 +38,7 @@ public static partial class HelpTexts
         AddPanels();
         AddChain();
         AddGrain();
+        AddFluxy();
     }
 
     /// <summary>Topic for the id in the active language (Hungarian fallback), or null when the id is unknown.</summary>
