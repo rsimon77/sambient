@@ -58,7 +58,7 @@ public static partial class HelpTexts
         Knob("knob.detune.flux", "SUB DET · FLUXY",
             "Az al-oszcillátor finomhangolása a mintához képest: ±50 cent (négyzetes görbe: középen finom). Kis értéken lassú lebegést ad a minta és az al-oszcillátor között.", "±50 cent");
         Knob("knob.balance.flux", "SMP<>SUB · FLUXY",
-            "A minta és az al-oszcillátor aránya (egyenlő teljesítményű): balra csak a minta, jobbra csak az al-oszcillátor szól, középen (CNTR) egyforma erősséggel. A WAVE választja az al-oszcillátor hullámformáját, a SUB OCT az oktávját.", "CNTR = 63,5");
+            "A minta és az al-oszcillátor aránya (egyenlő teljesítményű): balra csak a minta, jobbra csak az al-oszcillátor szól. Az al-oszcillátor 6 dB-lel a minta alatt van, így középen (CNTR) is a forrás vezet; a természetes hangzáshoz tartsd balra (kb. 20–30). A WAVE választja az al-oszcillátor hullámformáját, a SUB OCT az oktávját.", "CNTR = 63,5");
         Knob("knob.modrate.scan", "SCAN RATE · FLUXY",
             "A söprés sebessége a szeleteken át: a MOD LFO sebessége (tempóhoz is köthető). Az útvonalat a MOD SHAPE adja: a fűrész felfelé, a fordított fűrész lefelé, a háromszög oda-vissza söpör; a RampDown a „backtide”: visszafelé söpör, miközben a közép ciklusonként előre csúszik. A söprés a felvétel két végén visszapattan.", "0,02 – 30 Hz");
         Knob("knob.moddepth.scan", "SCAN WIDTH · FLUXY",

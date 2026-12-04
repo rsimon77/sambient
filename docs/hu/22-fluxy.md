@@ -30,7 +30,7 @@ A FLUXY-ban több gomb jelentése megváltozik, ezért a feliratuk is átíródi
 | `POSITION` (HARMONIC) | 0 – 127 | A szelet helye a felvételben: 0 az első, 127 az utolsó. Folyamatos, a szomszédos szeletek között átúszik, így kézzel és LFO-val is simán söpörhető. |
 | `PITCH` | ±12 félhang | A **minta** hangmagasságának eltolása (5 centes lépésekben). A sub nem követi, az a hangot követi. |
 | `SUB DET` (DETUNE) | ±50 cent | Az al-oszcillátor finomhangolása a mintához képest (négyzetes görbe, a közepe körül finom). |
-| `SMP<>SUB` (BALANCE) | 0 – 127, közép `CNTR` | A minta és az al-oszcillátor egyenlő teljesítményű keveréke. Balra csak a minta, jobbra csak a sub szól. |
+| `SMP<>SUB` (BALANCE) | 0 – 127, közép `CNTR` | A minta és az al-oszcillátor egyenlő teljesítményű keveréke. Balra csak a minta, jobbra csak a sub szól. A sub 6 dB-lel a minta alatt van, így középállásban is a forrás vezet; a gyári presetek 18–30 körül állnak. |
 | `SCAN RATE` (MOD RATE) | 0,02 – 30 Hz | A söprés sebessége a szeleteken át (a tempóhoz is köthető). |
 | `SCAN WIDTH` (MOD DEPTH) | 0 – 127 | A söprés szélessége a POSITION körül: 0 = egyetlen szeleten áll (fagyasztott), 127 = a teljes forrást bejárja. |
 | `MOD SHAPE` | 24 forma | A söprés útvonala: a fűrész felfelé, a fordított fűrész lefelé, a háromszög oda-vissza, a `SmoothRandom` véletlen sétával halad. A **RampDown a „backtide"**: visszafelé söpör, miközben a közép ciklusonként a szélesség nyolcadával előre csúszik. A söprés a felvétel két végén visszapattan. |

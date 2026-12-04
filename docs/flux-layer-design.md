@@ -512,3 +512,11 @@ natural onset, a slow triangle scan and mostly the sample; WAVs are for listenin
 
 **Deviations.** The factory preset gains (FLUXY layer presets) were not touched; LOOP MED is the default as before. The FLUXY panel shortened the
 `SUB OCT` caption to `SUB` and narrowed the steppers to fit ONSET on the LOOP row (the panel has no room for a fourth row).
+
+### 18.x Level fix after the second listening round
+
+The user heard "the same basic pad in every source, with the FLUXY source quietly underneath". Measured: slice gains were
+peak-normalised (loudest slice at −3 dBFS), so peaky natural sources sat 8–24 dB under the full-scale sub oscillator.
+Now slice gains are loudness-normalised (slice RMS ≈ 0.45, about a full-scale wavetable) with a per-slice peak cap of
++6 dBFS, the sub is trimmed 6 dB under the source (`SynthVoice.FluxSubTrim`), and the FLUXY factory presets use
+BALANCE 18–30. Sample-only levels of the 12 sources now sit within −23 … −28 dB RMS for a held C4.

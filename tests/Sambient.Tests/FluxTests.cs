@@ -154,24 +154,27 @@ public class FluxTests
     }
 
     [Fact]
-    public void Analyzer_GainNormalisation_EvensOutSliceLoudnessAndSetsTheGlobalPeak()
+    public void Analyzer_GainNormalisation_EvensOutSliceLoudnessAtTheTargetRms()
     {
         // amplitude swells from 0.3 to 1 (10 dB): within the 0.25..4 gain clamp
         var src = Build(Tone(220, 3.0, [1, 0.4], u => 0.3 + 0.7 * u));
         var d = src.Data(0);
-        double lo = 1e9, hi = -1e9, maxPeak = 0;
+        double lo = 1e9, hi = -1e9, maxPeak = 0, sumDb = 0;
         for (int i = 0; i < 256; i++)
         {
             int s = src.SliceStarts[i], e = s + (int)src.SliceLoops[i];
             double acc = 0, pk = 0;
             for (int j = s; j < e; j++) { acc += (double)d[j] * d[j]; pk = Math.Max(pk, Math.Abs(d[j])); }
             double db = 20 * Math.Log10(Math.Sqrt(acc / (e - s)) * src.SliceGains[i]);
-            lo = Math.Min(lo, db); hi = Math.Max(hi, db);
+            lo = Math.Min(lo, db); hi = Math.Max(hi, db); sumDb += db;
             maxPeak = Math.Max(maxPeak, pk * src.SliceGains[i]);
             Assert.True(float.IsFinite(src.SliceGains[i]) && src.SliceGains[i] > 0);
         }
         Assert.True(hi - lo < 2.0, $"slice loudness spread after the gains: {hi - lo:F2} dB");
-        Assert.Equal(Math.Pow(10, -3.0 / 20), maxPeak, 2);
+        // loudness-normalised (about the RMS of a full-scale wavetable, so the source is as loud as the sub), peaks capped at +6 dBFS
+        double meanDb = sumDb / 256;
+        Assert.InRange(meanDb, 20 * Math.Log10(0.45) - 1.0, 20 * Math.Log10(0.45) + 1.0);
+        Assert.True(maxPeak <= 2.0 + 1e-3, $"slice peak {maxPeak:F3}");
     }
 
     [Theory]

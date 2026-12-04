@@ -25,7 +25,8 @@ public static class FluxAnalyzer
     private const double MaxLoopSeconds = 0.100;
     private const int UnpitchedSearch = 96;      // +-3 ms at 32 kHz: loop-end correlation search (SHORT)
     private const int UnpitchedSearchLong = 320; // +-10 ms (MED / LONG)
-    private const double TargetPeak = 0.70710678;   // -3 dBFS
+    private const double TargetRms = 0.45;          // typical slice loudness: about the RMS of a full-scale wavetable (the sub oscillator)
+    private const double PeakCap = 2.0;             // but no slice peak above +6 dBFS (natural sources are peaky; the voice runs in float)
     private const int MinActiveSlices = 16;
 
     /// <summary>
@@ -241,11 +242,10 @@ public static class FluxAnalyzer
         var sm = new double[n];
         for (int i = 0; i < n; i++)
             sm[i] = 0.25 * g[Math.Max(0, i - 1)] + 0.5 * g[i] + 0.25 * g[Math.Min(n - 1, i + 1)];
-        double maxPeak = 1e-9;
-        for (int i = 0; i < n; i++) maxPeak = Math.Max(maxPeak, peak[i] * sm[i]);
-        double global = TargetPeak / maxPeak;
+        // loudness, not peak, sets the level: a peak-normalised natural source sat 8-24 dB below the sub oscillator
+        double global = TargetRms / target;
         var res = new float[n];
-        for (int i = 0; i < n; i++) res[i] = (float)(sm[i] * global);
+        for (int i = 0; i < n; i++) res[i] = (float)Math.Min(sm[i] * global, PeakCap / Math.Max(peak[i], 1e-9));   // per-slice peak limit
         return res;
     }
 

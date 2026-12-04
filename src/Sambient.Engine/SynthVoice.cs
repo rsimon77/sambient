@@ -48,6 +48,7 @@ internal struct VoiceBlock
 /// </summary>
 internal sealed class SynthVoice
 {
+    private const float FluxSubTrim = 0.5f;   // FLUXY: sub level relative to the source (-6 dB), so the source leads at every BALANCE
     private const int WaveFadeSamples = 1024;    // ~21 ms at 48 kHz
     private const int MaxOsc = 3;
     private const double StructFadeSeconds = 0.010;
@@ -440,7 +441,7 @@ internal sealed class SynthVoice
             var (ba, bb) = ParamCurves.BalanceGains(balKnob);
             const float nrm = 0.85f;
             _gt[0] = src != null ? ba * nrm : 0f;
-            _gt[1] = (src != null ? bb : 1f) * nrm;     // no source: the sub oscillator plays alone
+            _gt[1] = (src != null ? bb * FluxSubTrim : 1f) * nrm;     // the sub sits 6 dB under the source; no source: it plays alone
             for (int k = 0; k < 2; k++)
             {
                 if (!_gInit) _gc[k] = _gt[k];
