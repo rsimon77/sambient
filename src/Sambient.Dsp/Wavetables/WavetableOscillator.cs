@@ -148,9 +148,6 @@ public struct WavetableOscillator
         float y1 = d[b0 + 1] + (d[b1 + 1] - d[b0 + 1]) * ff;
         float y2 = d[b0 + 2] + (d[b1 + 2] - d[b0 + 2]) * ff;
         float y3 = d[b0 + 3] + (d[b1 + 3] - d[b0 + 3]) * ff;
-        float c1 = 0.5f * (y2 - y0);
-        float c2 = y0 - 2.5f * y1 + 2f * y2 - 0.5f * y3;
-        float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
-        return ((c3 * t + c2) * t + c1) * t + y1;
+        return Hermite4.Interpolate(y0, y1, y2, y3, t);
     }
 }

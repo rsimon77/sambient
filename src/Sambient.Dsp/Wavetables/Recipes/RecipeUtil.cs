@@ -153,8 +153,7 @@ internal static class RecipeUtil
         double pos = (cycles - Math.Floor(cycles)) * n;
         int i = (int)pos; double f = pos - i;
         double y0 = cycle[(i - 1 + n) % n], y1 = cycle[i % n], y2 = cycle[(i + 1) % n], y3 = cycle[(i + 2) % n];
-        double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-        return ((c3 * f + c2) * f + c1) * f + y1;
+        return Hermite4.Interpolate(y0, y1, y2, y3, f);
     }
 
     /// <summary>
