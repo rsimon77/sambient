@@ -1,2 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- FLUXY factory pack (tools/FluxPack writes it, FluxBank reads it): an embedded resource is signing-safe and works for dotnet run and tests -->
+    <EmbeddedResource Include="Flux/factory.bin" LogicalName="Sambient.Dsp.Flux.factory.bin" Condition="Exists('Flux/factory.bin')" />
+  </ItemGroup>
 </Project>
