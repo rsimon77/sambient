@@ -455,3 +455,60 @@ DRONE: sources BOW1, BOW2, PLUCK, BREATH, BELL, GLASS, CHOIR, DUST) in their own
 - Sampling-drawer target switch and recording into user slots: not built (see above). Velocity-to-start: not built.
 - The preview of the sub wave is gone while FLUXY is active; `PreviewHarmonic` returns the fixed sub frame (32) for it.
 
+## 18. Revision after listening (fluxy-distinct)
+
+**Problem.** Listening to the 12 demo renders: almost every source sounded the same. The oscillator was faithful (at a fixed slice the harmonic
+profile of the engine output matches the loop within 1-2 dB); the cause was the content and the concept: every note was a 20 ms whole-period
+loop of one slice, i.e. a static single-cycle wave. Breath and bow noise, vibrato, beating and the attack transient were lost, and at slice 60
+(about 0.9 s in) several sources were close to a sine (GLASS a pure sine, TINE / PLUCK / HARP a sine with weak 2nd / 3rd harmonic, BREATH and
+REED with almost the same odd-harmonic profile), which a slow attack turned into the same mellow pad.
+
+**1. Natural attack (`ParamId.FluxOnset`, appended after `FluxSubOct`, 0 = OFF, 1 = ON, default ON, lockable).**
+At note start the oscillator plays the source's own first 0.2 s (`FluxOscillator.SetOnset`): position q runs from the region start with the same
+(ramped) rate as the loop, so the onset is transposed exactly like the loop. It is held for 80 ms, then crossfaded into the scanned loop over
+120 ms (smoothstep weight; linear mix for pitched sources, equal-power for unpitched, like the loop seam). The scanned loop runs silently from
+sample 0 and its phase is aligned to q (loop position = q - slice start, modulo the loop length; the slice starts are rising zero crossings), so
+a pitched source is period-coherent through the seam. The onset keeps the source's own dynamics: its gain is the constant gain of slice 0, not
+the per-slice loudness flattening (which would flatten a pluck's decay inside the first 0.2 s). The scan position at note start decides where
+the sound ends up: a pluck always starts with its real pluck, then becomes the sustain of slice N. Lengths were chosen to cover plucks, bell
+strikes and breath chiffs (about 80 ms of real transient) without turning every note into a replay of the first 200 ms; they are constants
+(`FluxSource.OnsetHoldSeconds`, `OnsetFadeSeconds`), clamped to 15 % / 35 % of very short regions. It is switchable because a pad or drone
+layer may want the pure scanned sound (ONSET OFF); the setting only affects new notes (a sounding note is never changed). Zero allocation, no
+branches on the audio thread other than the existing ones; a note-on from silence has no discontinuity beyond the source's own onset (the data
+starts at the region start, which is trimmed at -50 dBFS and begins with a 5 ms fade).
+
+**2. LOOP selects the loop length and the crossfade.** Each slice now has three loop lengths and three gain sets (`FluxSource.LoopTables`,
+`GainTables`): SHORT = the old 20 ms whole-period loop (unpitched 80 ms) with a 5 ms crossfade (wavetable-like), MED = about 150 ms with a 20 ms
+crossfade (default), LONG = about 420 ms with a 60 ms crossfade. Pitched sources round to the nearest number of whole periods and then trim the
+length by up to half a period to the best seam (normalised correlation of the loop end with the loop start; with vibrato or drift the exact whole
+period is not the best seam); unpitched sources search +-10 ms for the best correlating end. Gains are computed per table (a 400 ms window of a
+decaying pluck is quieter than its first 20 ms), each normalised to the same -3 dBFS peak. Only the SHORT loop (plus the 60 ms fade reserve) has to
+fit behind every slice start; the MED / LONG loops of the last slices shrink to what is left of the region, so a long loop never shortens the
+scan range (an early version reserved the longest loop and collapsed neighbouring slice starts on 2.5 s sources). All tables share the slice
+starts, so flipping LOOP keeps the scan position. A LOOP change while a note sounds is a table change: the old state keeps playing with its
+own table and fade and crossfades out over 5 ms (the existing jump-fade machinery); the same 5 ms fade covers a slice jump. Analysis time
+(background builder, never the audio thread): about 60 ms per factory source, 0.71 s for the whole bank on the build machine (the old analyzer:
+0.34 s for 47 s of audio; the bank is now 57 s and has three tables). Existing projects load unchanged; their FLUXY layers simply sound with the
+new loop lengths and the natural onset (the old LOOP values 0 / 1 / 2 map to SHORT / MED / LONG, only longer).
+
+**3. Content.** All 12 sources were reworked in `tools/FluxPack` so that their sustained parts are rich and distinct, and so that the timbre
+evolves along the source (every scan position is a different sound). Sources are 4 to 5 s long (the pack is 3.48 MiB, budget 4 MiB). See
+`src/Sambient.Dsp/Flux/SOURCES.md` for the per-source description. Two analyzer consequences: CHOIR (six voices spread over +-25 cents) is
+no longer periodic, so the analyzer reports it unpitched (its stored root stays A3; unpitched loops use the equal-power seam, which is the right
+one for an ensemble), and GLASS uses slightly stretched partials (1 : 2.02 : 3.06 : 4.12 : ...) so that blind pitch detection still finds the
+fundamental (strongly inharmonic partials bias YIN by 30-80 cents).
+
+**4. Distinctness gate** (`tools/FluxPack/Distinct.cs`, `FluxDistinctnessTests`, `FluxPack --distinct [--pack FILE] [--gate]`). Each source is
+played through the real FLUXY voice (sample only, LOOP MED, onset on, no scan) on C3 and C4 at an early (HARMONIC 25) and a middle (64) scan
+position; the long-term spectrum of 0.5 .. 2.4 s is reduced to 21 one-third-octave bands (100 Hz .. 10 kHz), the mean level removed so only the
+shape counts. Gate: every pair, in every condition, at least 6 dB RMS apart; at most 97 % of the power in the strongest band and its two
+neighbours (a sine is 100 %; the gate asks for at least 3 % outside); the early and middle spectra of every source at least 2 dB apart (the
+scan changes the sound). Calibration: the revised content scores 6.9 dB minimum pair distance, 5.5 % minimum richness and 2.8 dB minimum
+evolution; the old content, measured through the same engine, scores 4.9 / 0.09 % / 1.6 dB and fails with 18 violations (PLUCK-HARP,
+BELL-TINE and CHOIR-VOWEL pairs, GLASS and TINE near sines, REED static). A second test checks that the gate reports a duplicated source and a pure sine.
+
+**5. Demos.** `FluxPack --demo DIR` renders per source a 9.4 s C3-C5 phrase and a 6.2 s held chord (C3 G3 E4 B4 D5) through the voice with LOOP MED,
+natural onset, a slow triangle scan and mostly the sample; WAVs are for listening only and are never committed.
+
+**Deviations.** The factory preset gains (FLUXY layer presets) were not touched; LOOP MED is the default as before. The FLUXY panel shortened the
+`SUB OCT` caption to `SUB` and narrowed the steppers to fit ONSET on the LOOP row (the panel has no room for a fourth row).

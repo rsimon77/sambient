@@ -24,8 +24,9 @@ A FLUXY-ban több gomb jelentése megváltozik, ezért a feliratuk is átíródi
 | `SRC` | forrás | 12 gyári forrás, majd a saját helyek **U1 … U8** (a betöltött fájl nevével, üres helyen `—`-vel). Új hangok az újonnan választott forrással szólnak, a már szóló hangok a régivel fejezik be. |
 | `LOAD…` | WAV betöltése | Saját WAV betöltése a kiválasztott U helyre (lásd alább). |
 | `CLR` | törlés | A kiválasztott saját hely kiürítése. Gyári forrásnál inaktív. |
-| `LOOP` | `SHORT` / `MED` / `LONG` | A szeletek ismétlésének átúsztatása: kb. 5 / 20 / 60 ms. Rövid = pontos, tiszta ismétlés; hosszú = puha, elmosódott. Zajos és harang-jellegű forrásnál a `LONG` a legsimább. |
-| `SUB OCT` | −2 … +2 | Az al-oszcillátor oktáv-eltolása. Az átállás 5 ms alatt csúszik át, nem kattan. |
+| `LOOP` | `SHORT` / `MED` / `LONG` | Mekkora darabot ismétel a szelet, és mennyi ideig úszik át a vége az elejébe: kb. **20 / 150 / 420 ms** hosszú ismétlés, 5 / 20 / 60 ms átúsztatással. `SHORT` = hullámtábla-szerű, állandó hangszín (a hang mozgása elvész); `MED` (alapérték) = a vibrátó, a lebegés és a levegőzaj nagy része megmarad; `LONG` = a hangszer lassú mozgása (vibrátó, kórus-lebegés, légzés) teljesen megmarad, de az ismétlés néha hallható lüktetés. Hangmagasságot tartó forrásnál az ismétlés egész számú periódus (a legjobb illesztésre legfeljebb fél periódussal igazítva), hangmagasság nélkülinél a legjobban korreláló vég. Váltáskor a hang 5 ms alatt úszik át, nem kattan. |
+| `ONSET` | `OFF` / `ON` | **Természetes hangindítás.** `ON` (alapérték): minden új hang a forrás valódi kezdetével indul (pengetés, harangütés, lélegzet-indítás, vonókezdés), a hangmagassághoz transzponálva; kb. 80 ms után 120 ms alatt átúszik a `POSITION` szerinti szeletbe. `OFF`: a hang rögtön az ismétlődő szeletben indul (tiszta, folyamatos hangszín: pad, drón). Csak az új hangokra hat. |
+| `SUB` (SUB OCT) | −2 … +2 | Az al-oszcillátor oktáv-eltolása. Az átállás 5 ms alatt csúszik át, nem kattan. |
 | `POSITION` (HARMONIC) | 0 – 127 | A szelet helye a felvételben: 0 az első, 127 az utolsó. Folyamatos, a szomszédos szeletek között átúszik, így kézzel és LFO-val is simán söpörhető. |
 | `PITCH` | ±12 félhang | A **minta** hangmagasságának eltolása (5 centes lépésekben). A sub nem követi, az a hangot követi. |
 | `SUB DET` (DETUNE) | ±50 cent | Az al-oszcillátor finomhangolása a mintához képest (négyzetes görbe, a közepe körül finom). |
@@ -45,22 +46,22 @@ A FLUXY hangja a klasszikus polifónia-keretben (lásd [3. fejezet](03-retegek-e
 
 ## A 12 gyári forrás
 
-Mindegyik mono, 32 kHz, 3,5–4 másodperces, és úgy van elkészítve, hogy legyen mit söpörni benne (hangerő-hullámzás, felfutás-lecsengés, formáns-átmenet, váltakozó belépések).
+Mindegyik mono, 32 kHz, 4–5 másodperces, és úgy van elkészítve, hogy a tartott részük gazdag és a többitől jól megkülönböztethető legyen, és hogy a hangszín a forrás hossza mentén változzon (így a `POSITION` és a SCAN tényleg más hangot ad). A hangszín-különbséget teszt őrzi: a 12 forrás páronként legalább 6 dB-lel eltér, és egyik sem közelít a tiszta szinuszhoz.
 
 | # | Név | Hang | Alaphang | Karakter |
 |---|---|---|---|---|
-| 1 | `BOW1` | vonóval megszólaltatott húr (waveguide-modell, vonó-súrlódás, gyanta-zaj, vibrato) | A3 | lassú, meleg vonós hullámzás |
-| 2 | `BOW2` | hosszú húr, erős vonónyomás, zajjal moduláló vonósebesség | E2 | mély vonós, érdes, csikorgó |
-| 3 | `PLUCK` | pengetett húr (kiterjesztett Karplus–Strong, két elhangolt polarizáció, hangtest-rezonanciák) | G3 | hosszan csengő pengetés |
-| 4 | `HARP` | lágy, rövid helyen megpengetett húr, hat hangtest-rezonátorral | G4 | hárfaszerű, világos |
-| 5 | `BREATH` | fuvola-modell (furat- és fúvókahossz, köbös nemlinearitás, leheletzaj) | A4 | leheletes, fuvolaszerű |
-| 6 | `REED` | egynyelves nád (klarinétszerű, lassú nyomásfelfutás, tremolo) | A3 | lágy nádnyelv, harmónium-hullámzás |
+| 1 | `BOW1` | hegedű: vonós húr (waveguide-modell, vonó-súrlódás), a vonó a bridge mellől (fényes, karcos) a lágy helyzet felé csúszik; vibrato, vonózizegés, hegedűtest-rezonanciák | A3 | fényes hegedű, karcosból lágyba |
+| 2 | `BOW2` | cselló: hosszú húr, erős vonónyomás, zajjal moduláló vonósebesség, a vonó a bridge felé csúszik; mély testrezonanciák | E2 | mély cselló, lágyból fényes, csikorgó |
+| 3 | `PLUCK` | gitár: pengetett húr (kiterjesztett Karplus–Strong), háromszor újrapengetve, más-más pengetési ponton; fás hangtest | G3 | pengetett gitár, hosszú lecsengés |
+| 4 | `HARP` | hárfa: nagyon fényes, ujjal pengetett húr, újrapengetve, öt együtt rezgő (szimpatikus) húr, csillogó hangtest | G4 | fényes hárfa, együttrezgéssel |
+| 5 | `BREATH` | fuvola: additív harmonikus hang, amelynek felső harmonikusai a fúvónyomással nőnek (leheletes suttogásból fényes hang), vibrato, erős fúvókazaj, a cső rezonanciáin csengő zaj, „chiff" | A4 | leheletes fuvola, suttogásból hangba |
+| 6 | `REED` | klarinét: egynyelves nád (páratlan harmonikusok), a nyomás lágyból búgóvá nő, a furat visszaverése közben kivilágosodik, tremolo | A3 | klarinét: lágyból búgó |
 | 7 | `BELL` | modális szintézis: 12 inharmonikus rezgésmód, elhangolt párok, ütés-zaj | C4 (hangmagasság nélküli) | fémes harang: fényes ütés, mély zengés |
-| 8 | `GLASS` | nagy jósági tényezőjű módus-párok (üvegtál-arányok), súrlódászaj | C5 | üveg-harmonika, csillámló |
-| 9 | `CHOIR` | négy elhangolt „énekes" egy „áá" formáns-szűrőn, váltakozó belépések | A3 | énekhangszerű kórus (nincs valódi énekfelvétel) |
-| 10 | `VOWEL` | három „énekes", a formánsok a-ból o-n át u-ba csúsznak | E3 | a söprés a magánhangzót morfolja |
-| 11 | `TINE` | elektromos zongora / acélnyelv: kalapács-koppanás, gyorsan halkuló rúdmód | A3 | e-piano jellegű |
-| 12 | `DUST` | három elhangolt vonós hang (C–G–C) lassú duzzadással, ritkás szemcsés zajréteggel | C4 | elhangolt pad-akkord, szemcsés |
+| 8 | `GLASS` | dörzsölt üveg: hat enyhén nyújtott üvegtál-módus lebegő párokban, mindegyik lassan hullámzó amplitúdóval, módusonként csengő súrlódászaj | C5 | üveg-harmonika, lebegő, csillámló |
+| 9 | `CHOIR` | hat elhangolt „énekes" (vibrato, jitter, shimmer, váltakozó belépések) egy sötét magánhangzó-szűrőn, amely „úú" és „óó" között lélegzik | A3 (hangmagasság nélküli) | sötét „úú" kórus, széles kórus-lebegés |
+| 10 | `VOWEL` | két „énekes" erős vibrátóval, világos színezettel: a formánsok i → e → a → o → u irányba csúsznak a forrás mentén | E3 | magánhangzó-morf (i-től u-ig) |
+| 11 | `TINE` | elektromos zongora hangvilla: alaphang-pár, kitartó harangszerű felső rezgések, kalapács-koppanás, tremolo | A3 | e-piano harang-felhangokkal és tremolóval |
+| 12 | `DUST` | három elhangolt vonós hang (C–G–C) lassú duzzadással, ropogó impulzus-réteggel | C4 | elhangolt pad-akkord, szemcsés |
 
 A forrásokat a fejlesztői eszköz (`tools/FluxPack`) generálja determinisztikusan; a részletes technikai leírás a `src/Sambient.Dsp/Flux/SOURCES.md` fájlban van (angolul).
 
@@ -125,7 +126,8 @@ A `HARP`, `REED`, `VOWEL` és `TINE` forrás a `SRC` listából bármelyik FLUXY
 
 - **Mozgás a hangban:** állítsd a `SCAN WIDTH`-ot 30–60 körülire, a `SCAN RATE`-et lassúra (20–35), és a `MOD SHAPE`-et háromszögre vagy `SmoothRandom`-ra. Ha egy helyen áll meg a hang, a `SCAN WIDTH` 0.
 - **Melegség és mélység:** a `SMP<>SUB` gombbal keverd alá az al-oszcillátort, `SUB OCT` −1 vagy −2, és válassz tompább hullámformát (`SIN.S`) a `SUB WAVE`-en.
-- **Tisztább ismétlés:** hangmagasságot tartó forrásnál (vonós, fuvola, nád) `LOOP` = `SHORT`; zajos, harang- vagy kórus-jellegű anyagnál `MED` vagy `LONG`.
+- **Tisztább vagy élőbb ismétlés:** `LOOP` = `SHORT` a hullámtábla-szerű, állandó hangszínhez; `MED` (alapérték) és `LONG` megtartja a vibrátót, a lebegést, a levegőzajt, kórusnál és fúvósnál ezek adják az élő hangot.
+- **Pad vagy drón:** kapcsold `OFF`-ra az `ONSET`-et, ha nem akarod, hogy minden hang a forrás kezdetével (pengetés, lélegzet) induljon.
 - **Saját felvétel:** a legjobb forrás egy 2–8 másodperces, egyenletes, hangmagasságot tartó hang (pl. egy hangszer hosszan kitartott hangja) vagy egy lassan változó textúra. Zajos vagy ütős fájlnál a root `C4`; állítsd a kívánt hangra.
 - **Sok réteg, kevés processzor:** a FLUXY egy hang 3 oszcillátornyi terhelés, UNISON módban 12; a polifónia-keretet vagy a hangszámot ennek megfelelően tervezd.
 
@@ -133,6 +135,8 @@ A `HARP`, `REED`, `VOWEL` és `TINE` forrás a `SRC` listából bármelyik FLUXY
 
 - **Csak az al-oszcillátor szól, a minta nem:** a kiválasztott U hely üres, vagy a gyári források még töltődnek az indítás után (néhány tized másodperc). A `BALANCE` teljesen jobbra állítva (`SMP<>SUB`) is elnémítja a mintát.
 - **A betöltött fájl hangmagassága nem stimmel:** állítsd át a `ROOT`-ot a fájl tényleges alaphangjára.
-- **Kattogás a loopban:** próbáld a `LOOP`-ot `MED` vagy `LONG` állásra, és válassz egyenletesebb szakaszt a `POSITION`-nel.
+- **Kattogás vagy lüktetés a loopban:** `SHORT` állásban tiszta, de mozdulatlan; ha lüktetést hallasz `LONG`-on, próbáld `MED`-et, és válassz egyenletesebb szakaszt a `POSITION`-nel.
+- **Minden hang ugyanúgy indul:** ez az `ONSET` (a forrás valódi kezdete); `OFF`-fal a hang rögtön a `POSITION` szerinti szeletben indul.
+- **Régi projekt másképp szól:** a régi FLUXY rétegek az új, hosszabb `LOOP`-hosszakkal és a természetes hangindítással szólnak (a beállítások megmaradtak, a hang élőbb).
 
 [← Előző: Preset-csomagok](21-preset-csomagok.md) · [Tartalom](README.md)
