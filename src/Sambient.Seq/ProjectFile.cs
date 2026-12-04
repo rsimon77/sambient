@@ -115,6 +115,7 @@ public static class ProjectFile
 
             w.WritePropertyName("samples");
             WriteSamples(w, p);
+            WriteFluxSources(w, p);
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(ms.ToArray());
@@ -161,6 +162,30 @@ public static class ProjectFile
             w.WriteEndObject();
         }
         w.WriteEndObject();
+    }
+
+    /// <summary>Written only when at least one FLUXY user slot is filled, so projects without user sources stay byte-identical.</summary>
+    private static void WriteFluxSources(Utf8JsonWriter w, Project p)
+    {
+        var slots = p.UserFluxSlots;
+        if (slots.Count == 0) return;
+        w.WriteStartArray("fluxSources");
+        foreach (int slot in slots)
+        {
+            var u = p.GetUserFlux(slot);
+            if (u == null) continue;
+            w.WriteStartObject();
+            w.WriteNumber("slot", slot);
+            w.WriteString("name", u.Name);
+            w.WriteNumber("sampleRate", u.SampleRate);
+            w.WriteNumber("root", Math.Round(u.RootMidi, 3));
+            w.WriteNumber("frames", u.Frames);
+            var bytes = new byte[u.Frames * 2];
+            for (int i = 0; i < u.Frames; i++) System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2), u.Pcm[i]);
+            w.WriteBase64String("data", bytes);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
     }
 
     /// <summary>"S1".."S8" -> 1..8, anything else -> 0.</summary>
@@ -292,6 +317,7 @@ public static class ProjectFile
         proj.LoadGrainPatches(grain);
 
         int bad = 0, seen = 0;
+        var fluxUserRefs = new SortedSet<int>();          // user slots (1..8) that some FLUXY layer points at
         if (root.TryGetProperty("palettes", out var ps) && ps.ValueKind == JsonValueKind.Array)
         {
             foreach (var pe in ps.EnumerateArray())
@@ -299,8 +325,15 @@ public static class ProjectFile
                 if (seen >= Project.SlotCount) break;
                 int bank = seen / PatternBank.SlotsPerBank, slot = seen % PatternBank.SlotsPerBank;
                 seen++;
-                var pal = pe.ValueKind == JsonValueKind.Object ? PatternJson.TryParse(pe.GetRawText()) : null;
+                var pal = pe.ValueKind == JsonValueKind.Object ? PatternJson.TryParse(pe.GetRawText(), warnings) : null;
                 if (pal == null) { bad++; pal = new PatternPalette("INIT"); }
+                else
+                    for (int l = 0; l < SeqLimits.Tracks; l++)
+                    {
+                        int fs = (int)pal.Layers[l][(int)Sambient.Engine.ParamId.FluxSource];
+                        if ((int)pal.Layers[l][(int)Sambient.Engine.ParamId.Structure] == (int)Sambient.Engine.Structure.Flux && fs > Sambient.Dsp.Flux.FluxBank.FactoryCount)
+                            fluxUserRefs.Add(fs - Sambient.Dsp.Flux.FluxBank.FactoryCount);
+                    }
                 proj.LoadSlot(bank, slot, pal);
             }
         }
@@ -312,6 +345,11 @@ public static class ProjectFile
 
         if (root.TryGetProperty("samples", out var sm) && sm.ValueKind == JsonValueKind.Object)
             ReadSamples(sm, proj, warnings);
+        if (root.TryGetProperty("fluxSources", out var fx) && fx.ValueKind == JsonValueKind.Array)
+            ReadFluxSources(fx, proj, warnings);
+        foreach (int slot in fluxUserRefs)
+            if (proj.GetUserFlux(slot) == null)
+                warnings.Add($"A FLUXY layer uses user source U{slot}, but the project does not contain it; that layer plays only its sub oscillator.");
         return proj;
     }
 
@@ -332,6 +370,36 @@ public static class ProjectFile
             using (var w = new Utf8JsonWriter(ms)) { w.WriteStartObject(); foreach (var kv in unknown) { w.WritePropertyName(kv.Key); kv.Value.WriteTo(w); } w.WriteEndObject(); }
             proj.SamplesJson = Encoding.UTF8.GetString(ms.ToArray());
         }
+    }
+
+    private static void ReadFluxSources(JsonElement arr, Project proj, List<string> warnings)
+    {
+        foreach (var e in arr.EnumerateArray())
+        {
+            int slot = e.ValueKind == JsonValueKind.Object && e.TryGetProperty("slot", out var sl) && Num(sl, out double sn) ? (int)sn : 0;
+            if (slot < 1 || slot > Sambient.Dsp.Flux.FluxBank.UserSlots) { warnings.Add("A FLUXY user source with an unknown slot was ignored."); continue; }
+            var u = ReadFluxSource(e, out string? problem);
+            if (u == null) warnings.Add($"FLUXY user source U{slot} could not be read ({problem}); the slot is empty.");
+            else proj.LoadUserFlux(slot, u);
+        }
+    }
+
+    private static UserFluxSource? ReadFluxSource(JsonElement e, out string? problem)
+    {
+        problem = null;
+        string name = e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() ?? "" : "";
+        if (!e.TryGetProperty("sampleRate", out var sr) || !Num(sr, out double rate) || rate < 8000 || rate > 192000) { problem = "bad sample rate"; return null; }
+        float root = e.TryGetProperty("root", out var rt) && Num(rt, out double rn) ? (float)rn : 60f;
+        if (!e.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.String) { problem = "no audio data"; return null; }
+        byte[] bytes;
+        try { bytes = d.GetBytesFromBase64(); }
+        catch (FormatException) { problem = "damaged audio data"; return null; }
+        int frames = bytes.Length / 2;
+        if (frames < 1000) { problem = "too short"; return null; }
+        if (frames > rate * 8 + 1) { problem = "too long"; return null; }
+        var pcm = new short[frames];
+        for (int i = 0; i < frames; i++) pcm[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 2));
+        return new UserFluxSource(name, root, (int)rate, pcm);
     }
 
     /// <summary>Maximum frames accepted per stored sample (8 s at 48 kHz, tolerant: a bigger one is rejected rather than trusted).</summary>

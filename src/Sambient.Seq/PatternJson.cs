@@ -38,6 +38,12 @@ public static class PatternJson
             {
                 w.WriteStartObject();
                 foreach (var id in Enum.GetValues<ParamId>()) w.WriteNumber(id.ToString(), p.Layers[l][(int)id]);
+                // FLUXY layers also name their source by stable id ("F:BOW1", "U:3"); the numeric FluxSource slot stays for older readers
+                if ((int)p.Layers[l][(int)ParamId.Structure] == (int)Structure.Flux)
+                {
+                    string? sid = Sambient.Dsp.Flux.FluxBank.SlotId((int)p.Layers[l][(int)ParamId.FluxSource]);
+                    if (sid != null) w.WriteString("fluxSource", sid);
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -79,7 +85,10 @@ public static class PatternJson
     }
 
     /// <summary>Parses a palette; returns null when the text is not JSON or not a pattern file at all.</summary>
-    public static PatternPalette? TryParse(string json)
+    public static PatternPalette? TryParse(string json) => TryParse(json, null);
+
+    /// <summary>As <see cref="TryParse(string)"/>; tolerated problems (an unknown FLUXY source id) are added to <paramref name="warnings"/>.</summary>
+    public static PatternPalette? TryParse(string json, List<string>? warnings)
     {
         try
         {
@@ -101,9 +110,23 @@ public static class PatternJson
                 {
                     if (l >= SeqLimits.Tracks) break;
                     if (le.ValueKind == JsonValueKind.Object)
+                    {
                         foreach (var prop in le.EnumerateObject())
                             if (Enum.TryParse<ParamId>(prop.Name, out var id) && Enum.IsDefined(id) && TryNum(prop.Value, out double v))
                                 p.Layers[l][(int)id] = ClampLayer(l, id, (float)v);
+                        // (only on FLUXY layers, the only ones that write it) the stable source id wins over the slot number; an id this build does not know falls back to the default source
+                        if (le.TryGetProperty("fluxSource", out var fs) && fs.ValueKind == JsonValueKind.String
+                            && (int)p.Layers[l][(int)ParamId.Structure] == (int)Structure.Flux)
+                        {
+                            int slot = Sambient.Dsp.Flux.FluxBank.SlotOfId(fs.GetString());
+                            if (slot > 0) p.Layers[l][(int)ParamId.FluxSource] = slot;
+                            else
+                            {
+                                p.Layers[l][(int)ParamId.FluxSource] = ParamTable.Get(ParamId.FluxSource).Default;
+                                warnings?.Add($"FLUXY source \"{fs.GetString()}\" (layer {l + 1}) is not known to this version; the default source is used.");
+                            }
+                        }
+                    }
                     l++;
                 }
             }

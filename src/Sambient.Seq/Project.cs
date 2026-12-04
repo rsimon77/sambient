@@ -18,6 +18,7 @@ public sealed class Project
     private readonly PatternPalette?[] _slots = new PatternPalette?[SlotCount];   // null = pristine default (factory preset / INIT)
     private readonly ulong[] _fp = new ulong[SlotCount];                          // fingerprint of the non-null slots
     private readonly UserSample?[] _userSamples = new UserSample?[Sambient.Dsp.Noise.NoiseBank.SlotCount + 1];   // index = slot 1..8; null = factory texture
+    private readonly UserFluxSource?[] _userFlux = new UserFluxSource?[Sambient.Dsp.Flux.FluxBank.UserSlots + 1];   // index = FLUXY user slot 1..8
     private readonly List<SongChain> _chains = new() { new SongChain() };
     private string _name = "Untitled";
     private ProjectSettings _settings = new();
@@ -214,6 +215,41 @@ public sealed class Project
     {
         if (slot < 1 || slot > Sambient.Dsp.Noise.NoiseBank.SlotCount) return;
         lock (_gate) _userSamples[slot] = sample;
+    }
+
+    // ------------------------------------------------------------ user FLUXY sources (U1..U8)
+
+    /// <summary>The project's own FLUXY source of user slot 1..8, or null when the slot is empty.</summary>
+    public UserFluxSource? GetUserFlux(int slot)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Flux.FluxBank.UserSlots) return null;
+        lock (_gate) return _userFlux[slot];
+    }
+
+    /// <summary>Slots (1..8) that carry a FLUXY user source.</summary>
+    public IReadOnlyList<int> UserFluxSlots
+    {
+        get { lock (_gate) return Enumerable.Range(1, Sambient.Dsp.Flux.FluxBank.UserSlots).Where(i => _userFlux[i] != null).ToList(); }
+    }
+
+    /// <summary>Stores (or with null removes) the FLUXY user source of a slot. True (and dirty) when the slot's object changed.</summary>
+    public bool SetUserFlux(int slot, UserFluxSource? source)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Flux.FluxBank.UserSlots) return false;
+        lock (_gate)
+        {
+            if (ReferenceEquals(_userFlux[slot], source)) return false;
+            _userFlux[slot] = source;
+        }
+        MarkDirty();
+        return true;
+    }
+
+    /// <summary>Loader path: stores a FLUXY user source without touching the dirty flag.</summary>
+    internal void LoadUserFlux(int slot, UserFluxSource source)
+    {
+        if (slot < 1 || slot > Sambient.Dsp.Flux.FluxBank.UserSlots) return;
+        lock (_gate) _userFlux[slot] = source;
     }
 
     // ------------------------------------------------------------ chains

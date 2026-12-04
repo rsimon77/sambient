@@ -139,17 +139,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private Wavetable? _previewTable;
     [ObservableProperty] private bool _previewBuilding = true;
     [ObservableProperty] private bool _holdMode;
-    /// <summary>Structure of the selected layer (0..5), or -1 on the NOISE layer (no structure). Drives the Yin/Yang diagram.</summary>
+    /// <summary>Structure of the selected layer (0..6), or -1 on the NOISE layer (no structure). Drives the Yin/Yang diagram.</summary>
     [ObservableProperty] private int _structureIndex = -1;
     [ObservableProperty] private string _modCaption = "";
 
-    // structure of the selected synth layer (0..5, see Sambient.Engine.Structure); the labels/formats below depend on it
+    // structure of the selected synth layer (0..6, see Sambient.Engine.Structure); the labels/formats below depend on it
     private int _structure;
     private bool IsAtmos1 => !IsNoiseLayer && _structure == (int)Structure.Atmos1;
     private bool IsAtmos2 => !IsNoiseLayer && _structure == (int)Structure.Atmos2;
     public bool IsSynthLayer => !IsNoiseLayer;
 
-    internal static readonly string[] StructureShortNames = ["DRN1", "DRN2", "PAD1", "PAD2", "ATM1", "ATM2"];
+    internal static readonly string[] StructureShortNames = ["DRN1", "DRN2", "PAD1", "PAD2", "ATM1", "ATM2", "FLXY"];
     private static readonly string[] AssignNames =
         ["OFF", "TUNE", "HARM", "BAL", "PTCH", "DT.FB", "L1.RT", "L1.DP", "MD.RT", "MD.DP", "FL.CO", "FL.RS", "PAN", "LVL", "\u2192SM", "\u2192RV", "O.LVL"];
     private static readonly string[] TrigNames = ["OFF", "1", "2", "3", "4", "5", "6", "7", "8", "INF"];
@@ -168,7 +168,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string LayerTitle => $"LAYER {SelectedLayerIndex + 1} · {DefaultPatch.LayerNames[SelectedLayerIndex]}";
     public string OctaveText => Octave == 0 ? "Octave 0" : $"Octave {Octave:+0;-0}";
     public string KeyboardRangeText => $"C{KeyboardOctave} – C{KeyboardOctave + 3}";
-    public double PreviewHarmonic => Knob("Harmonic").Value;
+    /// <summary>Wavetable position of the preview: with FLUXY the sub oscillator plays a fixed mid frame (the knob is the slice position).</summary>
+    public double PreviewHarmonic => IsFluxLayer ? 32.0 : Knob("Harmonic").Value;
 
     // --- MIDI / Launchkey ---
     private PortWatcher? _portWatcher;
@@ -293,6 +294,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         FxAmountKnob = AddGlobalKnob("AMOUNT", GlobalParamId.FxAmount, v => $"{v:0}");
         ApplyFxLabels();
         InitGrain();
+        InitFluxy();
 
         _bank.EnsureBuiltAsync(WavetableBank.FallbackIndex);
         for (int l = 0; l < ParameterStore.NoiseLayerIndex; l++) _bank.EnsureBuiltAsync((int)_params.GetBase(l, ParamId.Wave));
@@ -446,25 +448,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         bool noise = IsNoiseLayer;
         StructureIndex = noise ? -1 : _structure;
+        bool flux = IsFluxLayer;
         PitchKnob.Label = IsAtmos2 ? "RATIO" : "PITCH";
-        DetuneKnob.Label = IsAtmos2 ? "FEEDBK" : "DETUNE";
-        BalanceKnob.Label = IsAtmos2 ? "FM AMT" : "BALANCE";
+        DetuneKnob.Label = IsAtmos2 ? "FEEDBK" : flux ? "SUB DET" : "DETUNE";
+        BalanceKnob.Label = IsAtmos2 ? "FM AMT" : flux ? "SMP<>SUB" : "BALANCE";
+        ModRateKnob.Label = flux ? "SCAN RATE" : "MOD RATE";
+        ModDepthKnob.Label = flux ? "SCAN WIDTH" : "MOD DEPTH";
+        Knob("Harmonic").Label = noise ? "NOISE↔SAMPLE" : flux ? "POSITION" : "HARMONIC";
+        Knob("Harmonic").HelpId = noise ? "knob.harmonic.noise" : flux ? "knob.harmonic.flux" : "knob.harmonic";
         BalanceKnob.IsEnabled = BalanceKnobEnabled;
         ModCaption = noise ? "MOD \u2192 PITCH" : (Structure)_structure switch
         {
             Structure.Drone1 => "MOD \u2192 DETUNE",
             Structure.Atmos1 => "MOD \u2192 RING",
             Structure.Atmos2 => "MOD \u2192 RATIO",
+            Structure.Flux => "MOD \u2192 SCAN",
             _ => "MOD \u2192 HARMONIC",
         };
         OnPropertyChanged(nameof(IsSynthLayer));
+        OnPropertyChanged(nameof(IsFluxLayer));
+        OnPropertyChanged(nameof(WaveCaption));
+        OnPropertyChanged(nameof(PreviewHarmonic));
+        RefreshFluxUi();
         PitchKnob.RefreshDisplay(); DetuneKnob.RefreshDisplay(); BalanceKnob.RefreshDisplay();
 
         // context-dependent tooltips: the OSC / MOD knobs mean different things per structure and on the NOISE layer
-        string key = noise ? "noise" : HelpTexts.StructureKeys[Math.Clamp(_structure, 0, 5)];
+        string key = noise ? "noise" : HelpTexts.StructureKeys[Math.Clamp(_structure, 0, HelpTexts.StructureKeys.Length - 1)];
         string mod = noise ? "pitch" : (Structure)_structure switch
         {
-            Structure.Drone1 => "detune", Structure.Atmos1 => "ring", Structure.Atmos2 => "ratio", _ => "harmonic",
+            Structure.Drone1 => "detune", Structure.Atmos1 => "ring", Structure.Atmos2 => "ratio", Structure.Flux => "scan", _ => "harmonic",
         };
         PitchKnob.HelpId = "knob.pitch." + key;
         DetuneKnob.HelpId = "knob.detune." + key;
@@ -537,8 +549,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(LayerTitle));
             OnPropertyChanged(nameof(WavePreviewHelpId));
 
-            Knob("Harmonic").Label = IsNoiseLayer ? "NOISE↔SAMPLE" : "HARMONIC";
-            Knob("Harmonic").HelpId = IsNoiseLayer ? "knob.harmonic.noise" : "knob.harmonic";
             Waves = IsNoiseLayer ? _noiseWaves : _synthWaves;
             int wave = (int)_params.GetBase(index, ParamId.Wave);
             SelectedWave = Waves[Math.Clamp(wave, 1, Waves.Count) - 1];
@@ -818,7 +828,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 string wave = WaveDisplayName(w);
                 int s = Math.Clamp((int)_params.GetBase(st.Index, ParamId.Structure), 0, StructureShortNames.Length - 1);
-                st.WaveText = $"{StructureShortNames[s]} \u00b7 {wave}";
+                st.WaveText = s == (int)Structure.Flux
+                    ? $"{StructureShortNames[s]} \u00b7 {FluxSourceText((int)_params.GetBase(st.Index, ParamId.FluxSource))}"
+                    : $"{StructureShortNames[s]} \u00b7 {wave}";
             }
         }
 

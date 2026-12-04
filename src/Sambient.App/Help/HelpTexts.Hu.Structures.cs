@@ -3,7 +3,7 @@ namespace Sambient.App.Tips;
 public static partial class HelpTexts
 {
     /// <summary>Structure keys used in context ids, in <c>Sambient.Engine.Structure</c> order.</summary>
-    public static readonly string[] StructureKeys = ["drone1", "drone2", "pad1", "pad2", "atmos1", "atmos2"];
+    public static readonly string[] StructureKeys = ["drone1", "drone2", "pad1", "pad2", "atmos1", "atmos2", "flux"];
 
     private static void AddStructures()
     {

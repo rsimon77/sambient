@@ -302,6 +302,32 @@ public class HelpCoverageTests
             }
             vm.VoiceModeChoice.Selected = vm.VoiceModeChoice.Options[0];
         }
+        // FLUXY: SRC / LOAD / CLR / LOOP / SUB OCT, then with a filled user slot also ROOT
+        vm.SelectLayer(0);
+        vm.StructureChoice.Selected = vm.StructureChoice.Options[(int)Structure.Flux];
+        vm.SelectDrawer(0);
+        rig.Layout();
+        bad.AddRange(Offenders(rig, "FLUXY factory source"));
+        vm.FluxSourceChoice.Selected = vm.FluxSourceChoice.Options[12];
+        rig.Layout();
+        bad.AddRange(Offenders(rig, "FLUXY empty user slot"));
+        string wav = Path.Combine(Path.GetTempPath(), "sambient-help-flux-" + Guid.NewGuid().ToString("N") + ".wav");
+        try
+        {
+            WriteTestWav(wav);
+            var import = vm.ImportFluxWavAsync(wav);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (!import.IsCompleted && sw.Elapsed < TimeSpan.FromSeconds(30)) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); Thread.Sleep(5); }
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(import.IsCompleted && import.Result, vm.Status);
+            rig.Layout();
+            Assert.True(vm.FluxUserFilled);
+            bad.AddRange(Offenders(rig, "FLUXY filled user slot"));
+        }
+        finally { try { File.Delete(wav); } catch { /* best effort */ } }
+        vm.StructureChoice.Selected = vm.StructureChoice.Options[(int)Structure.Pad1];
+        rig.Layout();
+
         // every drawer tab (STEPS, PIANO ROLL, PATTERNS, SONG, TUNING, MIDI, SAMPLING, KEYBOARD)
         vm.SelectLayer(0);
         for (int tab = 0; tab < MainViewModel.DrawerKeys.Length; tab++)
@@ -334,6 +360,16 @@ public class HelpCoverageTests
         }
         vm.UiScale = 100;
         Assert.True(bad.Count == 0, bad.Count + " controls without a tooltip:\n" + string.Join("\n", bad.Distinct()));
+    }
+
+    private static void WriteTestWav(string path)
+    {
+        int rate = 32000, n = rate * 2;
+        using var w = new BinaryWriter(File.Create(path), Encoding.ASCII);
+        w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + n * 2); w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+        w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write(Encoding.ASCII.GetBytes("data")); w.Write(n * 2);
+        for (int i = 0; i < n; i++) w.Write((short)(12000 * Math.Sin(2 * Math.PI * 220 * i / rate) * (0.7 + 0.3 * Math.Sin(2 * Math.PI * 0.5 * i / rate))));
     }
 
     // ------------------------------------------------------------------ (c) context-dependent tooltips

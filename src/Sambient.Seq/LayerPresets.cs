@@ -131,11 +131,13 @@ public sealed class LayerPresetLibrary
     public LayerPresetLibrary(string? filePath = null) { FilePath = filePath; }
 
     public static IReadOnlyList<LayerPreset> Factory => FactoryList.Value;
+    /// <summary>The factory FLUXY presets (their own list; synth layers only), see <see cref="FluxyPresets"/>.</summary>
+    public static IReadOnlyList<LayerPreset> FactoryFluxy => FluxyPresets.All;
     public IReadOnlyList<LayerPreset> User => _user;
 
-    /// <summary>Factory presets followed by user presets that apply to the layer.</summary>
+    /// <summary>Factory presets, the factory FLUXY presets, then the user presets that apply to the layer.</summary>
     public IEnumerable<LayerPreset> ForLayer(int layer)
-        => Factory.Concat(_user).Where(p => p.IsCompatible(layer));
+        => Factory.Concat(FactoryFluxy).Concat(_user).Where(p => p.IsCompatible(layer));
 
     public static string NormalizeName(string? name)
     {
