@@ -28,6 +28,7 @@ mintákat, preseteket).
   - bármilyen bemeneti port, rétegenkénti csatornák, MIDI out;
   - clock master/slave, program change, knob pickup.
 - **Line in és sampling:** felvétel, WAV import/export; a minták a projektfájlba kerülnek.
+- **Preset-csomagok:** a `File → Import Preset Pack…` a natív `.sambientpack` fájlokat tölti be; a repóban van egy 30 presetes csomag (`presets/Sambient-Presets-Vol1.sambientpack`), lásd a [21. fejezetet](docs/hu/21-preset-csomagok.md).
 - **Ambient Ø import:** a saját LIVEN Ambient Ø pattern-exportjaidat (`.syx` / `.zip`) is be tudod tölteni.
 - **Hardveres stílusú, kompakt felület:**
   - LCD kijelző, LED-es gombok, spektrumanalizátor;
@@ -106,12 +107,12 @@ Részletek: [Telepítés és első indítás](docs/hu/01-telepites.md).
 |---|---|
 | `src/Sambient.Dsp` | oszcillátorok, wavetable-ök, szűrők, burkolók, effektek, zajok |
 | `src/Sambient.Engine` | rétegek, hangok, audiomotor, moduláció, hangolás, mérők |
-| `src/Sambient.Seq` | szekvenszer, pattern-paletták, projektek, presetek, Ambient Ø import |
+| `src/Sambient.Seq` | szekvenszer, pattern-paletták, projektek, presetek, Ambient Ø import, preset-csomagok |
 | `src/Sambient.Audio` | PortAudio (CoreAudio) ki- és bemenet |
 | `src/Sambient.Control` | MIDI, Launchkey MK3, beállítások helye |
 | `src/Sambient.App` | Avalonia felület, MVVM, súgórendszer |
 | `tests/` | xUnit és fej nélküli (headless) Avalonia tesztek |
-| `tools/` | MidiProbe; WaveDump (renderelés, preset-hangerő, Ambient Ø dump); NoiseDump |
+| `tools/` | MidiProbe; WaveDump (renderelés, preset-hangerő, Ambient Ø dump); NoiseDump; PresetPack (a 30 presetes csomag generátora, minőségi kapuk, demó-renderelés) |
 
 ## Licenc és jogok
 

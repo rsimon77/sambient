@@ -37,7 +37,7 @@ Egy sorban:
 
 - **PROJECT**: a projekt neve szerkeszthető mező. Írd át, és nyomj Entert az átnevezéshez.
 - A narancs **●** pont azt jelzi, hogy a projektnek vannak nem mentett változásai.
-- **FILE ▾**: a projekt menü (New, Open…, Recent, Save, Save As…, Revert to Saved, Import Ambient Ø preset…). Részletek a [13. fejezetben](13-projektek.md).
+- **FILE ▾**: a projekt menü (New, Open…, Recent, Save, Save As…, Revert to Saved, Import Ambient Ø preset…, Import Preset Pack…). Részletek a [13. fejezetben](13-projektek.md).
 - **AUDIO ▾**: kimeneti eszköz, pufferméret, UI-méret, a klasszikus polifónia-keret kapcsolója, az állapotsor és a kiesésszámláló (DROPOUTS) (lásd az [1. fejezetet](01-telepites.md)).
 
 A sor alatt a projektfájl elérési útja látszik (vagy `not saved yet`, ha a projektet még nem mentetted).

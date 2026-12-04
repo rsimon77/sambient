@@ -11,7 +11,7 @@
 | `src/Sambient.Control` | MIDI (portok, útvonalválasztás, clock, MIDI learn térkép), Launchkey-felismerés, felhasználói adatmappák | `MidiHub`, `MidiMap`, `PickupLatch`, `PortWatcher`, `LaunchkeyMk3Detector`, `AppDataPaths` |
 | `src/Sambient.App` | Avalonia felület, MVVM, súgó (tooltip) rendszer | `MainViewModel` (partial fájlok), `Views/*`, `Controls/*`, `Help/*`, `Projects/ProjectSession`, `PianoRoll/*`, `FxChain/*` |
 | `tests/*` | xUnit tesztek (lásd [tesztek-es-eszkozok.md](tesztek-es-eszkozok.md)) | |
-| `tools/*` | parancssori eszközök: `Sambient.WaveDump`, `Sambient.NoiseDump`, `Sambient.MidiProbe` | |
+| `tools/*` | parancssori eszközök: `Sambient.WaveDump`, `Sambient.NoiseDump`, `Sambient.MidiProbe`, `Sambient.PresetPack` | |
 
 ### Függőségi irány
 

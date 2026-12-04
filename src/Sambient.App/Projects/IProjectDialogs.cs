@@ -16,6 +16,8 @@ public interface IProjectDialogs
     Task<bool> AskRestoreAsync(AutosaveInfo info);
     /// <summary>File picker for Ambient Ø exports (.syx / .zip, multi-select); null when cancelled.</summary>
     Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory);
+    /// <summary>File picker for native preset packs (.sambientpack, multi-select); null when cancelled.</summary>
+    Task<IReadOnlyList<string>?> PickPresetPackPathsAsync(string initialDirectory) => Task.FromResult<IReadOnlyList<string>?>(null);
     /// <summary>The import dialog: the patterns found and the target slots; null when cancelled.</summary>
     Task<ImportPlan?> ChooseAmbientImportAsync(Project project, IReadOnlyList<AmbientFileResult> files);
     Task<bool> ConfirmAsync(string title, string message, string okText);

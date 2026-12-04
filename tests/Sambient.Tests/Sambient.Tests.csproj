@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the pack generator's builder, render and quality-gate code (tools/Sambient.PresetPack) is shared with the committed-pack test -->
+    <Compile Include="..\..\tools\Sambient.PresetPack\*.cs" Exclude="..\..\tools\Sambient.PresetPack\Program.cs" LinkBase="PresetPackTool" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Sambient.Dsp\Sambient.Dsp.csproj" />
     <ProjectReference Include="..\..\src\Sambient.Engine\Sambient.Engine.csproj" />
     <ProjectReference Include="..\..\src\Sambient.Audio\Sambient.Audio.csproj" />
