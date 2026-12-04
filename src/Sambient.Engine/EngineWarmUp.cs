@@ -58,6 +58,19 @@ public static class EngineWarmUp
             for (int l = 0; l < AudioEngine.SynthLayerCount; l++) e.SetParam(l, ParamId.Structure, (float)st);
             Render(2);
         }
+        // FLUXY: loop crossfades, sub octaves, balance extremes and the BACKTIDE scan (RampDown) on every layer, then back to ATMOS2
+        for (int l = 0; l < AudioEngine.SynthLayerCount; l++) { e.SetParam(l, ParamId.Structure, (float)Structure.Flux); e.SetParam(l, ParamId.ModShape, (float)LfoShape.RampDown); }
+        for (int k = 0; k < 3; k++)
+        {
+            for (int l = 0; l < AudioEngine.SynthLayerCount; l++)
+            {
+                e.SetParam(l, ParamId.FluxLoop, k); e.SetParam(l, ParamId.FluxSubOct, k * 2 - 2);
+                e.SetParam(l, ParamId.Balance, new[] { 0f, 63.5f, 127f }[k]); e.SetParam(l, ParamId.Harmonic, 20 + 50 * k);
+            }
+            Render(2);
+        }
+        for (int l = 0; l < AudioEngine.SynthLayerCount; l++) { e.SetParam(l, ParamId.Structure, (float)Structure.Atmos2); e.SetParam(l, ParamId.ModShape, 0f); e.SetParam(l, ParamId.Balance, 63.5f); }
+        Render(1);
 
         // ---- filter types on all layers
         foreach (FilterType ft in new[] { FilterType.LowPass, FilterType.HighPass, FilterType.BandPass, FilterType.Off, FilterType.LowPass })

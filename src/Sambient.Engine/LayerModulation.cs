@@ -15,13 +15,17 @@ public static class StructureInfo
         Structure.Pad2 => 3,
         Structure.Atmos1 => 1,
         Structure.Atmos2 => 2,
+        Structure.Flux => 2,       // sample + sub
         _ => 1,
     };
+
+    /// <summary>Highest <see cref="Structure"/> value, derived from the enum: the one clamp constant for parameter snapshots and the budget.</summary>
+    public static readonly int MaxIndex = (int)Enum.GetValues<Structure>().Max();
 
     /// <summary>Oscillator cost for the (optional) 34-oscillator "classic budget": ATMOS1 counts as 3.</summary>
     /// <summary>Oscillators a voice of this structure costs in the classic 34-oscillator budget (device spec: ATMOS1 3 — ring
     /// modulation; ATMOS2 3 — FM pair; DRONE 2; PAD 3), which can differ from the oscillators actually rendered.</summary>
-    public static int OscillatorCost(Structure s) => s is Structure.Atmos1 or Structure.Atmos2 ? 3 : OscillatorCount(s);
+    public static int OscillatorCost(Structure s) => s is Structure.Atmos1 or Structure.Atmos2 or Structure.Flux ? 3 : OscillatorCount(s);
 
     /// <summary>DRONE1/DRONE2: default octave -2 and the 20 s release range.</summary>
     public static bool IsDrone(Structure s) => s is Structure.Drone1 or Structure.Drone2;
@@ -72,6 +76,8 @@ internal sealed class LayerModulation
 
     // ---- parameter snapshot (refreshed by Update) ----
     public Structure Structure;
+    /// <summary>FLUXY only: LOOP crossfade 0 = SHORT, 1 = MED, 2 = LONG, and SUB OCT -2..+2 (snapshot; the voice smooths the sub pitch move).</summary>
+    public int FluxLoop, FluxSubOct;
     /// <summary>Smoothed PITCH / DETUNE / BALANCE / MOD DEPTH knob values (updated per sub-block).</summary>
     public float PitchUnits, DetuneKnob, BalanceKnob, ModDepthKnob;
     public float ModRateKnob;
@@ -134,7 +140,9 @@ internal sealed class LayerModulation
     {
         int i = _index;
         var p = _params;
-        Structure = (Structure)(int)Math.Clamp(p.Get(i, ParamId.Structure), 0f, 5f);
+        Structure = (Structure)(int)Math.Clamp(p.Get(i, ParamId.Structure), 0f, StructureInfo.MaxIndex);
+        FluxLoop = Math.Clamp((int)MathF.Round(p.Get(i, ParamId.FluxLoop)), 0, 2);
+        FluxSubOct = Math.Clamp((int)MathF.Round(p.Get(i, ParamId.FluxSubOct)), -2, 2);
         ModRateKnob = p.Get(i, ParamId.ModRate);
         ModShape = (LfoWave)(int)p.Get(i, ParamId.ModShape);
         L1Shape = (LfoWave)(int)p.Get(i, ParamId.Lfo1Shape);

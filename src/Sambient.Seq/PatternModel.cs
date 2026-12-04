@@ -16,7 +16,8 @@ public static class LockRules
     /// <summary>Layer parameters that cannot be locked: they reconfigure the layer or the sequencer itself rather than shape a sound.</summary>
     public static bool IsLockable(ParamId id) => id is not (ParamId.Mute or ParamId.SeqLength or ParamId.RndStep
         or ParamId.TuningKey or ParamId.StepNote or ParamId.Structure or ParamId.VoiceMode
-        or ParamId.ChordStyle or ParamId.ChordVoicing or ParamId.ChordInversion);
+        or ParamId.ChordStyle or ParamId.ChordVoicing or ParamId.ChordInversion
+        or ParamId.FluxSource);
 
     /// <summary>"Sound lock": WAVE, HARMONIC, Balance, PITCH, Detune, MOD rate and MOD depth together.</summary>
     public static readonly ParamId[] SoundLock =

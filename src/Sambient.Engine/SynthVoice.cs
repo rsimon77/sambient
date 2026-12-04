@@ -1,5 +1,6 @@
 using Sambient.Dsp.Envelopes;
 using Sambient.Dsp.Filters;
+using Sambient.Dsp.Flux;
 using Sambient.Dsp.Modulation;
 using Sambient.Dsp.Params;
 using Sambient.Dsp.Wavetables;
@@ -30,6 +31,10 @@ internal struct VoiceBlock
 ///   PAD2    2 Yang + Yin | osc2 = osc1 + 3 cent fixed chorus, osc3 (Yin) = note + PITCH + detune | balance osc1,2 &lt;-&gt; osc3
 ///   ATMOS1  1 Yang (costs 3 in the oscillator budget) | pitch = note + PITCH + detune | MOD = ring modulation of the output
 ///           out *= (1 - d) + d * lfo  (d = MOD depth/127: tremolo at low rates, metallic ring mod up to 2 kHz) | no balance
+///   FLUXY   (Structure.Flux, costs 3) sliced-sample oscillator + sub | WAVE = sub waveform (fixed mid HARMONIC), HARMONIC = slice position
+///           (0..127 -> slice 0..255, continuous), PITCH = sample transposition (the sub follows the note), DETUNE = sub detune,
+///           balance = sample <-> sub, SUB OCT = sub octave, LOOP = loop crossfade | MOD = scan around HARMONIC: width = MOD depth
+///           (+-127.5 slices at 127), reflected at the ends; MOD shape RampDown = BACKTIDE (reverse ramp with a slow forward drift)
 ///   ATMOS2  carrier (WAVE table, HARMONIC position) phase-modulated by a SINE modulator with self-feedback |
 ///           PITCH = modulator ratio 0.50..15.99 (1.00 at 0) | balance = FM amount (index 0..10 rad, square law) |
 ///           detune = modulator feedback (0..1.6 rad) | MOD sweeps the ratio +-1 octave. The FM index is limited per note so
@@ -74,6 +79,18 @@ internal sealed class SynthVoice
     private readonly float[] _gc = new float[MaxOsc], _gs = new float[MaxOsc], _gt = new float[MaxOsc];
     private readonly bool[] _act = new bool[MaxOsc];
     private bool _gInit;
+    // FLUXY state
+    private FluxOscillator _flux;
+    /// <summary>The FLUXY source the layer currently selects (set by the layer; a sounding voice keeps the one it started with).</summary>
+    internal FluxSource? FluxNext;
+    private FluxSource? _fluxSrc;
+    private float _subOff;                      // smoothed sub-oscillator octave offset in semitones
+    private bool _subInit;
+    private double _scanDrift;                  // BACKTIDE forward drift in slices, [0, 510)
+    private const float SubHarmonic = 32f;
+    /// <summary>Test hook: the slice position (0..255) FLUXY read at the most recent sample.</summary>
+    internal float LastScan;
+    private static readonly float[] LoopSeconds = [0.005f, 0.020f, 0.060f];
     private double _mPhase;                     // ATMOS2 modulator phase (cycles)
     private float _fb1, _fb2;                   // ATMOS2 modulator feedback memory
     private float _beta, _fbk;                  // ATMOS2 current index / feedback (ramped per chunk)
@@ -135,6 +152,15 @@ internal sealed class SynthVoice
         _vm = new VoiceModulator(sampleRate, (uint)(seed + 1) * 7919u);
         _sgStep = (float)(1.0 / (StructFadeSeconds * sampleRate));
         _vk = 1f - MathF.Exp(-1f / (0.002f * sampleRate));
+        _flux.SetSampleRate(sampleRate);
+    }
+
+    /// <summary>The voice starts (or switches to) FLUXY: take the layer's current source, restart the oscillator at the loop start.</summary>
+    private void AdoptFlux()
+    {
+        _fluxSrc = FluxNext;
+        _flux.SetSource(_fluxSrc);
+        _subInit = false; _scanDrift = 0;
     }
 
     private void TuningSlew(float tgt, int n)
@@ -170,6 +196,7 @@ internal sealed class SynthVoice
         _structLatch = true; _fade = 0; _sg = 1f;
         _gInit = false; _panInit = false;
         _mPhase = 0; _fb1 = _fb2 = 0f;
+        AdoptFlux();
         _vm.Retrigger();
         _notify = true;
         _filter.Reset(); _filterLatch = true;
@@ -306,7 +333,11 @@ internal sealed class SynthVoice
         // ---- structure latch / switch fade
         var target = m.Structure;
         if (_structLatch) { _structure = target; _structLatch = false; _fade = 0; _sg = 1f; _gInit = false; }
-        else if (_fade == -1 && _sg <= 0f) { _structure = target; _fade = 1; _gInit = false; _fb1 = _fb2 = 0f; }
+        else if (_fade == -1 && _sg <= 0f)
+        {
+            _structure = target; _fade = 1; _gInit = false; _fb1 = _fb2 = 0f;
+            if (target == Structure.Flux) AdoptFlux();
+        }
         else if (_fade == 0 && target != _structure) _fade = -1;
 
         // ---- pitch
@@ -392,6 +423,80 @@ internal sealed class SynthVoice
                 Finish(mixL, mixR, i, s, sgStep, hasOsc, hasLvl, envGain, vm);
             }
             _beta = betaT; _fbk = fbT;
+        }
+        else if (_structure == Structure.Flux)
+        {
+            var src = _fluxSrc;
+            float subTgt = 12f * m.FluxSubOct;
+            if (!_subInit) { _subOff = subTgt; _subInit = true; }
+            else _subOff += (subTgt - _subOff) * (1f - MathF.Exp(-n / (0.005f * _fs)));     // 5 ms glide, phase continuous
+            double step = 0.0;
+            if (src != null)
+            {
+                step = Math.Pow(2.0, (baseS + semisP - src.RootMidi) / 12.0) * src.SampleRate / _fs;
+                _flux.SetLoopFade(LoopSeconds[m.FluxLoop] * src.SampleRate);
+            }
+            _flux.BeginChunk(step, n);
+            var (ba, bb) = ParamCurves.BalanceGains(balKnob);
+            const float nrm = 0.85f;
+            _gt[0] = src != null ? ba * nrm : 0f;
+            _gt[1] = (src != null ? bb : 1f) * nrm;     // no source: the sub oscillator plays alone
+            for (int k = 0; k < 2; k++)
+            {
+                if (!_gInit) _gc[k] = _gt[k];
+                _gs[k] = (_gt[k] - _gc[k]) / n;
+                _act[k] = _gc[k] != 0f || _gt[k] != 0f;
+            }
+            _gInit = true;
+            m.CountOscillators((_act[0] ? 1 : 0) + (_act[1] ? 1 : 0));
+            if (_act[1])
+            {
+                double f1 = Hz(baseS + _subOff + det);
+                _osc[0].SetFrequency(f1, _fs);
+                if (_xfade > 0) _oscOld[0].SetFrequency(f1, _fs);
+            }
+
+            bool modOn = vm.ModD > 0f;
+            float amp = vm.ModD * 127.5f;
+            bool backtide = modOn && m.ModShape == Sambient.Dsp.Modulation.LfoWave.RampDown;
+            double driftInc = backtide ? ParamCurves.ModRateHz(m.ModRateKnob) * 0.125 * (vm.ModD * 255.0) / _fs : 0.0;
+            float xfT = _xfade > 0 ? 1f / _xfadeTotal : 0f;
+
+            for (int i = 0; i < n; i++)
+            {
+                float s = 0f;
+                if (_act[0])
+                {
+                    float h = harm0 + harmStep * i + (vm.HasHarm ? vm.Harm[i] : 0f);
+                    float scan = h * (255f / 127f);
+                    if (modOn)
+                    {
+                        scan += amp * vm.Mod[i];
+                        if (backtide) { _scanDrift += driftInc; if (_scanDrift >= 510.0) _scanDrift -= 510.0; scan += (float)_scanDrift; }
+                        scan -= 510f * MathF.Floor(scan * (1f / 510f));     // reflect at both ends: 0..255..0
+                        if (scan > 255f) scan = 510f - scan;
+                    }
+                    LastScan = scan;
+                    s = _flux.Next(scan) * _gc[0];
+                    _gc[0] += _gs[0];
+                }
+                if (_act[1])
+                {
+                    float xt = _xfade > 0 ? _xfade * xfT : 0f;
+                    _osc[0].SetPosition(SubHarmonic);
+                    float o = _osc[0].Next();
+                    if (xt > 0f)
+                    {
+                        _oscOld[0].SetPosition(SubHarmonic);
+                        o += (_oscOld[0].Next() - o) * xt;
+                    }
+                    s += o * _gc[1];
+                    _gc[1] += _gs[1];
+                }
+                if (_xfade > 0) _xfade--;
+                Finish(mixL, mixR, i, s, sgStep, hasOsc, hasLvl, envGain, vm);
+            }
+            _gc[0] = _gt[0]; _gc[1] = _gt[1];
         }
         else
         {
