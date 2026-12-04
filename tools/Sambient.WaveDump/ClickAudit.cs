@@ -407,6 +407,27 @@ public static class ClickAudit
         l.Add(G("FxAmount 0->127 (Overdrive)", GlobalParamId.FxAmount, 0, 127, p => { p.Set(GlobalParamId.FxType, (float)MasterFxType.Overdrive); }));
         l.Add(G("FxAmount 0->127 (Crush)", GlobalParamId.FxAmount, 0, 127, p => { p.Set(GlobalParamId.FxType, (float)MasterFxType.Crush); }));
         l.Add(G("FxSpeed 20->110 (Chorus)", GlobalParamId.FxSpeed, 20, 110, p => { p.Set(GlobalParamId.FxType, (float)MasterFxType.Chorus); p.Set(GlobalParamId.FxAmount, 90); }));
+
+        // ---- FLUXY (sliced-sample structure) on the PAD layer chord: position / scan / loop / sub / balance moves
+        void Fx(ParameterStore p) { p.Set(Pad, ParamId.Structure, (float)Structure.Flux); p.Set(Pad, ParamId.ModShape, 0); p.Set(Pad, ParamId.ModRate, 60); }
+        foreach (var (id, a, b) in new[] { (ParamId.Harmonic, 0f, 127f), (ParamId.Harmonic, 127f, 0f), (ParamId.Harmonic, 30f, 90f), (ParamId.ModDepth, 0f, 127f),
+                     (ParamId.ModDepth, 127f, 0f), (ParamId.ModRate, 20f, 120f), (ParamId.FluxLoop, 0f, 2f), (ParamId.FluxLoop, 2f, 0f), (ParamId.FluxLoop, 1f, 2f),
+                     (ParamId.FluxSubOct, 0f, -2f), (ParamId.FluxSubOct, -2f, 2f), (ParamId.Balance, 0f, 127f), (ParamId.Balance, 127f, 0f), (ParamId.Balance, 20f, 100f),
+                     (ParamId.Pitch, 0f, 120f), (ParamId.Pitch, 0f, -240f), (ParamId.Detune, 63.5f, 127f), (ParamId.Wave, 3f, 8f) })
+        {
+            var (i3, a3, b3) = (id, a, b);
+            l.Add(S($"Flux {i3} {a3}->{b3}", p => { Fx(p); p.Set(Pad, i3, a3); }, e => e.SetParam(Pad, i3, b3)));
+        }
+        foreach (int shape in new[] { (int)LfoShape.Saw, (int)LfoShape.ReverseSaw, (int)LfoShape.Triangle, (int)LfoShape.SmoothRandom, (int)LfoShape.RampDown, (int)LfoShape.Random })
+        {
+            int sh = shape;
+            l.Add(S($"Flux ModShape {(LfoShape)sh} scan 0->127", p => { Fx(p); p.Set(Pad, ParamId.ModShape, sh); p.Set(Pad, ParamId.ModRate, 80); p.Set(Pad, ParamId.Harmonic, 60); },
+                e => e.SetParam(Pad, ParamId.ModDepth, 127)));
+        }
+        l.Add(S("Flux Harmonic LFO depth 0->127", p => { Fx(p); p.Set(Pad, ParamId.Lfo1Assign, (float)LfoAssign.Harmonic); p.Set(Pad, ParamId.Lfo1Rate, 70); p.Set(Pad, ParamId.Lfo1Depth, 0); },
+            e => e.SetParam(Pad, ParamId.Lfo1Depth, 127)));
+        l.Add(S("Flux Unison retrigger", p => { Fx(p); p.Set(Pad, ParamId.VoiceMode, 3); }, e => { e.NoteOn(Pad, 60, 100); e.NoteOn(Pad, 64, 100); }));
+        l.Add(S("Flux Octave 0->1", p => Fx(p), e => e.SetParam(Pad, ParamId.Octave, 1)));
         return l;
     }
 

@@ -1,7 +1,7 @@
 namespace Sambient.Engine;
 
-/// <summary>BlendWave structures (see PLAN.md 4.2).</summary>
-public enum Structure { Drone1, Drone2, Pad1, Pad2, Atmos1, Atmos2 }
+/// <summary>BlendWave structures (see PLAN.md 4.2). Values are stored in projects and palettes: only ever APPEND. <see cref="Flux"/> is FLUXY, the sliced-sample structure.</summary>
+public enum Structure { Drone1, Drone2, Pad1, Pad2, Atmos1, Atmos2, Flux }
 
 /// <summary>The 24 LFO / MOD waveforms of the original, in display order.</summary>
 public enum LfoShape

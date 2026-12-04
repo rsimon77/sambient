@@ -1,4 +1,5 @@
 using Sambient.Dsp.Filters;
+using Sambient.Dsp.Flux;
 using Sambient.Dsp.Params;
 using Sambient.Dsp.Wavetables;
 
@@ -30,6 +31,8 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
     private readonly float _fs;
     private readonly ParameterStore _params;
     private readonly WavetableBank _bank;
+    private readonly IFluxSourceProvider _flux;
+    private FluxSource? _fluxSrc;
     private readonly SynthVoice[] _voices = new SynthVoice[VoiceCount];
     private readonly float[] _mix = new float[SubBlock], _mixR = new float[SubBlock];
     private readonly LayerModulation _mod;
@@ -62,9 +65,10 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
     LayerModulation IModulatedLayer.Mod => _mod;
     public Wavetable? CurrentTable => _table;
 
-    public SynthLayer(int index, float sampleRate, ParameterStore parameters, WavetableBank bank)
+    public SynthLayer(int index, float sampleRate, ParameterStore parameters, WavetableBank bank, IFluxSourceProvider? flux = null)
     {
         _index = index; _fs = sampleRate; _params = parameters; _bank = bank;
+        _flux = flux ?? BuiltInFluxProvider.Instance;
         _ctl = new VoiceModeController(parameters, index, sampleRate, this, unisonSupported: true);
         _chord = new ChordMapper(parameters, index);
         _mod = new LayerModulation(index, sampleRate, parameters);
@@ -317,6 +321,18 @@ public sealed class SynthLayer : ILayer, IVoiceSink, IModulatedLayer
             // nothing playing yet and requested wave not ready: use whatever fallback is built (e.g. SIN.S)
             var t = _bank.Get(wave);
             if (t != null) _table = t;
+        }
+
+        // FLUXY source: resolved once per block (wait-free read), only while the structure is FLUX. A sounding voice keeps the
+        // reference it started with; new notes (and a switch of a sounding voice to FLUX) pick up the current one.
+        if (_mod.Structure == Structure.Flux)
+        {
+            var fs = _flux.Get((int)MathF.Round(_params.Get(i, ParamId.FluxSource)));
+            if (!ReferenceEquals(fs, _fluxSrc))
+            {
+                _fluxSrc = fs;
+                foreach (var v in _voices) v.FluxNext = fs;
+            }
         }
 
         float harm = _params.Get(i, ParamId.Harmonic) + _modWheel * ModWheelHarmonicRange;

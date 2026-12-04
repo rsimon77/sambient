@@ -100,6 +100,14 @@ public enum ParamId
     // ---- Grain send (appended; lockable like the other sends) ----
     /// <summary>Send to the GRAIN bus 0..127 (post level, post pan; 0 = OFF).</summary>
     GrainSend,
+
+    // ---- FLUXY (sliced-sample structure; appended, old projects simply lack them) ----
+    /// <summary>FLUXY source, 1-based: 1..12 factory sources, 13..20 the user slots U1..U8. A layer setting (not lockable).</summary>
+    FluxSource,
+    /// <summary>FLUXY LOOP crossfade: 0 = SHORT (about 5 ms), 1 = MED (20 ms), 2 = LONG (60 ms).</summary>
+    FluxLoop,
+    /// <summary>FLUXY SUB OCT -2..+2: octave offset of the sub oscillator against the note.</summary>
+    FluxSubOct,
 }
 
 /// <summary>Global parameters.</summary>
@@ -216,7 +224,7 @@ public static class ParamTable
         new(0, 127, 0, false),      // ShimmerSend
         new(0, 1, 0, true),         // Mute
         new(0, 1, 0, true),         // NoisePlayMode
-        new(0, 5, 2, true),         // Structure (PAD1)
+        new(0, StructureInfo.MaxIndex, 2, true),   // Structure (PAD1)
         new(-240, 240, 0, true),    // Pitch
         new(0, 127, 63.5f, false),  // Detune (center = 0)
         new(0, 127, 63.5f, false),  // Balance (center)
@@ -246,6 +254,9 @@ public static class ParamTable
         new(0, 2, 0, true),         // ChordVoicing (CLOSE)
         new(0, 3, 0, true),         // ChordInversion
         new(0, 127, 0, false),      // GrainSend (OFF)
+        new(1, 20, 1, true),        // FluxSource (1)
+        new(0, 2, 1, true),         // FluxLoop (MED)
+        new(-2, 2, 0, true),        // FluxSubOct (0)
     ];
 
     private static readonly ParamInfo[] Global =

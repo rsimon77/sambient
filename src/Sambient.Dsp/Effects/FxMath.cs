@@ -35,13 +35,7 @@ internal static class FxMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float Hermite(float xm1, float x0, float x1, float x2, float f)
-    {
-        float c1 = 0.5f * (x1 - xm1);
-        float c2 = xm1 - 2.5f * x0 + 2f * x1 - 0.5f * x2;
-        float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
-        return ((c3 * f + c2) * f + c1) * f + x0;
-    }
+    public static float Hermite(float xm1, float x0, float x1, float x2, float f) => Hermite4.Interpolate(xm1, x0, x1, x2, f);
 
     /// <summary>
     /// Reads a power-of-two circular buffer <paramref name="delay"/> samples behind the write index

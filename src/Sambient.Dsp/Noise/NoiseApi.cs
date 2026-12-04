@@ -209,11 +209,5 @@ public struct SamplePlayer
         _pos = pos;
     }
 
-    private static float Hermite(float ym1, float y0, float y1, float y2, float x)
-    {
-        float c1 = 0.5f * (y1 - ym1);
-        float c2 = ym1 - 2.5f * y0 + 2f * y1 - 0.5f * y2;
-        float c3 = 0.5f * (y2 - ym1) + 1.5f * (y0 - y1);
-        return ((c3 * x + c2) * x + c1) * x + y0;
-    }
+    private static float Hermite(float ym1, float y0, float y1, float y2, float x) => Hermite4.Interpolate(ym1, y0, y1, y2, x);
 }

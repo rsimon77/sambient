@@ -1,5 +1,6 @@
 using Sambient.Audio;
 using Sambient.Dsp.Effects;
+using Sambient.Dsp.Flux;
 using Sambient.Dsp.Noise;
 using Sambient.Dsp.Params;
 using Sambient.Dsp.Wavetables;
@@ -108,8 +109,11 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     /// <summary>Attaches (or with null detaches) the ring that an input stream writes into. Any thread.</summary>
     public void AttachInput(InputRing? ring) => _line.Attach(ring);
 
-    public AudioEngine(int sampleRate, ParameterStore? parameters = null, WavetableBank? bank = null, NoiseBank? noise = null, GrainPatchBank? grainPatches = null)
+    public AudioEngine(int sampleRate, ParameterStore? parameters = null, WavetableBank? bank = null, NoiseBank? noise = null, GrainPatchBank? grainPatches = null,
+        IFluxSourceProvider? flux = null)
     {
+        // the default provider builds its synthetic source here (constructor thread), never lazily on the audio thread
+        flux ??= BuiltInFluxProvider.Instance;
         GrainPatchBank = grainPatches ?? new GrainPatchBank();
         SampleRate = sampleRate;
         Parameters = parameters ?? new ParameterStore();
@@ -119,7 +123,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         for (int i = 0; i < SynthLayerCount; i++)
         {
             Bank.EnsureBuiltAsync((int)Parameters.Get(i, ParamId.Wave));
-            _synthLayers[i] = new SynthLayer(i, sampleRate, Parameters, Bank);
+            _synthLayers[i] = new SynthLayer(i, sampleRate, Parameters, Bank, flux);
             _layers[i] = _synthLayers[i];
         }
         Bank.EnsureBuiltAsync(WavetableBank.FallbackIndex);

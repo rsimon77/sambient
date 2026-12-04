@@ -88,7 +88,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -135,7 +138,10 @@
       "ChordStyle": 4,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 50
+      "GrainSend": 50,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -182,7 +188,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -229,7 +238,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -489,7 +501,10 @@
       "ChordStyle": 2,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -536,7 +551,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -583,7 +601,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -630,7 +651,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -846,7 +870,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 17,
@@ -893,7 +920,10 @@
       "ChordStyle": 1,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -940,7 +970,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -987,7 +1020,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -1222,7 +1258,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -1269,7 +1308,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -1316,7 +1358,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -1363,7 +1408,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -1577,7 +1625,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -1624,7 +1675,10 @@
       "ChordStyle": 8,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -1671,7 +1725,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -1718,7 +1775,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -1956,7 +2016,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -2003,7 +2066,10 @@
       "ChordStyle": 1,
       "ChordVoicing": 2,
       "ChordInversion": 1,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -2050,7 +2116,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 45
+      "GrainSend": 45,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -2097,7 +2166,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -2338,7 +2410,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -2385,7 +2460,10 @@
       "ChordStyle": 2,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -2432,7 +2510,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -2479,7 +2560,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -2684,7 +2768,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 20,
@@ -2731,7 +2818,10 @@
       "ChordStyle": 7,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -2778,7 +2868,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 30
+      "GrainSend": 30,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -2825,7 +2918,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -3063,7 +3159,10 @@
       "ChordStyle": 12,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 30
+      "GrainSend": 30,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -3110,7 +3209,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -3157,7 +3259,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -3204,7 +3309,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -3508,7 +3616,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -3555,7 +3666,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 35
+      "GrainSend": 35,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -3602,7 +3716,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -3649,7 +3766,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -3944,7 +4064,10 @@
       "ChordStyle": 1,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -3991,7 +4114,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -4038,7 +4164,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 80
+      "GrainSend": 80,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -4085,7 +4214,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -4323,7 +4455,10 @@
       "ChordStyle": 9,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -4370,7 +4505,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -4417,7 +4555,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -4464,7 +4605,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -4757,7 +4901,10 @@
       "ChordStyle": 16,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -4804,7 +4951,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -4851,7 +5001,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 7,
@@ -4898,7 +5051,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -5257,7 +5413,10 @@
       "ChordStyle": 10,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -5304,7 +5463,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -5351,7 +5513,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 30
+      "GrainSend": 30,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 2,
@@ -5398,7 +5563,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -5691,7 +5859,10 @@
       "ChordStyle": 1,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -5738,7 +5909,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 25
+      "GrainSend": 25,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -5785,7 +5959,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -5832,7 +6009,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -6103,7 +6283,10 @@
       "ChordStyle": 13,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -6150,7 +6333,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -6197,7 +6383,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 5,
@@ -6244,7 +6433,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -6548,7 +6740,10 @@
       "ChordStyle": 4,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -6595,7 +6790,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 26,
@@ -6642,7 +6840,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 1,
@@ -6689,7 +6890,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 45
+      "GrainSend": 45,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -7012,7 +7216,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 21,
@@ -7059,7 +7266,10 @@
       "ChordStyle": 8,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 30
+      "GrainSend": 30,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -7106,7 +7316,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 5,
@@ -7153,7 +7366,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 30
+      "GrainSend": 30,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -7380,7 +7596,10 @@
       "ChordStyle": 1,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -7427,7 +7646,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -7474,7 +7696,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 6,
@@ -7521,7 +7746,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -7792,7 +8020,10 @@
       "ChordStyle": 2,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -7839,7 +8070,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -7886,7 +8120,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 2,
@@ -7933,7 +8170,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -8193,7 +8433,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 21,
@@ -8240,7 +8483,10 @@
       "ChordStyle": 5,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -8287,7 +8533,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 7,
@@ -8334,7 +8583,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -8636,7 +8888,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -8683,7 +8938,10 @@
       "ChordStyle": 2,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -8730,7 +8988,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -8777,7 +9038,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -9279,7 +9543,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -9326,7 +9593,10 @@
       "ChordStyle": 15,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -9373,7 +9643,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 25
+      "GrainSend": 25,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -9420,7 +9693,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -10036,7 +10312,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 17,
@@ -10083,7 +10362,10 @@
       "ChordStyle": 13,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -10130,7 +10412,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 20
+      "GrainSend": 20,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -10177,7 +10462,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -10803,7 +11091,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -10850,7 +11141,10 @@
       "ChordStyle": 9,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -10897,7 +11191,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -10944,7 +11241,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -11884,7 +12184,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -11931,7 +12234,10 @@
       "ChordStyle": 12,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -11978,7 +12284,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -12025,7 +12334,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -12720,7 +13032,10 @@
       "ChordStyle": 11,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -12767,7 +13082,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -12814,7 +13132,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 50
+      "GrainSend": 50,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -12861,7 +13182,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -13178,7 +13502,10 @@
       "ChordStyle": 6,
       "ChordVoicing": 1,
       "ChordInversion": 0,
-      "GrainSend": 60
+      "GrainSend": 60,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -13225,7 +13552,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 4,
@@ -13272,7 +13602,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 5,
@@ -13319,7 +13652,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -13557,7 +13893,10 @@
       "ChordStyle": 7,
       "ChordVoicing": 2,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -13604,7 +13943,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 3,
@@ -13651,7 +13993,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 40
+      "GrainSend": 40,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 1,
@@ -13698,7 +14043,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
@@ -13958,7 +14306,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 22,
@@ -14005,7 +14356,10 @@
       "ChordStyle": 11,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 35
+      "GrainSend": 35,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 25,
@@ -14052,7 +14406,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     },
     {
       "Wave": 8,
@@ -14099,7 +14456,10 @@
       "ChordStyle": 0,
       "ChordVoicing": 0,
       "ChordInversion": 0,
-      "GrainSend": 0
+      "GrainSend": 0,
+      "FluxSource": 1,
+      "FluxLoop": 1,
+      "FluxSubOct": 0
     }
   ],
   "tracks": [
