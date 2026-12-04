@@ -3,7 +3,7 @@ using Avalonia;
 namespace Sambient.App.FxChain;
 
 /// <summary>The blocks of the signal-flow strip, in no particular order (see <see cref="FxChainLayout.Order"/> for the flow order).</summary>
-public enum FxBlock { Line, Layers, Sends, Reverb, MasterFx, PatternLevel, Volume, Out }
+public enum FxBlock { Line, Layers, Sends, Grain, Reverb, MasterFx, PatternLevel, Volume, Out }
 
 /// <summary>
 /// One snapshot of everything the FX chain strip shows (levels are linear peaks, 0..~1; texts are ready to draw). Built by the
@@ -16,6 +16,11 @@ public sealed class FxChainState
     public int SelectedLayer { get; init; }
     public float SendReverb { get; init; }
     public float SendShimmer { get; init; }
+    public float SendGrain { get; init; }
+    public string GrainText { get; init; } = "";
+    /// <summary>No layer / line-in send feeds the grain effect: its block is dimmed.</summary>
+    public bool GrainOff { get; init; }
+    public float GrainLevel { get; init; }
     public string ReverbText { get; init; } = "";
     public bool ReverbOff { get; init; }
     public float ReverbLevel { get; init; }
@@ -47,14 +52,14 @@ public static class FxChainLayout
     public const double Gap = 16, MinBlockW = 52;
 
     /// <summary>
-    /// The blocks left to right in the order the signal passes them: [LINE IN] LAYERS SENDS REVERB, then MASTER FX and PTN LVL in
+    /// The blocks left to right in the order the signal passes them: [LINE IN] LAYERS SENDS GRAIN REVERB (the grain return also feeds the reverb), then MASTER FX and PTN LVL in
     /// the engine's order (POST: pattern level first, then the FX; PRE: FX first), then VOL and OUT.
     /// </summary>
     public static IReadOnlyList<FxBlock> Order(bool pre, bool lineActive)
     {
-        var l = new List<FxBlock>(8);
+        var l = new List<FxBlock>(9);
         if (lineActive) l.Add(FxBlock.Line);
-        l.Add(FxBlock.Layers); l.Add(FxBlock.Sends); l.Add(FxBlock.Reverb);
+        l.Add(FxBlock.Layers); l.Add(FxBlock.Sends); l.Add(FxBlock.Grain); l.Add(FxBlock.Reverb);
         if (pre) { l.Add(FxBlock.MasterFx); l.Add(FxBlock.PatternLevel); }
         else { l.Add(FxBlock.PatternLevel); l.Add(FxBlock.MasterFx); }
         l.Add(FxBlock.Volume); l.Add(FxBlock.Out);
@@ -63,7 +68,7 @@ public static class FxChainLayout
 
     private static double Weight(FxBlock b) => b switch
     {
-        FxBlock.Layers => 1.3, FxBlock.Sends => 1.0, FxBlock.Reverb => 1.3, FxBlock.MasterFx => 1.3,
+        FxBlock.Layers => 1.3, FxBlock.Sends => 1.0, FxBlock.Grain => 1.2, FxBlock.Reverb => 1.3, FxBlock.MasterFx => 1.3,
         FxBlock.PatternLevel => 0.9, FxBlock.Volume => 0.9, FxBlock.Out => 1.0, _ => 0.9,
     };
 

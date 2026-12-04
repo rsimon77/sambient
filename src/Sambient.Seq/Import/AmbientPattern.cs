@@ -7,7 +7,7 @@ public readonly record struct AmbientLfo(int Assign, int Shape, int Trig, int De
 
 /// <summary>
 /// One layer's sound block (SQPM, 40 bytes) with named accessors over the raw bytes. Unknown bytes are kept in <see cref="Raw"/>.
-/// Offsets and confidences: docs/sonicware-ambient-pattern-format.md.
+/// Offsets and confidences: docs/ambient-pattern-format.md.
 /// </summary>
 public sealed class AmbientLayerBlock
 {

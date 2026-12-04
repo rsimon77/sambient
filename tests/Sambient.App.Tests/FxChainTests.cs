@@ -18,12 +18,12 @@ public class FxChainTests
     [Fact]
     public void Order_PostPutsThePatternLevelBeforeTheFx_PreTheOtherWayRound()
     {
-        Assert.Equal([FxBlock.Layers, FxBlock.Sends, FxBlock.Reverb, FxBlock.PatternLevel, FxBlock.MasterFx, FxBlock.Volume, FxBlock.Out],
+        Assert.Equal([FxBlock.Layers, FxBlock.Sends, FxBlock.Grain, FxBlock.Reverb, FxBlock.PatternLevel, FxBlock.MasterFx, FxBlock.Volume, FxBlock.Out],
             FxChainLayout.Order(pre: false, lineActive: false));
-        Assert.Equal([FxBlock.Layers, FxBlock.Sends, FxBlock.Reverb, FxBlock.MasterFx, FxBlock.PatternLevel, FxBlock.Volume, FxBlock.Out],
+        Assert.Equal([FxBlock.Layers, FxBlock.Sends, FxBlock.Grain, FxBlock.Reverb, FxBlock.MasterFx, FxBlock.PatternLevel, FxBlock.Volume, FxBlock.Out],
             FxChainLayout.Order(pre: true, lineActive: false));
         Assert.Equal(FxBlock.Line, FxChainLayout.Order(false, true)[0]);                   // the running line input is an extra source in front
-        Assert.Equal(8, FxChainLayout.Order(true, true).Count);
+        Assert.Equal(9, FxChainLayout.Order(true, true).Count);
     }
 
     [Theory]
@@ -127,11 +127,11 @@ public class FxChainTests
 
         rig.Vm.FxPre = false; rig.Vm.Tick(); rig.Layout();
         Assert.False(rig.Vm.FxChain.Pre);
-        Assert.Equal(FxBlock.PatternLevel, strip.Blocks[3].Block);
+        Assert.Equal(FxBlock.PatternLevel, strip.Blocks[4].Block);
         rig.Vm.FxPre = true; rig.Vm.Tick(); rig.Layout();
         Assert.True(rig.Vm.FxChain.Pre);
-        Assert.Equal(FxBlock.MasterFx, strip.Blocks[3].Block);
-        Assert.Equal(FxBlock.PatternLevel, strip.Blocks[4].Block);
+        Assert.Equal(FxBlock.MasterFx, strip.Blocks[4].Block);
+        Assert.Equal(FxBlock.PatternLevel, strip.Blocks[5].Block);
     }
 
     [AvaloniaFact]

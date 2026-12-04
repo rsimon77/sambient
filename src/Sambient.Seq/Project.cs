@@ -322,6 +322,52 @@ public sealed class Project
         }
     }
 
+    // ------------------------------------------------------------ GRAIN user patches
+
+    private readonly Dictionary<string, Sambient.Dsp.Effects.GrainParams> _grainPatches = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>User GRAIN patches stored over factory patches: factory patch name -> base parameters (a copy; empty = all factory).</summary>
+    public Dictionary<string, Sambient.Dsp.Effects.GrainParams> GetGrainPatches()
+    {
+        lock (_gate) return new Dictionary<string, Sambient.Dsp.Effects.GrainParams>(_grainPatches, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Stores a user patch over the factory patch of this name. False for an unknown name or unchanged values; true (and dirty) otherwise.</summary>
+    public bool SetGrainPatch(string name, Sambient.Dsp.Effects.GrainParams p)
+    {
+        int idx = Sambient.Dsp.Effects.GrainPatches.IndexOf(name);
+        if (idx < 0) return false;
+        string key = Sambient.Dsp.Effects.GrainPatches.Factory[idx].Name;
+        p = p.Clamped();
+        lock (_gate) { if (_grainPatches.TryGetValue(key, out var old) && old == p) return false; _grainPatches[key] = p; }
+        MarkDirty();
+        return true;
+    }
+
+    /// <summary>Removes the user patch of this name (the factory patch applies again). True (and dirty) when there was one.</summary>
+    public bool ClearGrainPatch(string name)
+    {
+        int idx = Sambient.Dsp.Effects.GrainPatches.IndexOf(name);
+        if (idx < 0) return false;
+        lock (_gate) { if (!_grainPatches.Remove(Sambient.Dsp.Effects.GrainPatches.Factory[idx].Name)) return false; }
+        MarkDirty();
+        return true;
+    }
+
+    /// <summary>Loader path: replaces the user patches (unknown names are dropped) without touching the dirty flag.</summary>
+    internal void LoadGrainPatches(IEnumerable<KeyValuePair<string, Sambient.Dsp.Effects.GrainParams>> patches)
+    {
+        lock (_gate)
+        {
+            _grainPatches.Clear();
+            foreach (var kv in patches)
+            {
+                int idx = Sambient.Dsp.Effects.GrainPatches.IndexOf(kv.Key);
+                if (idx >= 0) _grainPatches[Sambient.Dsp.Effects.GrainPatches.Factory[idx].Name] = kv.Value.Clamped();
+            }
+        }
+    }
+
     internal void LoadMeta(string name, ProjectSettings settings)
     {
         lock (_gate) { _name = NormalizeName(name); _settings = settings.Normalized(); }

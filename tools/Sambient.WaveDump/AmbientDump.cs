@@ -4,7 +4,7 @@ using Sambient.Seq.Import;
 
 namespace Sambient.Tools;
 
-/// <summary>--ambient-dump &lt;file.syx|zip&gt;: prints the decoded fields of Sonicware Ambient pattern exports per layer / track, plus the conversion warnings.</summary>
+/// <summary>--ambient-dump &lt;file.syx|zip&gt;: prints the decoded fields of Ambient Ø pattern exports per layer / track, plus the conversion warnings.</summary>
 internal static class AmbientDump
 {
     public static int Run(string path, IReadOnlyDictionary<string, string>? opts = null)

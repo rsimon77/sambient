@@ -7,6 +7,9 @@ public interface ILayer
     int ActiveVoices { get; }
     void NoteOn(int note, int velocity);
     void NoteOff(int note);
+    /// <summary>Note-on from the sequencer (bypasses the chord mapper: recorded chords are stored as single notes).</summary>
+    void SeqNoteOn(int note, int velocity) => NoteOn(note, velocity);
+    void SeqNoteOff(int note) => NoteOff(note);
     void AllNotesOff();
     /// <summary>HOLD: latch the key, or release it if already latched.</summary>
     void HoldToggle(int note, int velocity);

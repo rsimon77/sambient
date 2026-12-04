@@ -8,3 +8,16 @@ obj/
 publish/
 TestResults/
 .claude/worktrees/
+
+# Public repo: never commit firmware, device exports, user projects or audio recordings
+*.syx
+*.zip
+*.wav
+*.flac
+*.mp3
+*.aif
+*.aiff
+*.sambient
+*.sambient.bak
+_reference/
+artifacts/

@@ -1,7 +1,10 @@
 namespace Sambient.Dsp.Effects;
 
-/// <summary>Reverb types of the original device: Small / Large / Infinity × L / M / H.</summary>
-public enum ReverbType { Off, SmallL, SmallM, SmallH, LargeL, LargeM, LargeH, InfinityL, InfinityM, InfinityH }
+/// <summary>
+/// Reverb types of the original device: Small / Large / Infinity × L / M / H, plus MIRAGE (appended: a long, diffuse, chorused tail whose delay
+/// lines are modulated by slow random walks, so the tail wobbles slightly in pitch; RT60 about 14 s, not infinite).
+/// </summary>
+public enum ReverbType { Off, SmallL, SmallM, SmallH, LargeL, LargeM, LargeH, InfinityL, InfinityM, InfinityH, Mirage }
 
 /// <summary>
 /// Send-bus shimmer reverb: input allpass diffusion + pre-delay feeding an 8-line feedback delay network
@@ -20,6 +23,7 @@ public sealed class ShimmerReverb
         new[] { 1087, 1291, 1523, 1747, 1993, 2237, 2503, 2791 },
         new[] { 1789, 2243, 2753, 3299, 3851, 4423, 5023, 5693 },
         new[] { 2909, 3517, 4219, 4909, 5701, 6451, 7229, 8087 },
+        new[] { 2203, 2753, 3361, 4021, 4691, 5393, 6143, 6959 },     // Mirage
     };
 
     // RT60 in seconds [size][tone L, M, H], measured at the loop's broadband level (damping shortens the highs further).
@@ -28,12 +32,13 @@ public sealed class ShimmerReverb
         new[] { 1.5f, 1.9f, 2.3f },
         new[] { 6.6f, 7.2f, 8.6f },
         new[] { 140f, 170f, 220f },
+        new[] { 12f, 14f, 16f },                                      // Mirage (only the middle tone is used)
     };
     private static readonly float[] DampHz = { 1700f, 5000f, 11000f };
     private static readonly float[] DampHzInfinity = { 2600f, 6000f, 12000f };
     private static readonly float[] InLpHz = { 3200f, 9000f, 17000f };
-    private static readonly float[] PreDelayMs = { 7f, 22f, 38f };
-    private static readonly float[] ShimmerFbMax = { 0.40f, 0.45f, 0.30f };
+    private static readonly float[] PreDelayMs = { 7f, 22f, 38f, 30f };
+    private static readonly float[] ShimmerFbMax = { 0.40f, 0.45f, 0.30f, 0.35f };
     private static readonly int[] AllpassBase = { 142, 107, 379, 277, 163, 113, 349, 251 }; // L: first 4, R: last 4 (@ 48 kHz)
 
     private readonly float _fs;
@@ -47,6 +52,15 @@ public sealed class ShimmerReverb
     private readonly float[] _v = new float[N];
     private readonly float[] _modS = new float[N], _modC = new float[N], _modW = new float[N];
     private float _modDepth;
+    // MIRAGE: slow random-walk modulation of the delay lines (instead of / on top of the sine) + a short chorus on the wet output
+    private readonly float[] _rndCur = new float[N], _rndTgt = new float[N];
+    private readonly int[] _rndCnt = new int[N];
+    private float _rndDepth, _rndCoef;
+    private uint _rngState = 0x2545F491u;
+    private readonly float[] _chL, _chR;
+    private readonly int _chMask;
+    private int _chW;
+    private float _chPh1, _chPh2, _chInc1, _chInc2, _chDepth, _chBase;
 
     private readonly AllpassStage[] _apL = new AllpassStage[4], _apR = new AllpassStage[4];
     private readonly float[] _pdL, _pdR;
@@ -85,6 +99,11 @@ public sealed class ShimmerReverb
         }
         int pd = FxMath.NextPow2((int)(0.06f * sampleRate) + 8);
         _pdL = new float[pd]; _pdR = new float[pd]; _pdMask = pd - 1;
+        int ch = FxMath.NextPow2((int)(0.05f * sampleRate) + 8);
+        _chL = new float[ch]; _chR = new float[ch]; _chMask = ch - 1;
+        _chBase = 0.014f * sampleRate; _chDepth = 0.0035f * sampleRate;
+        _chInc1 = FxMath.TwoPi * 0.31f / sampleRate; _chInc2 = FxMath.TwoPi * 0.43f / sampleRate;
+        _rndCoef = FxMath.SmoothCoef(0.7f, sampleRate);
         _shL = new OctaveUpShifter(sampleRate);
         _shR = new OctaveUpShifter(sampleRate, 0.081f); // slightly different grain: decorrelates the two channels
         _shLpA = FxMath.OnePoleCoef(7000f, sampleRate);
@@ -114,7 +133,7 @@ public sealed class ShimmerReverb
     }
 
     private static int SizeOf(ReverbType t) => ((int)t - 1) / 3;
-    private static int ToneOf(ReverbType t) => ((int)t - 1) % 3;
+    private static int ToneOf(ReverbType t) => t == ReverbType.Mirage ? 1 : ((int)t - 1) % 3;
 
     /// <summary>Wet return level, hardware units 0..127 ("shift + reverb" knob).</summary>
     public void SetMix(float mix0To127)
@@ -160,6 +179,10 @@ public sealed class ShimmerReverb
         _shEnv = _shFbS = _lastWetL = _lastWetR = 0f;
         _inLpL = _inLpR = _inHpL = _inHpR = 0f;
         _w = 0; _pdW = 0;
+        Array.Clear(_chL); Array.Clear(_chR);
+        _chW = 0; _chPh1 = 0f; _chPh2 = 1.7f;
+        _rngState = 0x2545F491u;
+        for (int i = 0; i < N; i++) { _rndCur[i] = 0f; _rndTgt[i] = 0f; _rndCnt[i] = 1 + i * 1500; }
     }
 
     private void SnapSmoothers()
@@ -177,7 +200,8 @@ public sealed class ShimmerReverb
         _size = SizeOf(t);
         float k = _fs / BaseRate;
         for (int i = 0; i < N; i++) _len[i] = Odd(LineLengths[_size][i] * k);
-        _modDepth = (_size == 2 ? 20f : 11f) * k;
+        _modDepth = (_size == 3 ? 20f : _size == 2 ? 20f : 11f) * k;
+        _rndDepth = _size == 3 ? 30f * k : 0f;
         for (int i = 0; i < N; i++) _modW[i] = FxMath.TwoPi * (0.17f + 0.071f * i) / _fs;
         _pdDelay = PreDelayMs[_size] * 0.001f * _fs;
         Retune(t);
@@ -196,7 +220,7 @@ public sealed class ShimmerReverb
             gsq += g * g;
         }
         gsq /= N;
-        _dampTarget = FxMath.OnePoleCoef((_size == 2 ? DampHzInfinity : DampHz)[_tone], _fs);
+        _dampTarget = FxMath.OnePoleCoef((_size == 3 ? 3800f : (_size == 2 ? DampHzInfinity : DampHz)[_tone]), _fs);
         _inLpTarget = FxMath.OnePoleCoef(InLpHz[_tone], _fs);
         // Energy-normalised injection: total impulse-response energy is about the same for all decay times.
         _injTarget = MathF.Sqrt(Math.Max(1f - gsq, 1e-6f)) * 1.6f;
@@ -278,6 +302,17 @@ public sealed class ShimmerReverb
                 ms += mw * mc; mc -= mw * ms;
                 _modS[i] = ms; _modC[i] = mc;
                 float d = _len[i] + _modDepth * ms;
+                if (_rndDepth > 0f)
+                {
+                    if (--_rndCnt[i] <= 0)
+                    {
+                        _rngState ^= _rngState << 13; _rngState ^= _rngState >> 17; _rngState ^= _rngState << 5;
+                        _rndTgt[i] = (_rngState >> 8) * (2f / 16777216f) - 1f;
+                        _rndCnt[i] = (int)(_fs * (0.8f + 1.7f * ((_rngState >> 3) & 255) / 255f));
+                    }
+                    _rndCur[i] += (_rndTgt[i] - _rndCur[i]) * _rndCoef;
+                    d += _rndDepth * _rndCur[i];
+                }
                 float tap = FxMath.ReadLinear(_line[i], _mask[i], _w, d);
                 _damp[i] += _dampS * (tap - _damp[i]);
                 float dl = _damp[i];
@@ -299,6 +334,17 @@ public sealed class ShimmerReverb
 
             float wl = oL * outScale, wr = oR * outScale;
             _lastWetL = wl; _lastWetR = wr;
+            if (_rndDepth > 0f)
+            {
+                // MIRAGE chorus: two slowly modulated short delays mixed under the dry tail (decorrelated per channel)
+                _chL[_chW & _chMask] = wl; _chR[_chW & _chMask] = wr;
+                _chPh1 += _chInc1; if (_chPh1 > FxMath.TwoPi) _chPh1 -= FxMath.TwoPi;
+                _chPh2 += _chInc2; if (_chPh2 > FxMath.TwoPi) _chPh2 -= FxMath.TwoPi;
+                float cl = FxMath.ReadLinear(_chL, _chMask, _chW, _chBase + _chDepth * MathF.Sin(_chPh1));
+                float cr = FxMath.ReadLinear(_chR, _chMask, _chW, _chBase + _chDepth * MathF.Sin(_chPh2 + 1.9f));
+                _chW++;
+                wl = 0.62f * wl + 0.38f * cl; wr = 0.62f * wr + 0.38f * cr;
+            }
             float gain = _mixGain * _outGain;
             wetL[s] = wl * gain;
             wetR[s] = wr * gain;

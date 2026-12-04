@@ -29,15 +29,29 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
 
     public async Task ShowMessageAsync(string title, string message) => await ChoiceDialog.Message(title, message).ShowAsync(_owner);
 
-    private static readonly FilePickerFileType AmbientType = new("Sonicware Ambient export") { Patterns = ["*.syx", "*.SYX", "*.zip", "*.ZIP"] };
+    private static readonly FilePickerFileType AmbientType = new("Ambient Ø export") { Patterns = ["*.syx", "*.SYX", "*.zip", "*.ZIP"] };
+    private static readonly FilePickerFileType PackType = new("Sambient preset pack") { Patterns = ["*" + PresetPackFile.Extension] };
+
+    public async Task<IReadOnlyList<string>?> PickPresetPackPathsAsync(string initialDirectory)
+    {
+        var files = await _owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import Preset Pack",
+            AllowMultiple = true,
+            FileTypeFilter = [PackType],
+            SuggestedStartLocation = await Folder(initialDirectory),
+        });
+        var paths = files.Select(f => f.TryGetLocalPath()).Where(p => p != null).Select(p => p!).ToList();
+        return paths.Count == 0 ? null : paths;
+    }
 
     public async Task<IReadOnlyList<string>?> PickImportPathsAsync(string initialDirectory)
     {
         var files = await _owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Sonicware Ambient preset",
+            Title = "Import Ambient Ø preset",
             AllowMultiple = true,
-            FileTypeFilter = [AmbientType],
+            FileTypeFilter = [AmbientType, PackType],
             SuggestedStartLocation = await Folder(initialDirectory),
         });
         var paths = files.Select(f => f.TryGetLocalPath()).Where(p => p != null).Select(p => p!).ToList();

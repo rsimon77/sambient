@@ -48,7 +48,7 @@ public static partial class HelpTexts
             "Lejátszás közben a gombok (knobok) mozgatása az aktuális lépés P-lockjává válik: a lépés a rögzített paraméterértékkel szólal meg. A felvett zárak a lépés részletei között törölhetők.",
             shortcut: "N", midi: true);
         Hu("transport.metro", "METRO (metronóm)",
-            "Be/ki kapcsolja a metronómot. Jobb klikk: a metronóm hangereje (0–15) és az előszámlálás (pre-count, 0–8 ütem) a valós idejű REC előtt.",
+            "Be/ki kapcsolja a metronómot. Jobb klikk: a metronóm hangereje (0–15) és az előszámlálás (pre-count, OFF vagy 1–8 leütés) a valós idejű REC előtt.",
             shortcut: "M");
         Hu("transport.bpm", "BPM",
             "A tempó ütés per percben. Ez határozza meg a lépések hosszát, az arpeggiátor sebességét és a tempóhoz kötött effektek időzítését.",
@@ -74,7 +74,13 @@ public static partial class HelpTexts
     private static void AddHeader()
     {
         Hu("header.device", "Hangkimeneti eszköz",
-            "A hangkártya vagy kimenet, amelyen a Sambient játszik. Váltáskor az audio-stream újraindul az új eszközzel; a beállítás megjegyződik.");
+            "A hangkártya vagy kimenet, amelyen a Sambient játszik. Váltáskor az audio-stream újraindul az új eszközzel. A választást név szerint megjegyzi a program: a következő indításkor is ezt nyitja meg. Ha az eszköz épp nincs csatlakoztatva, a rendszer alapértelmezett kimenete szól (az állapotsor jelzi), de a mentett választás megmarad.");
+        Hu("audio.dropouts", "Kiesések (dropouts)",
+            "Hányszor akadt meg a hangkimenet, mióta az audio-stream elindult vagy a számlálót nulláztad. „late”: a hangkártya a vártnál később kérte a következő puffert (hallható kattanás vagy kiesés). „underflow”: a meghajtó jelezte, hogy kifogyott a hangadat. A második sor a hangmotor leghosszabb számítási idejét mutatja egy pufferre, a puffer hosszához mérve: ha ez 100 % közelébe ér, a motor nem bírja a terhelést. Ha sok a kiesés, növeld a puffer méretét. Eszköz- vagy pufferváltáskor a számlálók nullázódnak.");
+        Hu("audio.dropouts.reset", "Kiesésszámláló nullázása",
+            "Nullázza a kiesések számát és a leghosszabb számítási időt. Hasznos, ha egy beállítás (pufferméret, több réteg, effekt) hatását akarod mérni.");
+        Hu("status.dropouts", "Hangkimeneti kiesések",
+            "A hangkimenet ennyiszer akadt meg (kattanás, kiesés) az indítás vagy az utolsó nullázás óta. Részletek és nullázás: AUDIO ▾ panel, DROPOUTS. Ha gyakran nő, növeld a puffer méretét.");
         Hu("header.audio", "Audio beállítások",
             "Megnyitja az audio beállításokat: a puffer méretét (késleltetés és megbízhatóság közti kompromisszum) és az állapotsort.");
         Hu("audio.buffer", "Pufferméret (frame)",

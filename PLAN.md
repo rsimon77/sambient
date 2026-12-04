@@ -1,6 +1,6 @@
 # Sambient – terv egy LIVEN Ambient Ø-szerű virtuális szintetizátorhoz (macOS)
 
-> Munkanév: **Sambient**. Saját név, saját presetek, saját hangminták. A „LIVEN” / „Sonicware” nevet és a gyári tartalmat nem használjuk (lásd: 9. pont).
+> Munkanév: **Sambient**. Saját név, saját presetek, saját hangminták. A „LIVEN” nevet, a gyártó nevét és a gyári tartalmat nem használjuk (lásd: 9. pont).
 
 ---
 
@@ -21,7 +21,7 @@
 | MIDI | Rétegenkénti csatorna, pattern- és auto-csatorna, CC be/ki, clock, program change |
 
 ### Mit árul el a firmware (`LIVEN_AMBIENT_1_5_45.syx`)
-- Sonicware SysEx (`F0 00 48 04 …`), 8295 üzenet, 7→8 bit csomagolás, **nem titkosított**. Kicsomagolva ~1,74 MB: egy konténer (`dtmc`), benne ~620 KB preset-adat (`pmtd`: SEQN/SQPS/SQPM/SQPR/SQSD chunkok, pl. ZER0, PLNT, RAIN, DAWN…) és ~1,1 MB ARM kód.
+- Gyártói SysEx (`F0 00 48 04 …`), 8295 üzenet, 7→8 bit csomagolás, **nem titkosított**. Kicsomagolva ~1,74 MB: egy konténer (`dtmc`), benne ~620 KB preset-adat (`pmtd`: SEQN/SQPS/SQPM/SQPR/SQSD chunkok, pl. ZER0, PLNT, RAIN, DAWN…) és ~1,1 MB ARM kód.
 - A C++ osztálynevek megerősítik az architektúrát, amit követni érdemes:
   - `SoundOSC::OSCWaveTableSynth` → a WAVE-ek valódi **wavetable-ök** (nem élő algoritmusok)
   - `Envelope::ARSlopeType` → tényleg csak Attack/Release
@@ -258,7 +258,7 @@ A Launchkey-integráció azért kerül előre (M1-ben az alap, M6.5-ben a teljes
 ## 9. Jogi és etikai keretek
 
 - **Clean-room megközelítés**: a működést a nyilvános manual és saját fül/mérés alapján építjük újra. A firmware-ből **nem** másolunk kódot, wavetable-t, preset-adatot vagy egyéb assetet; a fenti firmware-elemzés csak a szerkezet megértésére szolgált.
-- Saját név, saját grafika, saját presetek és minták. A „LIVEN”, „Ambient Ø”, „Sonicware” nevek nem szerepelnek a termékben (legfeljebb leíró összehasonlításként a dokumentációban).
+- Saját név, saját grafika, saját presetek és minták. A „LIVEN”, „Ambient Ø” és a gyártó nevei nem szerepelnek a termékben (legfeljebb leíró összehasonlításként a dokumentációban).
 - Opcionális, csak személyes használatra: import a **saját** hardveren készült Pattern Palette exportokból (PT.EX SysEx) – ez interoperabilitási funkció, a formátum dokumentálása saját exportok összevetésével történjen.
 
 ---

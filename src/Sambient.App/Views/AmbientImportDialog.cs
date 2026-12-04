@@ -10,7 +10,7 @@ using Sambient.Seq.Import;
 namespace Sambient.App.Views;
 
 /// <summary>
-/// "Import Sonicware Ambient preset": lists the patterns found in the chosen files (name, warnings) and lets the user choose the
+/// "Import Ambient Ø preset": lists the patterns found in the chosen files (name, warnings) and lets the user choose the
 /// target slots: the next free user slots (banks 5-8, INIT) or a fixed start bank / slot. Closes with an <see cref="ImportPlan"/> or null.
 /// Pure view over <see cref="AmbientImportPlanner"/>; nothing is written here.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class AmbientImportDialog : Window
     public AmbientImportDialog(Project project, IReadOnlyList<AmbientFileResult> files)
     {
         _project = project;
-        Title = "Import Sonicware Ambient preset";
+        Title = files.Any(f => f.Pack != null) ? "Import preset pack" : "Import Ambient Ø preset";
         CanResize = false;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -40,6 +40,23 @@ public sealed class AmbientImportDialog : Window
         int errors = 0;
         foreach (var f in files)
         {
+            if (f.Pack != null)
+            {
+                foreach (var pp in f.Pack.Presets)
+                {
+                    var pcheck = new CheckBox { IsChecked = true, Content = $"{pp.Name,-8}", FontWeight = FontWeight.SemiBold, MinWidth = 120 };
+                    pcheck.IsCheckedChanged += (_, _) => Refresh();
+                    string pinfoText = string.Join("   ·   ", new[] { pp.Category, pp.Description }.Where(x => x.Length > 0));
+                    var pinfo = new TextBlock { Text = pinfoText.Length > 0 ? pinfoText : f.Pack.Name, Foreground = dim, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 460 };
+                    var prow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { pcheck, pinfo } };
+                    ToolTip.SetTip(prow, $"{f.Pack.Name} ({f.Source})\n{pp.Category}  {string.Join(", ", pp.Tags)}\n{pp.Description}");
+                    list.Children.Add(prow);
+                    _rows.Add((new AmbientConversion { Palette = pp.Palette.Clone() }, f.Source, pcheck));
+                }
+                foreach (var w in f.Pack.Warnings)
+                    list.Children.Add(new TextBlock { Text = $"⚠ {f.Source}: {w}", Foreground = new SolidColorBrush(Color.Parse("#ffcc80")), TextWrapping = TextWrapping.Wrap });
+                continue;
+            }
             if (f.Parsed == null)
             {
                 errors++;
@@ -87,7 +104,7 @@ public sealed class AmbientImportDialog : Window
             Spacing = 6,
             Children =
             {
-                new TextBlock { Text = "Import Sonicware Ambient preset", FontSize = 16, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = Title, FontSize = 16, FontWeight = FontWeight.Bold },
                 new TextBlock { Text = $"{_rows.Count} pattern(s) found" + (errors > 0 ? $", {errors} file(s) could not be read" : ""), Foreground = dim },
                 scroll,
                 new TextBlock { Text = "Target", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) },

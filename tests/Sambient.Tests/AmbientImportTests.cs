@@ -7,12 +7,12 @@ using Sambient.Seq.Import;
 namespace Sambient.Tests;
 
 /// <summary>
-/// Sonicware Ambient importer: framing, 7-bit packing, CRC, chunk walking, field decoding, value scaling, conversion, zip safety and slot
+/// Ambient Ø importer: framing, 7-bit packing, CRC, chunk walking, field decoding, value scaling, conversion, zip safety and slot
 /// planning. Every byte array here is synthetic (built by the encoder or poked by hand): the repository holds no device data.
 /// </summary>
 public class AmbientImportTests
 {
-    // fixed container layout for a 4-character name (see docs/sonicware-ambient-pattern-format.md)
+    // fixed container layout for a 4-character name (see docs/ambient-pattern-format.md)
     private const int OffSqps = 44, OffLayers = 80, OffTracks = 256, OffSteps = 320;
 
     private static AmbientPattern Sample(string name = "TEST")
@@ -204,7 +204,8 @@ public class AmbientImportTests
         Assert.Equal(61f, pal.GetLayer(0, ParamId.Cutoff)); Assert.Equal(33f, pal.GetLayer(0, ParamId.Resonance));
         Assert.Equal(20f, pal.GetLayer(0, ParamId.Attack)); Assert.Equal(99f, pal.GetLayer(0, ParamId.Release));
         Assert.Equal(12f, pal.GetLayer(0, ParamId.ReverbSend)); Assert.Equal(34f, pal.GetLayer(0, ParamId.ShimmerSend));
-        Assert.Equal(-2f, pal.GetLayer(0, ParamId.Octave));
+        Assert.Equal(0f, pal.GetLayer(0, ParamId.Octave));                      // device OCTAVE -2 is keyboard-only, see Octave_is_not_applied_to_stored_notes
+        Assert.Contains(c.Warnings, w => w.Contains("OCTAVE"));
         Assert.Equal((float)VoiceMode.Unison, pal.GetLayer(0, ParamId.VoiceMode)); Assert.Equal(45f, pal.GetLayer(0, ParamId.UnisonDetune));
         Assert.Equal((float)LfoAssign.Harmonic, pal.GetLayer(0, ParamId.Lfo1Assign)); Assert.Equal(20f, pal.GetLayer(0, ParamId.Lfo1Shape));
         Assert.Equal(100f, pal.GetLayer(0, ParamId.Lfo1Depth)); Assert.Equal(8f, pal.GetLayer(0, ParamId.Lfo1Rate));
@@ -320,13 +321,51 @@ public class AmbientImportTests
         var pal = c.Palette;
         Assert.Equal(40f, pal.GetGlobal(GlobalParamId.Bpm));
         Assert.Equal(32f, pal.GetLayer(1, ParamId.Wave)); Assert.Equal(5f, pal.GetLayer(1, ParamId.Structure));
-        Assert.Equal(3f, pal.GetLayer(1, ParamId.Octave)); Assert.Equal(4f, pal.GetLayer(1, ParamId.VoiceMode)); Assert.Equal(3f, pal.GetLayer(1, ParamId.FilterType));
+        Assert.Equal(0f, pal.GetLayer(1, ParamId.Octave)); Assert.Equal(4f, pal.GetLayer(1, ParamId.VoiceMode)); Assert.Equal(3f, pal.GetLayer(1, ParamId.FilterType));
         Assert.Equal(0f, pal.GetLayer(1, ParamId.Lfo1Assign)); Assert.Equal(0f, pal.GetLayer(1, ParamId.Lfo2Assign));
         Assert.Equal(23f, pal.GetLayer(1, ParamId.Lfo1Shape)); Assert.Equal(9f, pal.GetLayer(1, ParamId.Lfo1Trig));
         Assert.Equal(8f, pal.GetLayer(3, ParamId.Wave));
         Assert.Equal(1f, pal.GetLayer(2, ParamId.SeqLength)); Assert.Equal(14f, pal.GetLayer(2, ParamId.StepNote));
         Assert.Equal([new StepNoteData(50, 1, 1)], pal.Tracks[0].Steps[0].Notes);
         Assert.InRange(pal.GetGlobal(GlobalParamId.ReverbType), 0, 9);
+    }
+
+    [Theory]
+    [InlineData(0, -2, 33)]    // a DRONE layer at the hardware default octave: the stored A1 (55 Hz) must stay A1
+    [InlineData(1, 1, 88)]
+    [InlineData(2, -3, 40)]
+    [InlineData(3, 2, 60)]     // the NOISE layer behaves the same
+    public void Octave_is_not_applied_to_stored_notes(int layer, int octave, int note)
+    {
+        // Evidence (docs, section 12): the stored notes of the factory patterns follow the layer OCTAVE by ~12 semitones per step and the
+        // recordings sound at the stored pitch, i.e. OCTAVE only shifts the keyboard on the device. Sambient plays sequenced notes through
+        // OCTAVE, so the importer must leave it at 0 and keep the note number.
+        var p = new AmbientPattern { Name = "OCT" };
+        p.Layers[layer].Octave = octave; p.Layers[layer].Structure = layer == 3 ? 6 : 0;
+        p.TrackBlocks[layer].Length = 4;
+        p.StepData[layer][0].SetNote(0, note, 100);
+        var c = AmbientConverter.ToPalette(p);
+        Assert.Equal(0f, c.Palette.GetLayer(layer, ParamId.Octave));
+        Assert.Equal([new StepNoteData(note, 100, 1)], c.Palette.Tracks[layer].Steps[0].Notes);
+        Assert.Contains(c.Warnings, w => w.Contains("OCTAVE"));
+        // no warning when nothing is shifted
+        p.Layers[layer].Octave = 0;
+        Assert.DoesNotContain(AmbientConverter.ToPalette(p).Warnings, w => w.Contains("OCTAVE"));
+    }
+
+    [Fact]
+    public void Export_bakes_the_layer_octave_into_the_stored_notes_and_keeps_the_sounding_pitch_on_reimport()
+    {
+        var pal = new PatternPalette("BAKE");
+        pal.SetLayer(0, ParamId.Octave, -2); pal.Tracks[0].Steps[0].Notes.Add(StepNoteData.Make(57, 100));     // sounds at 57 - 24 = 33
+        pal.SetLayer(1, ParamId.Octave, 1); pal.Tracks[1].Steps[0].Notes.Add(StepNoteData.Make(120, 100));     // 120 + 12 clamps to 127
+        var dev = AmbientConverter.FromPalette(pal);
+        Assert.Equal(-2, dev.Layers[0].Octave);
+        Assert.Equal(33, dev.StepData[0][0].GetNote(0).Note);
+        Assert.Equal(127, dev.StepData[1][0].GetNote(0).Note);
+        var back = AmbientConverter.ToPalette(AmbientSyx.Parse(AmbientSyx.Encode(dev)).Pattern).Palette;
+        Assert.Equal(0f, back.GetLayer(0, ParamId.Octave));
+        Assert.Equal(33, back.Tracks[0].Steps[0].Notes[0].Note);
     }
 
     [Fact]
@@ -343,7 +382,7 @@ public class AmbientImportTests
         Assert.Equal("ROUND", back.Name.TrimEnd());
         foreach (var g in new[] { GlobalParamId.Bpm, GlobalParamId.ReverbType, GlobalParamId.FxType, GlobalParamId.FxAmount })
             Assert.Equal(pal.GetGlobal(g), back.GetGlobal(g));
-        foreach (var (l, id) in new[] { (1, ParamId.Wave), (1, ParamId.Harmonic), (1, ParamId.Cutoff), (1, ParamId.Pan), (2, ParamId.SeqLength), (2, ParamId.Octave), (0, ParamId.Lfo2Assign), (0, ParamId.Lfo2Depth) })
+        foreach (var (l, id) in new[] { (1, ParamId.Wave), (1, ParamId.Harmonic), (1, ParamId.Cutoff), (1, ParamId.Pan), (2, ParamId.SeqLength), (0, ParamId.Lfo2Assign), (0, ParamId.Lfo2Depth) })
             Assert.Equal(pal.GetLayer(l, id), back.GetLayer(l, id));
         Assert.Equal(pal.Tracks[1].Steps[4].Notes, back.Tracks[1].Steps[4].Notes);
         Assert.Equal(44f, back.Tracks[1].Steps[4].Locks[ParamId.Cutoff]);

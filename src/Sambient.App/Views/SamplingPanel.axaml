@@ -53,6 +53,7 @@
         <ContentControl Content="{Binding SamplingUi.GainKnob}" />
         <ContentControl Content="{Binding SamplingUi.ReverbSendKnob}" />
         <ContentControl Content="{Binding SamplingUi.ShimmerSendKnob}" />
+        <ContentControl Content="{Binding SamplingUi.GrainSendKnob}" />
         <StackPanel Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
           <ToggleButton Classes="small blue" Content="MONO" IsChecked="{Binding SamplingUi.LineMono}" help:Help.Topic="sp.mono" />
           <ToggleButton Classes="small blue" Content="&#x2192;FX" IsChecked="{Binding SamplingUi.LineFx}" help:Help.Topic="sp.fx" />

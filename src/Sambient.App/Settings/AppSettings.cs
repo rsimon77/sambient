@@ -14,6 +14,8 @@ public sealed class AppSettings
     public List<string> RecentProjects { get; set; } = new();
     /// <summary>Audio buffer size in frames (128/256/512/1024). Larger = more robust against dropouts (clicks), more latency.</summary>
     public int AudioBufferFrames { get; set; } = 512;
+    /// <summary>Name of the chosen output device (null = system default). Names are stable, device ids are not.</summary>
+    public string? OutputDeviceName { get; set; }
     /// <summary>Octave number of the first visible C on the on-screen keyboard (1..4; C3 = MIDI 48).</summary>
     public int KeyboardOctave { get; set; } = 3;
     /// <summary>Launchkey MIDI channel 1..4 plays layer 1..4 (default off: notes go to the selected layer).</summary>
@@ -33,6 +35,7 @@ public sealed class AppSettings
     /// <summary>LINE IN to REVERB send 0..127 (0 = OFF).</summary>
     public int LineInReverbSend { get; set; }
     public int LineInShimmerSend { get; set; }
+    public int LineInGrainSend { get; set; }
     /// <summary>LINE IN passes through the master FX.</summary>
     public bool LineInFx { get; set; } = true;
     /// <summary>Name of the chosen input device (null = system default). Names are stable, device ids are not.</summary>
@@ -51,6 +54,7 @@ public sealed class AppSettings
         LineInGain = float.IsFinite(LineInGain) ? Math.Clamp(LineInGain, 0f, 127f) : 63.5f;
         LineInReverbSend = Math.Clamp(LineInReverbSend, 0, 127);
         LineInShimmerSend = Math.Clamp(LineInShimmerSend, 0, 127);
+        LineInGrainSend = Math.Clamp(LineInGrainSend, 0, 127);
         SamplingAutoRecDb = SamplingAutoRecDb == 0 ? 0 : Math.Clamp(SamplingAutoRecDb, -60, -20);
         SamplingCrossfade = Math.Clamp(SamplingCrossfade, 0, 4);
     }

@@ -60,6 +60,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ParamChoiceViewModel VoiceModeChoice { get; }
     public ParamChoiceViewModel ArpTypeChoice { get; }
     public ParamChoiceViewModel StepNoteChoice { get; }
+    /// <summary>CHORD section of the selected synth layer (see <see cref="ChordMapper"/>).</summary>
+    public ParamChoiceViewModel ChordStyleChoice { get; }
+    public ParamChoiceViewModel ChordVoicingChoice { get; }
+    public ParamChoiceViewModel ChordInversionChoice { get; }
+    /// <summary>Global scale of the chord mode (root and type).</summary>
+    public ParamChoiceViewModel ScaleRootChoice { get; }
+    public ParamChoiceViewModel ScaleTypeChoice { get; }
     public LfoPanelViewModel Lfo1 { get; }
     public LfoPanelViewModel Lfo2 { get; }
     /// <summary>UI mirror of the engine's HOLD latches (drawn on the on-screen keyboard).</summary>
@@ -74,6 +81,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ParamChoiceViewModel RndStepChoice { get; }
     public ParamChoiceViewModel TemperamentChoice { get; }
     public ParamChoiceViewModel TuningKeyChoice { get; }
+    private static readonly string[] ChordInversionNames = ["0", "1", "2", "3"];
+    private static readonly string[] ScaleRootNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] RndStepNames = ["OFF", "1", "2", "4", "8", "16"];
     private readonly IReadOnlyList<WaveOption> _synthWaves;
     private readonly IReadOnlyList<WaveOption> _noiseWaves;
@@ -83,6 +92,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         new(ReverbType.Off, "OFF"), new(ReverbType.SmallL, "SMALL L"), new(ReverbType.SmallM, "SMALL M"), new(ReverbType.SmallH, "SMALL H"),
         new(ReverbType.LargeL, "LARGE L"), new(ReverbType.LargeM, "LARGE M"), new(ReverbType.LargeH, "LARGE H"),
         new(ReverbType.InfinityL, "INFINITY L"), new(ReverbType.InfinityM, "INFINITY M"), new(ReverbType.InfinityH, "INFINITY H"),
+        new(ReverbType.Mirage, "MIRAGE"),
     ];
     public IReadOnlyList<FxOption> FxTypes { get; } =
     [
@@ -185,7 +195,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _learn = new MidiLearn(_map);
 
         _params.Set(GlobalParamId.MasterTuneCents, _session.Project.Settings.MasterTuneCents);   // project setting, not part of a palette
-        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise);
+        _engine = new AudioEngine(DefaultSampleRate, _params, _bank, _noise, _grainBank);
         _callback.Engine = _engine;
         _router = new NoteRouter(() => Engine, _params);
         _midi = new MidiHub(new DryWetMidiPortFactory(), _settings.EnsureMidi(), _router, () => Engine, () => Volatile.Read(ref _seq), _map);
@@ -242,6 +252,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         UnisonDetuneKnob = AddSelKnob("DETUNE", ParamId.UnisonDetune, v => $"{ParamCurves.UnisonDetuneCents((float)v):0.0} ct");
         ArpTypeChoice = Choice("ARP TYPE", ParamId.ArpType, ArpTypeNames, v => "arp." + v);
         StepNoteChoice = Choice("NOTE", ParamId.StepNote, StepNoteNames, _ => "note.item");
+        ChordStyleChoice = Choice("CHORD", ParamId.ChordStyle, ChordMapper.StyleNames, v => "chord.style." + v);
+        ChordVoicingChoice = Choice("VOICING", ParamId.ChordVoicing, ChordMapper.VoicingNames, v => "chord.voicing." + v);
+        ChordInversionChoice = Choice("INV", ParamId.ChordInversion, ChordInversionNames, _ => "chord.inv");
+        ScaleRootChoice = new ParamChoiceViewModel("SCALE ROOT", ScaleRootNames.Select((n, i) => new ChoiceOption(i, n)),
+            v => Engine.SetGlobal(GlobalParamId.ScaleRoot, v), _ => "chord.scaleroot");
+        ScaleTypeChoice = new ParamChoiceViewModel("SCALE", ChordMapper.ScaleNames.Select((n, i) => new ChoiceOption(i, n)),
+            v => Engine.SetGlobal(GlobalParamId.ScaleType, v), v => "chord.scaletype." + v);
+        TrackTouch(ScaleRootChoice); TrackTouch(ScaleTypeChoice);
 
         // mixer strips: LEVEL / PAN / ->REVERB / ->SHIMMER per layer
         for (int l = 0; l < ParameterStore.MaxLayers; l++)
@@ -253,6 +271,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             AddStripKnob(strip, "PAN", ParamId.Pan, FormatPan, bipolar: true);
             AddStripKnob(strip, "REVERB", ParamId.ReverbSend, v => $"{v:0}");
             AddStripKnob(strip, "SHIMMER", ParamId.ShimmerSend, v => $"{v:0}");
+            AddStripKnob(strip, "GRAIN", ParamId.GrainSend, v => $"{v:0}");
             Strips.Add(strip);
         }
 
@@ -273,6 +292,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         FxSpeedKnob = AddGlobalKnob("SPEED", GlobalParamId.FxSpeed, v => $"{v:0}");
         FxAmountKnob = AddGlobalKnob("AMOUNT", GlobalParamId.FxAmount, v => $"{v:0}");
         ApplyFxLabels();
+        InitGrain();
 
         _bank.EnsureBuiltAsync(WavetableBank.FallbackIndex);
         for (int l = 0; l < ParameterStore.NoiseLayerIndex; l++) _bank.EnsureBuiltAsync((int)_params.GetBase(l, ParamId.Wave));
@@ -303,8 +323,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             foreach (var d in _audio.GetOutputDevices()) Devices.Add(d);
             _opening = true;
-            SelectedDevice = Devices.FirstOrDefault(d => d.IsDefault) ?? Devices.FirstOrDefault();
+            SelectedDevice = AudioDevicePicker.Pick(Devices, _settings.OutputDeviceName, out bool savedMissing);
             _opening = false;
+            // the saved name is kept: when the device is connected again, the next launch picks it up again
+            _deviceNote = savedMissing ? $" · saved output \"{_settings.OutputDeviceName}\" not found, using {SelectedDevice?.Name ?? "none"}" : "";
             Status = "Preparing audio engine…";   // the stream is opened when the JIT warm-up has finished (see above)
         }
         catch (Exception ex)
@@ -387,11 +409,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         && !(noise && v == (int)LfoAssign.Balance))
             .Select(v => new ChoiceOption(v, AssignNames[v], "assign." + v));
 
-    // PITCH: 1/20 semitone units. ATMOS2 shows a modulator RATIO instead; ASSUMPTION (display only): the -240..240 range is
-    // mapped linearly onto 0.50..15.99 as the hardware's displayed range, the engine uses its own mapping.
+    // PITCH: 1/20 semitone units. ATMOS2 shows the modulator RATIO the engine actually uses (ParamCurves.Atmos2Ratio:
+    // 0.50 .. 1.00 at the centre .. 15.99).
     private string PitchText(double v)
     {
-        if (IsAtmos2) return "x" + (0.50 + (v + 240.0) / 480.0 * (15.99 - 0.50)).ToString("0.00", CultureInfo.InvariantCulture);
+        if (IsAtmos2) return "x" + ParamCurves.Atmos2Ratio((float)v).ToString("0.00", CultureInfo.InvariantCulture);
         return (v / 20.0).ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) + " st";
     }
 
@@ -541,6 +563,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             VoiceModeChoice.Load(vmode);
             ArpTypeChoice.Load((int)_params.GetBase(index, ParamId.ArpType));
             StepNoteChoice.Load((int)_params.GetBase(index, ParamId.StepNote));
+            ChordStyleChoice.Load((int)_params.GetBase(index, ParamId.ChordStyle));
+            ChordVoicingChoice.Load((int)_params.GetBase(index, ParamId.ChordVoicing));
+            ChordInversionChoice.Load((int)_params.GetBase(index, ParamId.ChordInversion));
             RefreshVoiceUi();
             RefreshStructureUi();
             foreach (var k in _selKnobs) k.Load(_params.GetBase(index, Enum.Parse<ParamId>(k.MidiTarget)));
@@ -588,7 +613,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedDeviceChanged(AudioDeviceInfo? value)
     {
-        if (!_opening && value != null) OpenStream();
+        if (_opening || value == null) return;
+        _settings.OutputDeviceName = value.Name;    // remembered by name (device ids change between launches)
+        MarkSettingsDirty();
+        _deviceNote = "";
+        OpenStream();
     }
 
     partial void OnSelectedBufferFramesChanged(int value)
@@ -748,15 +777,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (rate != _engine.SampleRate)
             {
                 // New engine at the actual sample rate; parameters and wavetables are shared, so settings carry over.
-                var engine = new AudioEngine(rate, _params, _bank, _noise);
+                var engine = new AudioEngine(rate, _params, _bank, _noise, _grainBank);
                 Volatile.Write(ref _engine, engine);
                 AttachSequencer(engine);                 // new sequencer on the new engine; the palette model is carried over
                 _callback.Engine = engine;
                 Notes.Clear();
             }
 
+            _audio.ResetDiagnostics();               // the dropout counters describe the current device / buffer setting
             _audio.Start();
-            Status = $"{_audio.SampleRate} Hz, {_audio.FramesPerBuffer} frames, latency {_audio.OutputLatencyMs:0.0} ms";
+            Status = $"{_audio.SampleRate} Hz, {_audio.FramesPerBuffer} frames, latency {_audio.OutputLatencyMs:0.0} ms{_deviceNote}";
         }
         catch (Exception ex)
         {
@@ -777,6 +807,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TickFxChain();
         TickMidiPanel();
         TickSamplingPanel();
+        TickDropouts();
         foreach (var k in AllKnobs()) k.ApplyPendingMidi();
         foreach (var st in Strips)
         {

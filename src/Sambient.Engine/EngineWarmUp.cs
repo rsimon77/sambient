@@ -141,6 +141,19 @@ public static class EngineWarmUp
         e.Sustain(false); e.PitchBend(0f); e.ModWheel(0f);
         Render();
 
+        // ---- chord mode: diatonic and chord-pad expansion, voicings, inversion, note-off tracking, HOLD
+        for (int style = 1; style < ChordMapper.StyleCount; style += 5)
+        {
+            e.SetParam(0, ParamId.ChordStyle, style); e.SetParam(0, ParamId.ChordVoicing, style % 3); e.SetParam(0, ParamId.ChordInversion, style % 4);
+            e.NoteOn(0, 60 + style, 90); e.NoteOn(0, 67, 90);
+            Render();
+            e.NoteOff(0, 60 + style); e.HoldToggle(0, 64, 90); e.NoteOff(0, 67);
+            Render();
+            e.ClearHolds(0);
+        }
+        e.SetParam(0, ParamId.ChordStyle, 0);
+        Render();
+
         // ---- tuning
         for (int t = 0; t <= (int)Temperament.Planetary; t++)
         {
@@ -160,6 +173,19 @@ public static class EngineWarmUp
         }
         e.SetGlobal(GlobalParamId.ReverbType, (float)ReverbType.InfinityL); Render(2);
         e.SetGlobal(GlobalParamId.ReverbType, (float)ReverbType.SmallM); Render(2);
+        // ---- grain effect: every patch, freeze, sync lengths
+        for (int l = 0; l < AudioEngine.LayerCount; l++) e.SetParam(l, ParamId.GrainSend, 100);
+        e.SetGlobal(GlobalParamId.GrainToReverb, 80);
+        for (int gt = 0; gt < GrainPatches.Count; gt++)
+        {
+            e.SetGlobal(GlobalParamId.GrainType, gt); e.SetGlobal(GlobalParamId.GrainA, 20 + gt * 6); e.SetGlobal(GlobalParamId.GrainB, 110 - gt * 5);
+            e.SetGlobal(GlobalParamId.GrainSync, gt & 3); e.SetGlobal(GlobalParamId.GrainFreeze, gt & 1);
+            Render(3);
+        }
+        e.SetGlobal(GlobalParamId.GrainFreeze, 0);
+        for (int l = 0; l < AudioEngine.LayerCount; l++) e.SetParam(l, ParamId.GrainSend, 0);
+        e.SetGlobal(GlobalParamId.GrainType, 0); e.SetGlobal(GlobalParamId.GrainA, 63.5f); e.SetGlobal(GlobalParamId.GrainB, 63.5f); e.SetGlobal(GlobalParamId.GrainSync, 2);
+        Render(2);
         foreach (MasterFxType ft in Enum.GetValues<MasterFxType>())
         {
             e.SetGlobal(GlobalParamId.FxType, (float)ft);

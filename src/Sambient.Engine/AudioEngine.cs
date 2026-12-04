@@ -40,15 +40,18 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     private readonly SynthLayer[] _synthLayers = new SynthLayer[SynthLayerCount];
     private readonly NoiseLayer _noiseLayer;
     private readonly ShimmerReverb _reverb;
+    private readonly GrainFx _grain;
     private readonly MasterFx _fx;
     private readonly LineInput _line;
-    private SmoothedValue _lnDirect, _lnRev, _lnShim, _lnFx;       // direct line mix: gate (0 while LN.IN is the noise source), sends, FX/bypass blend
+    private SmoothedValue _lnDirect, _lnRev, _lnShim, _lnGrain, _lnFx;       // direct line mix: gate (0 while LN.IN is the noise source), sends, FX/bypass blend
     private readonly float[] _lnBypL = new float[MaxBlock], _lnBypR = new float[MaxBlock];
     private SmoothedValue _master;
     private SmoothedValue _patternLevel;   // PTN LVL (pattern palette level), see FxRouting for its position
     private readonly SmoothedValue[] _mute = new SmoothedValue[LayerCount];
     private readonly SmoothedValue[] _revSend = new SmoothedValue[LayerCount];
     private readonly SmoothedValue[] _shimSend = new SmoothedValue[LayerCount];
+    private readonly SmoothedValue[] _grainSend = new SmoothedValue[LayerCount];
+    private SmoothedValue _grainToRev;
 
     // preallocated per-block buffers (max block)
     private readonly float[] _layerBuf = new float[MaxBlock * 2];
@@ -56,9 +59,14 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     private readonly float[] _revInL = new float[MaxBlock], _revInR = new float[MaxBlock];
     private readonly float[] _shimInL = new float[MaxBlock], _shimInR = new float[MaxBlock];
     private readonly float[] _wetL = new float[MaxBlock], _wetR = new float[MaxBlock];
+    private readonly float[] _grainInL = new float[MaxBlock], _grainInR = new float[MaxBlock];
+    private readonly float[] _grainOutL = new float[MaxBlock], _grainOutR = new float[MaxBlock];
 
     // last applied global effect settings (apply only on change)
     private int _lastReverbType = -1, _lastFxType = -1;
+    private GrainPatch? _lastGrainPatch;
+    private float _lastGrainA = float.NaN, _lastGrainB = float.NaN, _lastGrainMix = float.NaN;
+    private int _lastGrainSync = -1, _lastGrainScale = -1;
     private float _lastReverbMix = float.NaN, _lastFxSpeed = float.NaN, _lastFxAmount = float.NaN, _lastBpm = float.NaN;
 
     // FX routing switch: the master is ducked (~8 ms down, switch at a chunk boundary, ~8 ms up) so the reordering of
@@ -88,6 +96,8 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     /// <summary>Layer (0..3) whose output feeds <see cref="LayerTap"/>, or -1 for none. Any thread.</summary>
     public int SpectrumLayer { get => Volatile.Read(ref _spectrumLayer); set => Volatile.Write(ref _spectrumLayer, value); }
     public ParameterStore Parameters { get; }
+    /// <summary>The 16 GRAIN patches (factory, individually replaceable by user patches). Any thread; the audio thread reads at the next chunk.</summary>
+    public GrainPatchBank GrainPatchBank { get; }
     public WavetableBank Bank { get; }
     public NoiseBank Noise { get; }
     public EngineEventQueue Events { get; }
@@ -98,8 +108,9 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     /// <summary>Attaches (or with null detaches) the ring that an input stream writes into. Any thread.</summary>
     public void AttachInput(InputRing? ring) => _line.Attach(ring);
 
-    public AudioEngine(int sampleRate, ParameterStore? parameters = null, WavetableBank? bank = null, NoiseBank? noise = null)
+    public AudioEngine(int sampleRate, ParameterStore? parameters = null, WavetableBank? bank = null, NoiseBank? noise = null, GrainPatchBank? grainPatches = null)
     {
+        GrainPatchBank = grainPatches ?? new GrainPatchBank();
         SampleRate = sampleRate;
         Parameters = parameters ?? new ParameterStore();
         Bank = bank ?? new WavetableBank();
@@ -119,13 +130,17 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         _layers[NoiseLayerIndex] = _noiseLayer;
 
         _budget = new PolyphonyBudget(_synthLayers, _noiseLayer, Parameters);
+        foreach (var sl in _synthLayers) sl.Budget = _budget;
         _reverb = new ShimmerReverb(sampleRate);
+        _grain = new GrainFx(sampleRate);
         _fx = new MasterFx(sampleRate);
         _fxPre = _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
         _duckStep = 1f / Math.Max(1f, 0.008f * sampleRate);
         _lnDirect = new SmoothedValue(_noiseLayer.LineSourceActive ? 0f : 1f, sampleRate, 10f);
         _lnRev = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInReverbSend)), sampleRate, 20f);
         _lnShim = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInShimmerSend)), sampleRate, 20f);
+        _lnGrain = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInGrainSend)), sampleRate, 20f);
+        _grainToRev = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(GlobalParamId.GrainToReverb)), sampleRate, 20f);
         _lnFx = new SmoothedValue(Parameters.Get(GlobalParamId.LineInFx) >= 0.5f ? 1f : 0f, sampleRate, 10f);
         _master = new SmoothedValue(Parameters.Get(GlobalParamId.MasterVolume), sampleRate, 20f);
         _patternLevel = new SmoothedValue(Parameters.Get(GlobalParamId.PatternLevel), sampleRate, 20f);
@@ -134,6 +149,7 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             _mute[i] = new SmoothedValue(Parameters.Get(i, ParamId.Mute) >= 0.5f ? 0f : 1f, sampleRate, 10f);
             _revSend[i] = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(i, ParamId.ReverbSend)), sampleRate, 20f);
             _shimSend[i] = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(i, ParamId.ShimmerSend)), sampleRate, 20f);
+            _grainSend[i] = new SmoothedValue(ParamCurves.SendGain(Parameters.Get(i, ParamId.GrainSend)), sampleRate, 20f);
         }
     }
 
@@ -201,13 +217,13 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     {
         if ((uint)layer >= (uint)_layers.Length) return;
         if (Parameters.Get(GlobalParamId.MuteMode) >= 0.5f && Parameters.Get(layer, ParamId.Mute) >= 0.5f) return;   // SEQ mute
-        _layers[layer].NoteOn(note, velocity);
+        _layers[layer].SeqNoteOn(note, velocity);
         _budget.Enforce();
     }
 
     void ISequencerHost.SeqNoteOff(int layer, int note)
     {
-        if ((uint)layer < (uint)_layers.Length) _layers[layer].NoteOff(note);
+        if ((uint)layer < (uint)_layers.Length) _layers[layer].SeqNoteOff(note);
     }
 
     void ISequencerHost.ReleaseAllNotes()
@@ -285,6 +301,9 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
     internal ReadOnlySpan<float> ReverbSendBusR => _revInR;
     internal ReadOnlySpan<float> ShimmerSendBusL => _shimInL;
     internal ReadOnlySpan<float> ShimmerSendBusR => _shimInR;
+    internal ReadOnlySpan<float> GrainSendBusL => _grainInL;
+    internal ReadOnlySpan<float> GrainOutL => _grainOutL;
+    internal GrainFx Grain => _grain;
 
     private void ApplyGlobals()
     {
@@ -300,12 +319,15 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         float fa = Parameters.Get(GlobalParamId.FxAmount);
         if (fa != _lastFxAmount) { _lastFxAmount = fa; _fx.SetAmount(fa); }
         float bpm = Parameters.Get(GlobalParamId.Bpm);
-        if (bpm != _lastBpm) { _lastBpm = bpm; _fx.SetTempo(bpm); }
+        if (bpm != _lastBpm) { _lastBpm = bpm; _fx.SetTempo(bpm); _grain.SetTempo(bpm); }
+        ApplyGrain();
 
         _routeWanted = Parameters.Get(GlobalParamId.FxRouting) >= 0.5f;
         if (_routeWanted != _fxPre && _duckDir == 0) _duckDir = -1;
         _lnRev.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInReverbSend)));
         _lnShim.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInShimmerSend)));
+        _lnGrain.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.LineInGrainSend)));
+        _grainToRev.SetTarget(ParamCurves.SendGain(Parameters.Get(GlobalParamId.GrainToReverb)));
         _lnFx.SetTarget(Parameters.Get(GlobalParamId.LineInFx) >= 0.5f ? 1f : 0f);
         _lnDirect.SetTarget(_noiseLayer.LineSourceActive ? 0f : 1f);
         _master.SetTarget(Parameters.Get(GlobalParamId.MasterVolume));
@@ -320,6 +342,32 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             float rOff = lm?.ReverbSendOffset ?? 0f, sOff = lm?.ShimmerSendOffset ?? 0f;
             _revSend[i].SetTarget(ParamCurves.SendGain(Parameters.Get(i, ParamId.ReverbSend) + rOff));
             _shimSend[i].SetTarget(ParamCurves.SendGain(Parameters.Get(i, ParamId.ShimmerSend) + sOff));
+            _grainSend[i].SetTarget(ParamCurves.SendGain(Parameters.Get(i, ParamId.GrainSend)));
+        }
+    }
+
+    /// <summary>Resolves the selected GRAIN patch with the two macros and hands it to the effect (only when something changed).</summary>
+    private void ApplyGrain()
+    {
+        var patch = GrainPatchBank.Get((int)Parameters.Get(GlobalParamId.GrainType));
+        float a = Parameters.Get(GlobalParamId.GrainA), b = Parameters.Get(GlobalParamId.GrainB);
+        if (!ReferenceEquals(patch, _lastGrainPatch) || a != _lastGrainA || b != _lastGrainB)
+        {
+            _lastGrainPatch = patch; _lastGrainA = a; _lastGrainB = b;
+            _grain.SetParams(patch.Resolve(a, b));
+        }
+        _grain.SetFreeze(Parameters.Get(GlobalParamId.GrainFreeze) >= 0.5f);
+        int sync = (int)Parameters.Get(GlobalParamId.GrainSync);
+        if (sync != _lastGrainSync) { _lastGrainSync = sync; _grain.SetSync(sync); }
+        float gm = Parameters.Get(GlobalParamId.GrainMix);
+        if (gm != _lastGrainMix) { _lastGrainMix = gm; _grain.SetMix(gm); }
+        int scale = (int)Parameters.Get(GlobalParamId.ScaleType);
+        if (scale != _lastGrainScale)
+        {
+            _lastGrainScale = scale;
+            int mask = 0;
+            foreach (int iv in ChordMapper.Scales[Math.Clamp(scale, 0, ChordMapper.Scales.Length - 1)]) mask |= 1 << iv;
+            _grain.SetScale(mask);
         }
     }
 
@@ -329,7 +377,9 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
         var revL = _revInL.AsSpan(0, n); var revR = _revInR.AsSpan(0, n);
         var shL = _shimInL.AsSpan(0, n); var shR = _shimInR.AsSpan(0, n);
         var wetL = _wetL.AsSpan(0, n); var wetR = _wetR.AsSpan(0, n);
-        dryL.Clear(); dryR.Clear(); revL.Clear(); revR.Clear(); shL.Clear(); shR.Clear();
+        var grL = _grainInL.AsSpan(0, n); var grR = _grainInR.AsSpan(0, n);
+        var goL = _grainOutL.AsSpan(0, n); var goR = _grainOutR.AsSpan(0, n);
+        dryL.Clear(); dryR.Clear(); revL.Clear(); revR.Clear(); shL.Clear(); shR.Clear(); grL.Clear(); grR.Clear();
 
         _budget.Enforce();                      // also catches arpeggiator / HOLD / voice-mode driven starts
         _line.Fetch(n);                                   // conditioned line input of this chunk (meters, GAIN, MONO)
@@ -353,11 +403,13 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
                 float m = _mute[li].Next();
                 float rs = _revSend[li].Next();
                 float ss = _shimSend[li].Next();
+                float gs = _grainSend[li].Next();
                 float l = scratch[2 * i] * m, r = scratch[2 * i + 1] * m;
                 lpk = Math.Max(lpk, Math.Max(MathF.Abs(l), MathF.Abs(r)));
                 dryL[i] += l; dryR[i] += r;
                 revL[i] += l * rs; revR[i] += r * rs;
                 shL[i] += l * ss; shR[i] += r * ss;
+                grL[i] += l * gs; grR[i] += r * gs;
                 if (tap) mono[i] = 0.5f * (l + r);
             }
             if (tap) LayerTap.Write(mono);
@@ -370,13 +422,27 @@ public sealed class AudioEngine : IAudioCallback, ISequencerHost
             var ll = _line.L; var lr = _line.R;
             for (int i = 0; i < n; i++)
             {
-                float g = _lnDirect.Next(), fx = _lnFx.Next(), rs = _lnRev.Next(), ss = _lnShim.Next();
+                float g = _lnDirect.Next(), fx = _lnFx.Next(), rs = _lnRev.Next(), ss = _lnShim.Next(), gs = _lnGrain.Next();
                 float l = ll[i] * g, r = lr[i] * g;
                 dryL[i] += l * fx; dryR[i] += r * fx;
                 bypL[i] = l * (1f - fx); bypR[i] = r * (1f - fx);
                 revL[i] += l * rs; revR[i] += r * rs;
                 shL[i] += l * ss; shR[i] += r * ss;
+                grL[i] += l * gs; grR[i] += r * gs;
             }
+        }
+
+        // GRAIN send effect: its return goes to the dry bus (before the master FX, like the reverb return) and, scaled by GRAIN -> REVERB,
+        // into the reverb input (so the grains can be washed into a shimmer-like tail)
+        Meters.Note(MeterId.SendGrain, grL, grR);
+        StageTrace?.Invoke("grain");
+        _grain.Process(grL, grR, goL, goR);
+        Meters.Note(MeterId.GrainOut, goL, goR);
+        for (int i = 0; i < n; i++)
+        {
+            float tr = _grainToRev.Next();
+            dryL[i] += goL[i]; dryR[i] += goR[i];
+            revL[i] += goL[i] * tr; revR[i] += goR[i] * tr;
         }
 
         Meters.Note(MeterId.SendReverb, revL, revR);

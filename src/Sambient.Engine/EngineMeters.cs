@@ -9,6 +9,8 @@ public enum MeterId
     FxOut,                              // right after the master FX (independent of PRE / POST routing)
     PatternOut,                         // right after the pattern level
     VolumeOut,                          // after the master volume, before the soft clipper
+    SendGrain,                          // the grain send bus
+    GrainOut,                           // grain return (after its mix level)
 }
 
 /// <summary>
@@ -18,7 +20,7 @@ public enum MeterId
 /// </summary>
 public sealed class EngineMeters
 {
-    public const int Count = 10;
+    public const int Count = 12;
     private const float DecayPerBlock = 0.9f;
     private readonly float[] _run = new float[Count], _held = new float[Count];
     private readonly float[] _pub = new float[Count];
