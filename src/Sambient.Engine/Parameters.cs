@@ -104,10 +104,12 @@ public enum ParamId
     // ---- FLUXY (sliced-sample structure; appended, old projects simply lack them) ----
     /// <summary>FLUXY source, 1-based: 1..12 factory sources, 13..20 the user slots U1..U8. A layer setting (not lockable).</summary>
     FluxSource,
-    /// <summary>FLUXY LOOP crossfade: 0 = SHORT (about 5 ms), 1 = MED (20 ms), 2 = LONG (60 ms).</summary>
+    /// <summary>FLUXY LOOP: 0 = SHORT (20 ms loops, 5 ms crossfade), 1 = MED (about 150 ms, 20 ms crossfade), 2 = LONG (about 420 ms, 60 ms crossfade).</summary>
     FluxLoop,
     /// <summary>FLUXY SUB OCT -2..+2: octave offset of the sub oscillator against the note.</summary>
     FluxSubOct,
+    /// <summary>FLUXY ONSET (natural attack): 0 = OFF (the note starts directly in the scanned loop), 1 = ON (default: the source's own first 0.2 s plays, then crossfades into the loop).</summary>
+    FluxOnset,
 }
 
 /// <summary>Global parameters.</summary>
@@ -257,6 +259,7 @@ public static class ParamTable
         new(1, 20, 1, true),        // FluxSource (1)
         new(0, 2, 1, true),         // FluxLoop (MED)
         new(-2, 2, 0, true),        // FluxSubOct (0)
+        new(0, 1, 1, true),         // FluxOnset (ON)
     ];
 
     private static readonly ParamInfo[] Global =

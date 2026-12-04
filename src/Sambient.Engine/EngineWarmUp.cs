@@ -64,7 +64,7 @@ public static class EngineWarmUp
         {
             for (int l = 0; l < AudioEngine.SynthLayerCount; l++)
             {
-                e.SetParam(l, ParamId.FluxLoop, k); e.SetParam(l, ParamId.FluxSubOct, k * 2 - 2);
+                e.SetParam(l, ParamId.FluxLoop, k); e.SetParam(l, ParamId.FluxSubOct, k * 2 - 2); e.SetParam(l, ParamId.FluxOnset, k & 1);
                 e.SetParam(l, ParamId.Balance, new[] { 0f, 63.5f, 127f }[k]); e.SetParam(l, ParamId.Harmonic, 20 + 50 * k);
             }
             Render(2);

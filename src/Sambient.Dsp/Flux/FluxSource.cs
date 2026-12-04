@@ -22,23 +22,37 @@ public sealed class FluxSource
     public const int DataOffset = 16;
     /// <summary>Longest loop crossfade the oscillator can ask for, in seconds (LOOP = LONG); every slice window reserves it.</summary>
     public const double MaxFadeSeconds = 0.060;
+    /// <summary>Number of loop settings (LOOP: 0 = SHORT, 1 = MED, 2 = LONG); every slice has one loop length and one gain per setting.</summary>
+    public const int LoopSets = 3;
+    /// <summary>Target loop length of each setting in seconds (pitched sources round to whole periods, very short sources cap them).</summary>
+    public static readonly double[] LoopSeconds = [0.020, 0.150, 0.420];
+    /// <summary>Loop crossfade length of each setting in seconds (SHORT 5 ms, MED 20 ms, LONG 60 ms).</summary>
+    public static readonly double[] LoopFadeSeconds = [0.005, 0.020, 0.060];
+    /// <summary>Natural attack: the source's own onset plays unchanged for this long (source seconds) ...</summary>
+    public const double OnsetHoldSeconds = 0.080;
+    /// <summary>... then crossfades into the scanned loop over this long (so the onset is gone after 200 ms of source time).</summary>
+    public const double OnsetFadeSeconds = 0.120;
     /// <summary>Longest region a source keeps, in seconds.</summary>
     public const double MaxRegionSeconds = 8.0;
 
     internal readonly float[][] Mips;
     internal readonly int[] Starts;        // SliceCount + 1 entries (last = end of the region), level-0 indices, zero-crossing aligned
-    internal readonly double[] Loops;      // loop period of each slice in level-0 frames (whole number of periods when pitched)
-    internal readonly float[] Gains;       // loudness-normalisation gain of each slice (global -3 dBFS peak gain included)
+    internal readonly double[][] LoopTables;   // [LoopSets][SliceCount]: loop length of each slice in level-0 frames (see FluxAnalyzer)
+    internal readonly float[][] GainTables;    // [LoopSets][SliceCount]: loudness-normalisation gain of each slice (global -3 dBFS peak gain included)
+    internal readonly double OnsetHold, OnsetEnd;   // natural attack: level-0 frames from the region start (hold, then crossfade until end)
+    internal double[] Loops => LoopTables[0];
+    internal float[] Gains => GainTables[0];
     internal readonly float[] Over;        // peak overview for the UI (<see cref="OverviewLength"/> entries)
 
     /// <summary>Entries of <see cref="Overview"/>.</summary>
     public const int OverviewLength = 512;
 
     internal FluxSource(string id, string name, int sampleRate, float rootMidi, bool pitched, double periodFrames, int frameCount,
-        float[][] mips, int[] starts, double[] loops, float[] gains, float[] overview)
+        float[][] mips, int[] starts, double[][] loopTables, float[][] gainTables, float[] overview, double onsetHold, double onsetEnd)
     {
         Id = id; Name = name; SampleRate = sampleRate; RootMidi = rootMidi; Pitched = pitched; PeriodFrames = periodFrames;
-        FrameCount = frameCount; Mips = mips; Starts = starts; Loops = loops; Gains = gains; Over = overview;
+        FrameCount = frameCount; Mips = mips; Starts = starts; LoopTables = loopTables; GainTables = gainTables; Over = overview;
+        OnsetHold = onsetHold; OnsetEnd = onsetEnd;
     }
 
     /// <summary>Stable identifier (factory: <c>F:BOW1</c>; user slots: <c>U:1</c>).</summary>
@@ -58,10 +72,16 @@ public sealed class FluxSource
 
     /// <summary>Level-0 start index of each slice (<see cref="SliceCount"/> + 1 entries, the last is the end of the region).</summary>
     public ReadOnlySpan<int> SliceStarts => Starts;
-    /// <summary>Loop period of each slice in level-0 frames.</summary>
+    /// <summary>Loop length of each slice in level-0 frames for the SHORT setting (whole periods when pitched).</summary>
     public ReadOnlySpan<double> SliceLoops => Loops;
-    /// <summary>Playback gain of each slice (loudness normalisation).</summary>
+    /// <summary>Loop length of each slice in level-0 frames for LOOP setting <paramref name="set"/> (0 SHORT, 1 MED, 2 LONG).</summary>
+    public ReadOnlySpan<double> SliceLoopsFor(int set) => LoopTables[set];
+    /// <summary>Playback gain of each slice for the SHORT setting (loudness normalisation).</summary>
     public ReadOnlySpan<float> SliceGains => Gains;
+    /// <summary>Playback gain of each slice for LOOP setting <paramref name="set"/>.</summary>
+    public ReadOnlySpan<float> SliceGainsFor(int set) => GainTables[set];
+    /// <summary>Natural-attack hold and end in level-0 frames from the region start (see <see cref="OnsetHoldSeconds"/>).</summary>
+    public (double Hold, double End) Onset => (OnsetHold, OnsetEnd);
     /// <summary>Peak magnitude overview of the region, <see cref="OverviewLength"/> bins (for the slice view).</summary>
     public ReadOnlySpan<float> Overview => Over;
     /// <summary>The padded sample data of a mip level 0..3 (see the class remarks for the layout).</summary>

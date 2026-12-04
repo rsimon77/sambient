@@ -11,18 +11,18 @@ public static partial class HelpTexts
             "A FLUXY réteg hangforrása: 12 gyári, kódból szintetizált hangszerhang (BOW1 … DUST), majd a saját WAV-helyek U1–U8 (a fájl nevével, üres helyen kötőjellel). Új hang szólaláskor az új forrást használja, a már szóló hangok a régivel fejezik be. Üres U hely esetén csak az al-oszcillátor szól.");
         string[] src =
         [
-            "BOW1 – vonóval megszólaltatott húr, lassú, meleg hangerő-hullámzás (A3). A szeletek a vonónyomás és a vonósebesség változását járják be.",
-            "BOW2 – mély vonós hang (E2), erős vonónyomással, érdes, csikorgó vonóhanggal.",
-            "PLUCK – pengetett húr (G3), hosszan csengő lecsengéssel. A szeletek az ütéstől a halk lecsengésig mennek.",
-            "HARP – hárfaszerű, ujjal pengetett hang (G4), világos hangszín, rövidebb lecsengés.",
-            "BREATH – leheletes fuvolaszerű hang (A4), lassú fúvóerő-hullámzással és levegős zajjal.",
-            "REED – lágy nádnyelves, harmónium-szerű hang (A3), lassan felerősödő, páratlan felharmonikusokkal.",
+            "BOW1 – hegedű (A3): fényes, karcos vonóhang vibrátóval, a vonó a bridge mellől a lágy helyzet felé csúszik. A szeletek a karcos–lágy átmenetet járják be.",
+            "BOW2 – cselló (E2): mély, mellkasi rezonanciájú vonós hang erős vonónyomással, lágyból fényes, csikorgó hangszínbe csúszva.",
+            "PLUCK – pengetett gitár (G3), háromszor újrapengetve más-más ponton, fás hangtesttel. A szeletek a pengetések és a lecsengések között járnak.",
+            "HARP – hárfa (G4): nagyon fényes, ujjal pengetett hang újrapengetésekkel, együtt rezgő (szimpatikus) húrokkal és csillogó hangtesttel.",
+            "BREATH – leheletes fuvola (A4): erős levegőzaj és chiff, a hang suttogásból fényes, gazdag hangba nő. A REED (klarinét) páratlan harmonikusaitól a levegőzaj és a páros harmonikusok különböztetik meg.",
+            "REED – klarinét (A3): páratlan harmonikusok, lágy hangból búgó, nádnyelves hangba nő, közben kivilágosodik.",
             "BELL – kolomp- vagy harangszerű fémes hang. Hangmagasság nélküli (C4 alapra hangolva): az ütés fényes zöngéje a mély zengésbe csendesül.",
-            "GLASS – üveg-harmonika jellegű, csillámló hang (C5), a felső rezgések idővel beúsznak.",
-            "CHOIR – énekhangszerű „áá” kórus (A3), négy kissé elhangolt hang, váltakozó belépésekkel. Valódi énekfelvételt nem tartalmaz.",
-            "VOWEL – énekelt magánhangző, amely a-ból o-n át u-ba alakul át (E3). A szeletek söprése a magánhangzót morfolja.",
-            "TINE – elektromos zongora / acélnyelves hangszer (A3): ütés-koppanás, majd lassú, harangszerű lecsengés.",
-            "DUST – elhangolt pad-akkord (C–G–C) vonós hangokból, ritkás, szemcsés zajréteggel.",
+            "GLASS – dörzsölt üveg (C5): enyhén nyújtott felső rezgések lebegő párokban, mindegyik lassan hullámzik, a hang folyamatosan csillámlik.",
+            "CHOIR – sötét „úú” kórus (A3): hat elhangolt hang széles kórus-lebegéssel, a magánhangzó „úú” és „óó” között lélegzik. Valódi énekfelvételt nem tartalmaz.",
+            "VOWEL – énekelt magánhangzó (E3), amely i-ből e-n, a-n, o-n át u-ba alakul át, erős vibrátóval. A szeletek söprése a magánhangzót morfolja.",
+            "TINE – elektromos zongora / acélnyelves hangszer (A3): ütés-koppanás, kitartó harangszerű felhangok és tremolo.",
+            "DUST – elhangolt pad-akkord (C–G–C) vonós hangokból, ropogó, szemcsés zajréteggel.",
         ];
         for (int i = 0; i < src.Length; i++)
             Hu("flux.src." + (i + 1), "FLUXY forrás · " + src[i].Split(' ')[0],
@@ -37,11 +37,15 @@ public static partial class HelpTexts
             "Az a hang, amelynél a betöltött fájl változatlan hangmagassággal szól; a billentyűk ehhez képest transzponálják. Betöltéskor az elemzés megpróbálja felismerni, hangmagasság nélküli hangnál C4. Ha a felismerés mellément, itt javíthatod: a módosítás az új hangok számára azonnal érvényes.");
         Hu("flux.info", "FLUXY forrás adatai", "A kiválasztott forrás hossza (másodperc), alaphangja, és hogy van-e felismerhető hangmagassága. Üres helynél a teendőt írja ki.");
 
-        Hu("flux.loop.label", "LOOP (ismétlés-átúsztatás)",
-            "A szeletek ismétlődésének (loopjának) átúsztatási hossza: rövidebbnél pontosabb, tisztább ismétlés, hosszabbnál puhább, elmosódottabb folytonosság.");
-        Hu("flux.loop.0", "LOOP · SHORT", "Rövid átúsztatás (kb. 5 ms): feszes, pontos ismétlés, hangmagasságot őrző forrásoknál a legtisztább.");
-        Hu("flux.loop.1", "LOOP · MED", "Közepes átúsztatás (kb. 20 ms): jó alapérték a legtöbb forráshoz.");
-        Hu("flux.loop.2", "LOOP · LONG", "Hosszú átúsztatás (kb. 60 ms): puha, elmosódott ismétlés, zajos és hangmagasság nélküli forrásoknál a legsimább.");
+        Hu("flux.loop.label", "LOOP (ismétlés hossza és átúsztatása)",
+            "Mekkora darabot ismétel a szelet, és mennyi ideig úszik át az ismétlés vége az elejébe. Rövidnél a szelet egyetlen, hullámtábla-szerű periódus-csoport (állandó, tiszta hangszín), hosszabbnál a hangszer természetes mozgása (vibrátó, lebegés, levegőzaj, kórus-lebegés) is megmarad. Váltáskor a hang 5 ms alatt úszik át, nem kattan.");
+        Hu("flux.loop.0", "LOOP · SHORT", "Kb. 20 ms-os ismétlés, 5 ms átúsztatással: feszes, hullámtábla-szerű, állandó hangszín. Hangmagasságot őrző forrásoknál a legtisztább, de a hang mozgása elvész.");
+        Hu("flux.loop.1", "LOOP · MED", "Kb. 150 ms-os ismétlés, 20 ms átúsztatással: a vibrátó, a lebegés és a zaj nagy része megmarad. Alapérték, a legtöbb forráshoz ez illik.");
+        Hu("flux.loop.2", "LOOP · LONG", "Kb. 420 ms-os ismétlés, 60 ms átúsztatással: a hangszer lassú mozgása (vibrátó, kórus-lebegés, levegőzaj) teljesen megmarad; puha, élő hang, de az ismétlés néha hallható lüktetés lehet.");
+        Hu("flux.onset.label", "ONSET (természetes hangindítás)",
+            "Bekapcsolva (ON) minden új hang a forrás valódi kezdetével indul (a pengetés, harangütés, lélegzet-indítás vagy vonókezdés), majd kb. 80 ms után 120 ms alatt átúszik a SCAN pozíciónál ismétlődő szeletbe. Kikapcsolva (OFF) a hang rögtön a szeletben indul, ez tiszta, folyamatos hangszínt ad (pad, drón). Csak az új hangokra hat.");
+        Hu("flux.onset.0", "ONSET · OFF", "A hang közvetlenül az ismétlődő szeletben indul: nincs természetes ütés vagy lélegzet-kezdés, a hangszín azonnal a SCAN pozíció szerinti.");
+        Hu("flux.onset.1", "ONSET · ON", "A hang a forrás saját kezdetével indul (kb. 200 ms), és onnan úszik át a szeletbe; így a pengetett, ütött, fúvott hangok jellegzetes indulása megmarad. Alapérték.");
         Hu("flux.subocct.label", "SUB OCT (al-oszcillátor oktáv)",
             "Az al-oszcillátor (sub) eltolása a hanghoz képest −2 … +2 oktáv között. Az átállás 5 ms alatt csúszik át, nem kattan.");
         Hu("flux.subocct", "SUB OCT", "Az al-oszcillátor oktáveltolása: −2 két oktávval mélyebb, 0 egyező, +2 két oktávval magasabb. A SMP<>SUB (BALANCE) gombbal keverheted a mintához.", "−2 … +2 oktáv");

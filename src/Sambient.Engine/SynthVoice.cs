@@ -90,7 +90,6 @@ internal sealed class SynthVoice
     private const float SubHarmonic = 32f;
     /// <summary>Test hook: the slice position (0..255) FLUXY read at the most recent sample.</summary>
     internal float LastScan;
-    private static readonly float[] LoopSeconds = [0.005f, 0.020f, 0.060f];
     private double _mPhase;                     // ATMOS2 modulator phase (cycles)
     private float _fb1, _fb2;                   // ATMOS2 modulator feedback memory
     private float _beta, _fbk;                  // ATMOS2 current index / feedback (ramped per chunk)
@@ -434,7 +433,8 @@ internal sealed class SynthVoice
             if (src != null)
             {
                 step = Math.Pow(2.0, (baseS + semisP - src.RootMidi) / 12.0) * src.SampleRate / _fs;
-                _flux.SetLoopFade(LoopSeconds[m.FluxLoop] * src.SampleRate);
+                _flux.SetOnset(m.FluxOnset != 0);
+                _flux.SetLoop(m.FluxLoop, (float)(FluxSource.LoopFadeSeconds[m.FluxLoop] * src.SampleRate));
             }
             _flux.BeginChunk(step, n);
             var (ba, bb) = ParamCurves.BalanceGains(balKnob);
