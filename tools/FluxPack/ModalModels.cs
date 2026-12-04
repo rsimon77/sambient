@@ -44,53 +44,67 @@ public static class ModalModels
         return y;
     }
 
-    /// <summary>Glass harmonica: mode pairs (bowl modes 1 : 2.32 : 4.25 : 6.63) excited by friction noise that swells in over time.</summary>
-    public static double[] Glass(double seconds = 4.0, ulong seed = 51)
+    /// <summary>
+    /// Rubbed glass: six bowl modes (slightly stretched ratios 1 : 2.02 : 3.06 : 4.12 : 5.2 : 6.3), each a pair of sinusoids split by a slow beating
+    /// frequency, driven continuously like a wet finger on the rim: every mode has its own slow amplitude wander (so the spectrum keeps
+    /// changing), friction noise rings in a narrow resonance at each mode, and the upper modes enter one after the other.
+    /// </summary>
+    public static double[] Glass(double seconds = 5.0, ulong seed = 51)
     {
         int n = (int)(seconds * Kit.Rate); var rng = new Rng(seed);
         double f0 = Kit.Hz(72);
-        double[] ratio = [1.0, 2.32, 4.25, 6.63];
-        double[] split = [0.9, 1.4, 1.9, 2.4];
-        double[] t60 = [3.2, 1.7, 1.0, 0.6];
-        double[] amp = [1.0, 0.09, 0.045, 0.02];
-        double[] enter = [0.0, 0.55, 1.3, 2.0];
+        double[] ratio = [1.0, 2.02, 3.06, 4.12, 5.2, 6.3];
+        double[] amp = [1.0, 0.55, 0.42, 0.30, 0.20, 0.12];
+        double[] split = [0.7, 1.1, 1.6, 2.1, 2.7, 3.3];          // beating frequencies (Hz)
+        double[] enter = [0.0, 0.15, 0.35, 0.6, 0.9, 1.2];
+        double[] amRate = [0.21, 0.33, 0.27, 0.41, 0.17, 0.37];  // slow amplitude movement of each mode (Hz)
         var y = new double[n];
-        var ph = new double[ratio.Length]; for (int m = 0; m < ph.Length; m++) ph[m] = rng.Next() * 6.283;
         for (int m = 0; m < ratio.Length; m++)
         {
-            var ra = new Resonator(Kit.Rate, f0 * ratio[m] - 0.5 * split[m], t60[m]);
-            var rb = new Resonator(Kit.Rate, f0 * ratio[m] + 0.5 * split[m], t60[m]);
-            var w = new Wander(seed + 100 + (ulong)m, Kit.Rate, 0.7);
+            double fa = f0 * ratio[m] - 0.5 * split[m], fb = f0 * ratio[m] + 0.5 * split[m];
+            double pa = rng.Next() * 6.283, pb = rng.Next() * 6.283, pm = rng.Next() * 6.283;
+            var w = new Wander(seed + 100 + (ulong)m, Kit.Rate, 0.6);
+            var res = new Resonator(Kit.Rate, f0 * ratio[m], 0.35);
             var nz = new Rng(seed + 200 + (ulong)m);
             for (int i = 0; i < n; i++)
             {
                 double t = i / (double)Kit.Rate;
-                double env = Kit.Ramp(t, enter[m], enter[m] + 1.3) * (1.0 - Kit.Ramp(t, seconds - 0.9, seconds)) * Math.Max(0.15, 1.0 + 0.35 * w.Tick());
-                double drive = env * nz.Signed() * 1.7;
-                // a steady friction-driven component (the glass rings at its mode frequency) beside the noise-driven shimmer
-                double steady = 1.5 * env * (Math.Sin(2 * Math.PI * (f0 * ratio[m] - 0.5 * split[m]) * t + ph[m]) + 0.55 * Math.Sin(2 * Math.PI * (f0 * ratio[m] + 0.5 * split[m]) * t + ph[m] + 1.3));
-                y[i] += amp[m] * (ra.Tick(drive) + 0.55 * rb.Tick(drive * 0.9) + steady);
+                double env = Kit.Ramp(t, enter[m], enter[m] + 0.8) * (1.0 - Kit.Ramp(t, seconds - 0.9, seconds));
+                double am = 0.55 + 0.45 * Math.Sin(2 * Math.PI * amRate[m] * t + pm);
+                double lvl = env * Math.Max(0.12, am * (1.0 + 0.3 * w.Tick()));
+                double tone = Math.Sin(2 * Math.PI * fa * t + pa) + 0.85 * Math.Sin(2 * Math.PI * fb * t + pb);
+                y[i] += amp[m] * lvl * (tone + 0.55 * res.Tick(nz.Signed()));
             }
         }
         return y;
     }
 
-    /// <summary>Electric tine: fundamental doublet plus the fast-decaying bar mode (6.27x), hammer thump, asymmetric pickup.</summary>
-    public static double[] Tine(double seconds = 3.5, ulong seed = 61)
+    /// <summary>Electric tine: fundamental doublet, bell-like upper partials (6.27x bar mode, 11.9x, 17.55x) that ring on, hammer thump and bark, slow tremolo, asymmetric pickup.</summary>
+    public static double[] Tine(double seconds = 4.0, ulong seed = 61)
     {
         int n = (int)(seconds * Kit.Rate); var rng = new Rng(seed);
         double f0 = Kit.Hz(57);
         var y = new double[n];
         AddMode(y, new Mode(f0, 1.0, 5.5, 0.6, 0.3), 0.3);
-        AddMode(y, new Mode(f0 * 2.002, 0.10, 2.0), 1.1);
-        AddMode(y, new Mode(f0 * 6.27, 0.36, 0.9, 0.9), 2.0);
-        AddMode(y, new Mode(f0 * 17.55, 0.05, 0.12), 0.7);
+        AddMode(y, new Mode(f0 * 2.002, 0.14, 5.0), 1.1);
+        AddMode(y, new Mode(f0 * 3.01, 0.07, 4.0), 0.4);
+        AddMode(y, new Mode(f0 * 6.06, 0.42, 6.0, 1.1, 0.7), 2.0);
+        AddMode(y, new Mode(f0 * 9.93, 0.22, 4.5, 1.7, 0.7), 0.9);
+        AddMode(y, new Mode(f0 * 15.2, 0.14, 3.5, 2.3, 0.7), 0.7);
+        AddMode(y, new Mode(f0 * 21.4, 0.07, 2.5), 1.9);
         var th = Biquad.LowPass(Kit.Rate, 500);
-        for (int i = 0; i < (int)(0.04 * Kit.Rate); i++)
-            y[i] += 0.18 * th.Tick(rng.Signed()) * Math.Exp(-i / (0.010 * Kit.Rate));
+        var bark = Biquad.BandPass(Kit.Rate, 2600, 2.5);
+        for (int i = 0; i < (int)(0.06 * Kit.Rate); i++)
+            y[i] += 0.18 * th.Tick(rng.Signed()) * Math.Exp(-i / (0.010 * Kit.Rate)) + 0.45 * bark.Tick(rng.Signed()) * Math.Exp(-i / (0.012 * Kit.Rate));
         // magnetic pickup: asymmetric saturation that fades as the tine's amplitude decays
         double pk = y.Max(Math.Abs), g = 0.85 / pk;
-        for (int i = 0; i < n; i++) { double x = y[i] * g; y[i] = x / (1.0 - 0.68 * x); }
+        for (int i = 0; i < n; i++)
+        {
+            double x = y[i] * g; x = x / (1.0 - 0.68 * x);
+            double t = i / (double)Kit.Rate;
+            double trem = 1.0 + 0.32 * Kit.Ramp(t, 0.5, 1.2) * Math.Sin(2 * Math.PI * 4.7 * t);     // suitcase-style tremolo
+            y[i] = x * trem;
+        }
         return y;
     }
 }
