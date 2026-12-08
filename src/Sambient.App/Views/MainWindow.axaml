@@ -263,11 +263,14 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="4">
                       <TextBlock Text="LOOP" Classes="caption" VerticalAlignment="Center" Width="34" help:Help.Topic="flux.loop.label" />
-                      <c:ChoiceStepper Width="108" ItemsSource="{Binding FluxLoopChoice.Options}" SelectedItem="{Binding FluxLoopChoice.Selected}"
+                      <c:ChoiceStepper Width="66" ItemsSource="{Binding FluxLoopChoice.Options}" SelectedItem="{Binding FluxLoopChoice.Selected}"
                                        Topic="{Binding FluxLoopChoice.Selected.HelpId}" />
-                      <TextBlock Text="SUB OCT" Classes="caption" VerticalAlignment="Center" Margin="6,0,0,0" help:Help.Topic="flux.subocct.label" />
-                      <c:ChoiceStepper Width="108" ItemsSource="{Binding FluxSubOctChoice.Options}" SelectedItem="{Binding FluxSubOctChoice.Selected}"
+                      <TextBlock Text="SUB" Classes="caption" VerticalAlignment="Center" Margin="2,0,0,0" help:Help.Topic="flux.subocct.label" />
+                      <c:ChoiceStepper Width="52" ItemsSource="{Binding FluxSubOctChoice.Options}" SelectedItem="{Binding FluxSubOctChoice.Selected}"
                                        Topic="flux.subocct" />
+                      <TextBlock Text="ONSET" Classes="caption" VerticalAlignment="Center" Margin="2,0,0,0" help:Help.Topic="flux.onset.label" />
+                      <c:ChoiceStepper Width="56" ItemsSource="{Binding FluxOnsetChoice.Options}" SelectedItem="{Binding FluxOnsetChoice.Selected}"
+                                       Topic="{Binding FluxOnsetChoice.Selected.HelpId}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="4" Height="22">
                       <TextBlock Text="{Binding FluxInfo}" Classes="caption" VerticalAlignment="Center" help:Help.Topic="flux.info" />

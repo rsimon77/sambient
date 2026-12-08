@@ -428,6 +428,21 @@ public static class ClickAudit
             e => e.SetParam(Pad, ParamId.Lfo1Depth, 127)));
         l.Add(S("Flux Unison retrigger", p => { Fx(p); p.Set(Pad, ParamId.VoiceMode, 3); }, e => { e.NoteOn(Pad, 60, 100); e.NoteOn(Pad, 64, 100); }));
         l.Add(S("Flux Octave 0->1", p => Fx(p), e => e.SetParam(Pad, ParamId.Octave, 1)));
+        // natural attack and loop lengths: new notes with the onset at several scan positions, LOOP changes while an onset plays, onset switched off
+        foreach (float pos in new[] { 0f, 60f, 127f })
+        {
+            float pp = pos;
+            l.Add(S($"Flux ONSET note-on scan {pp}", p => { Fx(p); p.Set(Pad, ParamId.Harmonic, pp); p.Set(Pad, ParamId.FluxOnset, 1); }, e => { e.NoteOn(Pad, 62, 100); e.NoteOn(Pad, 67, 100); }));
+        }
+        foreach (var (la, lb) in new[] { (0, 2), (1, 2), (2, 0) })
+        {
+            var (a4, b4) = (la, lb);
+            l.Add(S($"Flux ONSET note-on + LOOP {a4}->{b4}", p => { Fx(p); p.Set(Pad, ParamId.Harmonic, 70); p.Set(Pad, ParamId.FluxOnset, 1); p.Set(Pad, ParamId.FluxLoop, a4); },
+                e => { e.NoteOn(Pad, 64, 100); e.SetParam(Pad, ParamId.FluxLoop, b4); }));
+        }
+        l.Add(S("Flux ONSET 1->0 then note-on", p => { Fx(p); p.Set(Pad, ParamId.FluxOnset, 1); }, e => { e.SetParam(Pad, ParamId.FluxOnset, 0); e.NoteOn(Pad, 65, 100); }));
+        l.Add(S("Flux LOOP 0->1", p => { Fx(p); p.Set(Pad, ParamId.FluxLoop, 0); }, e => e.SetParam(Pad, ParamId.FluxLoop, 1)));
+        l.Add(S("Flux LOOP 2->1 scanning", p => { Fx(p); p.Set(Pad, ParamId.FluxLoop, 2); p.Set(Pad, ParamId.ModDepth, 100); p.Set(Pad, ParamId.ModRate, 100); }, e => e.SetParam(Pad, ParamId.FluxLoop, 1)));
         return l;
     }
 

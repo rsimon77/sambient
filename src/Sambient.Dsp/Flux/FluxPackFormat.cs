@@ -20,7 +20,7 @@ public sealed record FluxPackEntry(string Id, string Name, float RootMidi, int S
 ///     u32 frames
 ///     i16[frames] mono PCM
 /// </code>
-/// Slice tables, loops, gains and mips are NOT stored: <see cref="FluxAnalyzer"/> rebuilds them in about 25 ms per source and is
+/// Slice tables, loops, gains and mips are NOT stored: <see cref="FluxAnalyzer"/> rebuilds them in about 60 ms per source and is
 /// deterministic, so analyzer improvements need no re-pack. Sources are matched to bank slots by id, never by position.
 /// </summary>
 public static class FluxPackFormat

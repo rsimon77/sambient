@@ -154,24 +154,27 @@ public class FluxTests
     }
 
     [Fact]
-    public void Analyzer_GainNormalisation_EvensOutSliceLoudnessAndSetsTheGlobalPeak()
+    public void Analyzer_GainNormalisation_EvensOutSliceLoudnessAtTheTargetRms()
     {
         // amplitude swells from 0.3 to 1 (10 dB): within the 0.25..4 gain clamp
         var src = Build(Tone(220, 3.0, [1, 0.4], u => 0.3 + 0.7 * u));
         var d = src.Data(0);
-        double lo = 1e9, hi = -1e9, maxPeak = 0;
+        double lo = 1e9, hi = -1e9, maxPeak = 0, sumDb = 0;
         for (int i = 0; i < 256; i++)
         {
             int s = src.SliceStarts[i], e = s + (int)src.SliceLoops[i];
             double acc = 0, pk = 0;
             for (int j = s; j < e; j++) { acc += (double)d[j] * d[j]; pk = Math.Max(pk, Math.Abs(d[j])); }
             double db = 20 * Math.Log10(Math.Sqrt(acc / (e - s)) * src.SliceGains[i]);
-            lo = Math.Min(lo, db); hi = Math.Max(hi, db);
+            lo = Math.Min(lo, db); hi = Math.Max(hi, db); sumDb += db;
             maxPeak = Math.Max(maxPeak, pk * src.SliceGains[i]);
             Assert.True(float.IsFinite(src.SliceGains[i]) && src.SliceGains[i] > 0);
         }
         Assert.True(hi - lo < 2.0, $"slice loudness spread after the gains: {hi - lo:F2} dB");
-        Assert.Equal(Math.Pow(10, -3.0 / 20), maxPeak, 2);
+        // loudness-normalised (about the RMS of a full-scale wavetable, so the source is as loud as the sub), peaks capped at +6 dBFS
+        double meanDb = sumDb / 256;
+        Assert.InRange(meanDb, 20 * Math.Log10(0.45) - 1.0, 20 * Math.Log10(0.45) + 1.0);
+        Assert.True(maxPeak <= 2.0 + 1e-3, $"slice peak {maxPeak:F3}");
     }
 
     [Theory]
@@ -473,7 +476,7 @@ public class FluxTests
     {
         ClickAudit.Banks();
         var all = ClickAudit.Scenarios().Where(s => s.Name.Contains("Flux")).ToList();
-        Assert.True(all.Count >= 38, $"{all.Count} flux scenarios");
+        Assert.True(all.Count >= 48, $"{all.Count} flux scenarios");
         Assert.Contains(all, s => s.Name == "Structure Pad1->Flux");
         Assert.Contains(all, s => s.Name == "Structure Flux->Atmos2");
         var res = new (AuditScenario, ClickResult)[all.Count];
@@ -518,13 +521,189 @@ public class FluxTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 400; i++)
         {
-            if (i % 40 == 0) { e.SetParam(0, ParamId.FluxLoop, i / 40 % 3); e.SetParam(0, ParamId.FluxSubOct, (i / 40 % 5) - 2); e.NoteOn(0, 50 + i % 20, 90); }
+            if (i % 40 == 0) { e.SetParam(0, ParamId.FluxLoop, i / 40 % 3); e.SetParam(0, ParamId.FluxSubOct, (i / 40 % 5) - 2); e.SetParam(0, ParamId.FluxOnset, i / 80 % 2); e.NoteOn(0, 50 + i % 20, 90); }
             e.Render(buf, 512);
         }
         long after = GC.GetAllocatedBytesForCurrentThread();
         stop.Cancel(); swapper.Join();
         Assert.Equal(0, after - before);
         Assert.All(buf, v => Assert.True(float.IsFinite(v)));
+    }
+
+    // ------------------------------------------------------------------ loop lengths and natural attack (fluxy-distinct)
+
+    private static float[] RenderOsc2(FluxSource src, double step, int frames, Func<int, float> scan, Func<int, int> table, bool onset, int chunk = 32)
+    {
+        var o = new FluxOscillator();
+        o.SetSampleRate(Fs);
+        o.SetSource(src);
+        o.SetOnset(onset);
+        var y = new float[frames];
+        for (int done = 0; done < frames; done += chunk)
+        {
+            int t = table(done);
+            o.SetLoop(t, (float)(FluxSource.LoopFadeSeconds[t] * Sr));
+            o.BeginChunk(step, chunk);
+            for (int i = done; i < Math.Min(frames, done + chunk); i++) y[i] = o.Next(scan(i));
+        }
+        return y;
+    }
+
+    /// <summary>A pitched source whose first 0.25 s (bright burst) differs from everything after it (a mellow sustain).</summary>
+    private static FluxSource BurstThenSustain()
+    {
+        var x = Tone(220, 0.25, [1, 0.9, 0.8, 0.7], u => 1.0).Concat(Tone(220, 3.0, [1, 0.12], u => 0.6)).ToArray();
+        return Build(x, 57f, "BURST");
+    }
+
+    [Fact]
+    public void Analyzer_BuildsThreeLoopTables_ShortMedLong_PitchedWithinHalfAPeriodOfWholePeriods()
+    {
+        var src = Build(Tone(110, 4.0, [1, 0.5, 0.25], u => 0.5 + 0.5 * Math.Sin(2 * Math.PI * u * 1.5 + 1)));
+        Assert.True(src.Pitched);
+        double period = src.PeriodFrames;
+        for (int i = 0; i < 256; i++)
+        {
+            double l0 = src.SliceLoopsFor(0)[i], l1 = src.SliceLoopsFor(1)[i], l2 = src.SliceLoopsFor(2)[i];
+            Assert.True(l0 <= l1 + 1e-9 && l1 <= l2 + 1e-9, $"slice {i}: {l0} {l1} {l2}");
+            for (int t = 0; t < 3; t++)
+            {
+                double fade = FluxSource.MaxFadeSeconds * Sr;
+                Assert.True(src.SliceStarts[i] + src.SliceLoopsFor(t)[i] + fade <= src.SliceStarts[256], $"slice {i} table {t} window leaves the region");
+                Assert.True(float.IsFinite(src.SliceGainsFor(t)[i]) && src.SliceGainsFor(t)[i] > 0);
+            }
+        }
+        // slices well inside the region get the full target lengths (nearest whole periods, trimmed by at most half a period)
+        for (int i = 0; i < 100; i += 10)
+        {
+            Assert.InRange(src.SliceLoopsFor(1)[i], 0.150 * Sr - 1.5 * period, 0.150 * Sr + 1.5 * period);
+            Assert.InRange(src.SliceLoopsFor(2)[i], 0.420 * Sr - 1.5 * period, 0.420 * Sr + 1.5 * period);
+            Assert.True(src.SliceLoopsFor(0)[i] / period >= 4 - 1e-6 && src.SliceLoopsFor(0)[i] < src.SliceLoopsFor(1)[i]);
+        }
+    }
+
+    [Fact]
+    public void Analyzer_UnpitchedLoopTables_AreCorrelationChosenAndMedLongAreLonger_ShortSourcesShrinkTheLongLoops()
+    {
+        var rnd = new Random(11);
+        var x = new float[Sr * 4];
+        for (int i = 0; i < x.Length; i++) x[i] = (float)(rnd.NextDouble() * 2 - 1) * 0.3f;
+        var src = Build(x);
+        Assert.False(src.Pitched);
+        for (int i = 0; i < 100; i += 10)
+        {
+            Assert.InRange(src.SliceLoopsFor(1)[i], 0.150 * Sr - 330, 0.150 * Sr + 330);
+            Assert.InRange(src.SliceLoopsFor(2)[i], 0.420 * Sr - 330, 0.420 * Sr + 330);
+        }
+        // a 0.9 s source: the long loops of the last slices shrink to what is left, the analysis does not fail and every window fits
+        var shortSrc = Build(Tone(220, 0.9, [1, 0.4]));
+        Assert.True(shortSrc.SliceLoopsFor(2)[255] < shortSrc.SliceLoopsFor(2)[0]);
+        for (int i = 0; i < 256; i++)
+            Assert.True(shortSrc.SliceStarts[i] + shortSrc.SliceLoopsFor(2)[i] + FluxSource.MaxFadeSeconds * Sr <= shortSrc.SliceStarts[256] + 1e-6, $"slice {i}");
+    }
+
+    [Fact]
+    public void Onset_PlaysTheSourceStartAtNotePitch_ThenHandsOverToTheScannedLoop_AndOffChangesNothing()
+    {
+        var src = BurstThenSustain();
+        var d = src.Data(0);
+        double g0 = src.SliceGains[0];
+        const double step = 0.667;
+        var o = new FluxOscillator(); o.SetSampleRate(Fs); o.SetSource(src); o.SetOnset(true);
+        o.SetLoop(0, (float)(FluxSource.LoopFadeSeconds[0] * Sr));
+        int hold = (int)(src.Onset.Hold / step) - 8;
+        var y = new float[hold];
+        for (int done = 0; done < hold; done += 32)
+        {
+            o.BeginChunk(step, 32);
+            for (int i = done; i < Math.Min(hold, done + 32); i++) y[i] = o.Next(200f);     // the scan is far away from the start
+        }
+        for (int i = 0; i < hold; i++)
+        {
+            double pos = FluxSource.DataOffset + i * step; int k = (int)pos;
+            float expect = Hermite4.Interpolate(d[k - 1], d[k], d[k + 1], d[k + 2], (float)(pos - k)) * (float)g0;
+            Assert.True(Math.Abs(y[i] - expect) < 2e-5f, $"sample {i}: {y[i]} vs the source start {expect}");
+        }
+        Assert.True(o.OnsetActive);
+        // after the onset (0.2 s of source time) the oscillator is a plain scanned loop again, at the same level as without onset
+        var on = RenderOsc2(src, step, Fs, _ => 200f, _ => 1, true);
+        var off = RenderOsc2(src, step, Fs, _ => 200f, _ => 1, false);
+        double rOn = Rms(on.AsSpan(Fs / 2)), rOff = Rms(off.AsSpan(Fs / 2));
+        Assert.InRange(20 * Math.Log10(rOn / rOff), -1.5, 1.5);
+        // the onset ends: the oscillator reports it
+        var o2 = new FluxOscillator(); o2.SetSampleRate(Fs); o2.SetSource(src); o2.SetOnset(true);
+        o2.SetLoop(1, (float)(FluxSource.LoopFadeSeconds[1] * Sr));
+        for (int done = 0; done < Fs / 2; done += 32) { o2.BeginChunk(step, 32); for (int i = 0; i < 32; i++) o2.Next(200f); }
+        Assert.False(o2.OnsetActive);
+        // the mellow sustain has far fewer upper partials than the burst: the first 70 ms must be much brighter than the same render without onset
+        double hfOn = HighShare(on, 0, 2000), hfOff = HighShare(off, 0, 2000);
+        Assert.True(hfOn > 3 * hfOff, $"onset brightness {hfOn:F3} vs {hfOff:F3}");
+    }
+
+    private static double Rms(ReadOnlySpan<float> x) { double a = 0; foreach (float v in x) a += (double)v * v; return Math.Sqrt(a / Math.Max(1, x.Length)); }
+
+    /// <summary>Share of the energy of x[from, to) that sits above the second harmonic of 220 Hz (first difference as a crude high-pass).</summary>
+    private static double HighShare(float[] x, int from, int to)
+    {
+        double e = 0, d = 0;
+        for (int i = from + 1; i < to; i++) { e += (double)x[i] * x[i]; double q = x[i] - x[i - 1]; d += q * q; }
+        return d / Math.Max(e, 1e-12);
+    }
+
+    [Fact]
+    public void Onset_NotesStartClickFree_WhateverTheScanPositionAndPitchStep()
+    {
+        var pitched = BurstThenSustain();
+        var rnd = new Random(5);
+        var noise = new float[Sr * 3];
+        for (int i = 0; i < noise.Length; i++) noise[i] = (float)(rnd.NextDouble() * 2 - 1) * 0.3f * (i < 6400 ? 2.5f : 1f);
+        var unpitched = Build(noise);
+        foreach (var src in new[] { pitched, unpitched })
+        foreach (float scan in new[] { 0f, 60f, 130f, 230f })
+        foreach (double step in new[] { 0.5, 0.667, 1.0, 2.0 })
+        foreach (int table in new[] { 0, 1, 2 })
+        {
+            var y = RenderOsc2(src, step, Fs * 2, _ => scan, _ => table, true);
+            AssertNoClick(y, 200, y.Length - 100, $"onset pitched={src.Pitched} scan={scan} step={step} loop={table}");
+        }
+    }
+
+    [Fact]
+    public void Loop_SettingChanges_AreClickFree_PitchedAndUnpitched_StaticAndScanning()
+    {
+        var pitched = Build(Tone(220, 3.0, [1, 0.5, 0.3, 0.2], u => 0.5 + 0.5 * Math.Sin(2 * Math.PI * u * 4)), 57f);
+        var rnd = new Random(9);
+        var noise = new float[Sr * 3];
+        for (int i = 0; i < noise.Length; i++) noise[i] = (float)(rnd.NextDouble() * 2 - 1) * 0.3f;
+        var unpitched = Build(noise);
+        int[] seq = [0, 2, 1, 0, 1, 2, 0, 2];
+        foreach (var src in new[] { pitched, unpitched })
+        foreach (double step in new[] { 0.667, 1.0 })
+        foreach (bool sweep in new[] { false, true })
+        {
+            int seg = Fs / 4;
+            var y = RenderOsc2(src, step, seg * seq.Length, i => sweep ? 255f * i / (seg * seq.Length) : 100f, i => seq[Math.Min(seq.Length - 1, i / seg)], false);
+            AssertNoClick(y, 4800, y.Length - 100, $"LOOP changes pitched={src.Pitched} step={step} sweep={sweep}");
+        }
+    }
+
+    [Fact]
+    public void Engine_OnsetParameter_IsAppendedDefaultsToOn_AndShapesTheFirstFewHundredMilliseconds()
+    {
+        Assert.Equal((int)ParamId.FluxSubOct + 1, (int)ParamId.FluxOnset);
+        Assert.Equal((0f, 1f, 1f), (ParamTable.Get(ParamId.FluxOnset).Min, ParamTable.Get(ParamId.FluxOnset).Max, ParamTable.Get(ParamId.FluxOnset).Default));
+        Assert.True(LockRules.IsLockable(ParamId.FluxOnset));
+        var src = BurstThenSustain();
+        float[] Run(int onset)
+        {
+            var e = Engine(new Provider(src), p => { p.Set(0, ParamId.FluxOnset, onset); p.Set(0, ParamId.Harmonic, 100); });
+            e.NoteOn(0, 57, 100);
+            return RenderMono(e, Fs / 2);
+        }
+        var on = Run(1); var off = Run(0);
+        Assert.True(HighShare(on, 0, 1500) > 3 * HighShare(off, 0, 1500), "the natural attack must carry the burst's upper partials");
+        Assert.InRange(20 * Math.Log10(Rms(on.AsSpan(Fs / 4)) / Rms(off.AsSpan(Fs / 4))), -2.0, 2.0);     // same sustain level afterwards
+        AssertNoClick(on, 100, on.Length - 100, "engine onset");
     }
 
     // ------------------------------------------------------------------ structure, budget, compatibility
@@ -598,7 +777,7 @@ public class FluxTests
         foreach (var palette in root["palettes"]!.AsArray())
             foreach (var layer in palette!["layers"]!.AsArray()!)
             {
-                foreach (var key in new[] { "FluxSource", "FluxLoop", "FluxSubOct" }) layer!.AsObject().Remove(key);
+                foreach (var key in new[] { "FluxSource", "FluxLoop", "FluxSubOct", "FluxOnset" }) layer!.AsObject().Remove(key);
                 layer!.AsObject()["Structure"] = 5;
             }
         var old = ProjectFile.Parse(root.ToJsonString());
@@ -606,7 +785,7 @@ public class FluxTests
         Assert.Empty(old.Warnings);
         var o = old.Project!.GetPalette(0, 0);
         for (int l = 0; l < 4; l++)
-            Assert.Equal((1f, 1f, 0f), (o.GetLayer(l, ParamId.FluxSource), o.GetLayer(l, ParamId.FluxLoop), o.GetLayer(l, ParamId.FluxSubOct)));
+            Assert.Equal((1f, 1f, 0f, 1f), (o.GetLayer(l, ParamId.FluxSource), o.GetLayer(l, ParamId.FluxLoop), o.GetLayer(l, ParamId.FluxSubOct), o.GetLayer(l, ParamId.FluxOnset)));
         Assert.Equal(5f, o.GetLayer(0, ParamId.Structure));
     }
 
